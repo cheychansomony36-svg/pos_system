@@ -1,0 +1,28 @@
+.supplier-primary-button,
+.supplier-edit-button {
+  background: #198754;
+  border-color: #198754;
+}
+
+.supplier-primary-button:hover,
+.supplier-primary-button:focus,
+.supplier-edit-button:hover,
+.supplier-edit-button:focus {
+  background: #157347 !important;
+  border-color: #157347 !important;
+}
+
+.supplier-table .ant-table-thead > tr > th {
+  background: #f9fafb;
+  color: #1f2937;
+  font-weight: 600;
+  border-bottom: 1px solid #dfe3e8;
+}
+
+.supplier-table .ant-pagination-item-active {
+  border-color: #198754;
+}
+
+.supplier-table .ant-pagination-item-active a {
+  color: #198754;
+}

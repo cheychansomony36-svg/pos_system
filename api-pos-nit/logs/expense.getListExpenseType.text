@@ -1,0 +1,44 @@
+[2026-11-29T08:16:46.745Z] Error: Unknown column 'description' in 'field list'
+    at exports.getListExpanseType (C:\POS SYSTEM\api-pos-nit\src\controller\expanse.controller.js:29:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-29T08:16:46.825Z] Error: Unknown column 'description' in 'field list'
+    at exports.getListExpanseType (C:\POS SYSTEM\api-pos-nit\src\controller\expanse.controller.js:29:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-06T05:43:41.958Z] Error: Unknown column 'code' in 'field list'
+    at exports.getListExpanseType (C:\POS SYSTEM\api-pos-nit\src\controller\expanse.controller.js:42:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-06T05:43:41.988Z] Error: Unknown column 'code' in 'field list'
+    at exports.getListExpanseType (C:\POS SYSTEM\api-pos-nit\src\controller\expanse.controller.js:42:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)

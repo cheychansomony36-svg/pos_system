@@ -1,0 +1,85 @@
+.stock-report-content {
+  display: grid;
+  gap: 20px;
+}
+
+.stock-report-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.stock-report-filters .ant-input,
+.stock-report-filters .ant-select {
+  width: 150px;
+}
+
+.stock-report-filter-button.ant-btn-primary {
+  color: #fff !important;
+  background: #198754 !important;
+  border-color: #198754 !important;
+}
+
+.stock-report-filter-button.ant-btn-primary:hover,
+.stock-report-filter-button.ant-btn-primary:focus-visible {
+  background: #157347 !important;
+  border-color: #157347 !important;
+}
+
+.stock-report-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.stock-report-summary .ant-card {
+  border: 1px solid #e6e8ec;
+  border-radius: 8px;
+}
+
+.stock-report-table {
+  overflow: hidden;
+  border: 1px solid #e6e8ec;
+  border-radius: 8px;
+}
+
+.stock-status-tag {
+  min-width: 62px;
+  margin-inline-end: 0;
+  text-align: center;
+  border: 0;
+  font-weight: 600;
+}
+
+.stock-status-available {
+  color: #067647;
+  background: #ecfdf3;
+}
+
+.stock-status-low {
+  color: #b54708;
+  background: #fffaeb;
+}
+
+.stock-status-out {
+  color: #b42318;
+  background: #fef3f2;
+}
+
+@media (max-width: 900px) {
+  .stock-report-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .stock-report-filters,
+  .stock-report-filters .ant-input,
+  .stock-report-filters .ant-select {
+    width: 100%;
+  }
+
+  .stock-report-summary {
+    grid-template-columns: 1fr;
+  }
+}

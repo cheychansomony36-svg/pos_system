@@ -1,0 +1,8 @@
+[2026-11-28T01:36:56.898Z] Error: ENOENT: no such file or directory, unlink 'C:\xampp\htdocs\fullstack\image_pos\1795606344823-e2d36922f52be687288cd42a.png'
+    at async Object.unlink (node:internal/fs/promises:1127:10)
+    at async removeFile (C:\POS SYSTEM\api-pos-nit\src\util\helper.js:70:9)
+    at async exports.update (C:\POS SYSTEM\api-pos-nit\src\controller\product.controller.js:225:17)
+[2026-11-28T01:37:09.890Z] Error: ENOENT: no such file or directory, unlink 'C:\xampp\htdocs\fullstack\image_pos\1795606344823-e2d36922f52be687288cd42a.png'
+    at async Object.unlink (node:internal/fs/promises:1127:10)
+    at async removeFile (C:\POS SYSTEM\api-pos-nit\src\util\helper.js:70:9)
+    at async exports.update (C:\POS SYSTEM\api-pos-nit\src\controller\product.controller.js:225:17)

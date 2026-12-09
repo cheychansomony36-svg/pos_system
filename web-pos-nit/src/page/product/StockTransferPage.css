@@ -1,0 +1,40 @@
+.stock-transfer-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+  gap: 20px;
+}
+
+.stock-transfer-form-card,
+.stock-transfer-history-card {
+  border: 1px solid #e6e8ec;
+  border-radius: 8px;
+}
+
+.stock-transfer-item-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 100px 32px;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.stock-transfer-primary-button {
+  background: #198754;
+  border-color: #198754;
+}
+
+.stock-transfer-primary-button:hover,
+.stock-transfer-primary-button:focus {
+  background: #157347 !important;
+  border-color: #157347 !important;
+}
+
+@media (max-width: 900px) {
+  .stock-transfer-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .stock-transfer-item-row {
+    grid-template-columns: minmax(140px, 1fr) 90px 32px;
+  }
+}

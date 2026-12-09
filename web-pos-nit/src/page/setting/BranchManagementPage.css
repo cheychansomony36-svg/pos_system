@@ -1,0 +1,53 @@
+.branch-primary-button,
+.branch-edit-button {
+  background: #198754;
+  border-color: #198754;
+}
+
+.branch-primary-button:hover,
+.branch-primary-button:focus,
+.branch-edit-button:hover,
+.branch-edit-button:focus {
+  background: #157347 !important;
+  border-color: #157347 !important;
+}
+
+.branch-table .ant-table-thead > tr > th {
+  background: #f9fafb;
+  color: #1f2937;
+  font-weight: 600;
+  border-bottom: 1px solid #dfe3e8;
+}
+
+.branch-table .ant-table-tbody > tr > td {
+  border-bottom-color: #edf0f2;
+}
+
+.branch-table .ant-pagination-item-active {
+  border-color: #198754;
+}
+
+.branch-table .ant-pagination-item-active a {
+  color: #198754;
+}
+
+.branch-status-active,
+.branch-status-inactive,
+.branch-main-tag {
+  min-width: 72px;
+  border: 0;
+  border-radius: 999px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.branch-status-active,
+.branch-main-tag {
+  color: #198754;
+  background: #d1e7dd;
+}
+
+.branch-status-inactive {
+  color: #b02a37;
+  background: #f8d7da;
+}

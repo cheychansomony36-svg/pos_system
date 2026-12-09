@@ -1,0 +1,348 @@
+import { useEffect, useState } from "react";
+import {
+  Avatar,
+  Button,
+  Card,
+  Col,
+  Form,
+  Input,
+  message,
+  Row,
+  Space,
+  Typography,
+  Upload,
+} from "antd";
+import {
+  DeleteOutlined,
+  PictureOutlined,
+  SaveOutlined,
+  ShopOutlined,
+  ShoppingOutlined,
+  UploadOutlined,
+  UserOutlined,
+} from "@ant-design/icons";
+import MainPage from "../../component/layout/MainPage";
+import { getProfile } from "../../store/profile.store";
+import {
+  defaultGeneralSettings,
+  getGeneralSettings,
+  saveGeneralSettings as persistGeneralSettings,
+} from "../../store/generalSettings.store";
+import "./GeneralSetting.css";
+
+const MAX_IMAGE_SIZE = 1024 * 1024;
+const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+function GeneralSetting() {
+  const [form] = Form.useForm();
+  const [saving, setSaving] = useState(false);
+  const [settingsLoad, setSettingsLoad] = useState(() => {
+    try {
+      const values = getGeneralSettings();
+      return {
+        values: {
+          ...values,
+          profile_name: values.profile_name || getProfile()?.name || "",
+        },
+        error: null,
+      };
+    } catch (error) {
+      console.error("Could not load general settings:", error);
+      return { values: { ...defaultGeneralSettings }, error };
+    }
+  });
+  const [storeLogo, setStoreLogo] = useState(settingsLoad.values.store_logo);
+  const [profilePhoto, setProfilePhoto] = useState(settingsLoad.values.profile_photo);
+
+  useEffect(() => {
+    if (settingsLoad.error) {
+      message.error("Could not load saved settings. Default values are shown.");
+    }
+  }, [settingsLoad.error]);
+
+  const readImage = (file, setImage) => {
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      message.error("Choose a PNG, JPG, or WebP image.");
+      return Upload.LIST_IGNORE;
+    }
+    if (file.size > MAX_IMAGE_SIZE) {
+      message.error("Image must be 1 MB or smaller.");
+      return Upload.LIST_IGNORE;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") setImage(reader.result);
+    };
+    reader.onerror = () => {
+      console.error("Could not read the selected image:", reader.error);
+      message.error("Could not read the selected image.");
+    };
+    reader.readAsDataURL(file);
+    return false;
+  };
+
+  const saveSettings = async (values) => {
+    const settings = Object.fromEntries(
+      Object.keys(defaultGeneralSettings).map((key) => [
+        key,
+        ["store_logo", "profile_photo"].includes(key)
+          ? (key === "store_logo" ? storeLogo : profilePhoto)
+          : values[key]?.trim() ?? defaultGeneralSettings[key],
+      ])
+    );
+
+    setSaving(true);
+    try {
+      persistGeneralSettings(settings);
+      setSettingsLoad({ values: settings, error: null });
+      message.success("General settings saved successfully.");
+    } catch (error) {
+      console.error("Could not save general settings:", error);
+      message.error("Could not save general settings on this device.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <MainPage>
+      <section className="general-setting-page">
+        <div className="general-setting-heading">
+          <span className="general-setting-icon">
+            <ShopOutlined />
+          </span>
+          <div>
+            <Typography.Title level={3}>General Settings</Typography.Title>
+            <Typography.Paragraph>
+              Manage your store information and receipt details.
+            </Typography.Paragraph>
+          </div>
+        </div>
+
+        <Form
+          form={form}
+          layout="vertical"
+          initialValues={settingsLoad.values}
+          onFinish={saveSettings}
+        >
+          <Card
+            className="general-setting-card"
+            title={
+              <Space>
+                <PictureOutlined />
+                <span>Logo and profile</span>
+              </Space>
+            }
+          >
+            <Row gutter={[24, 16]}>
+              <Col xs={24} md={12}>
+                <div className="general-setting-image-control">
+                  <div className="general-setting-image-preview general-setting-logo-preview">
+                    {storeLogo ? (
+                      <img src={storeLogo} alt="Store logo preview" />
+                    ) : (
+                      <ShopOutlined />
+                    )}
+                  </div>
+                  <div className="general-setting-image-details">
+                    <Typography.Text strong>Store logo</Typography.Text>
+                    <Typography.Text type="secondary">
+                      PNG, JPG, or WebP. Maximum 1 MB.
+                    </Typography.Text>
+                    <Space wrap>
+                      <Upload
+                        accept="image/png,image/jpeg,image/webp"
+                        showUploadList={false}
+                        beforeUpload={(file) => readImage(file, setStoreLogo)}
+                      >
+                        <Button icon={<UploadOutlined />}>Upload logo</Button>
+                      </Upload>
+                      {storeLogo && (
+                        <Button
+                          type="text"
+                          danger
+                          icon={<DeleteOutlined />}
+                          onClick={() => setStoreLogo("")}
+                        >
+                          Remove
+                        </Button>
+                      )}
+                    </Space>
+                  </div>
+                </div>
+              </Col>
+              <Col xs={24} md={12}>
+                <div className="general-setting-image-control">
+                  <Avatar
+                    className="general-setting-profile-preview"
+                    size={76}
+                    src={profilePhoto || undefined}
+                    icon={<UserOutlined />}
+                  />
+                  <div className="general-setting-image-details">
+                    <Typography.Text strong>Profile photo</Typography.Text>
+                    <Typography.Text type="secondary">
+                      Edit the name and photo shown in the top navigation.
+                    </Typography.Text>
+                    <Space wrap>
+                      <Upload
+                        accept="image/png,image/jpeg,image/webp"
+                        showUploadList={false}
+                        beforeUpload={(file) => readImage(file, setProfilePhoto)}
+                      >
+                        <Button icon={<UploadOutlined />}>Upload photo</Button>
+                      </Upload>
+                      {profilePhoto && (
+                        <Button
+                          type="text"
+                          danger
+                          icon={<DeleteOutlined />}
+                          onClick={() => setProfilePhoto("")}
+                        >
+                          Remove
+                        </Button>
+                      )}
+                    </Space>
+                  </div>
+                </div>
+                <Form.Item
+                  className="general-setting-profile-name"
+                  name="profile_name"
+                  label="Profile name"
+                  rules={[
+                    { required: true, message: "Please enter a profile name." },
+                    { max: 100, message: "Profile name must be 100 characters or fewer." },
+                  ]}
+                >
+                  <Input maxLength={100} placeholder="Enter your profile name" />
+                </Form.Item>
+              </Col>
+            </Row>
+          </Card>
+
+          <Card
+            className="general-setting-card"
+            title={
+              <Space>
+                <ShopOutlined />
+                <span>Store information</span>
+              </Space>
+            }
+          >
+            <Row gutter={[20, 0]}>
+              <Col xs={24} md={12}>
+                <Form.Item
+                  name="store_name"
+                  label="Store name"
+                  rules={[
+                    { required: true, message: "Please enter your store name." },
+                    { max: 120, message: "Store name must be 120 characters or fewer." },
+                  ]}
+                >
+                  <Input maxLength={120} placeholder="Enter your store name" />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={12}>
+                <Form.Item
+                  name="phone"
+                  label="Phone number"
+                  rules={[
+                    { max: 30, message: "Phone number must be 30 characters or fewer." },
+                  ]}
+                >
+                  <Input maxLength={30} placeholder="Enter a contact number" />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={12}>
+                <Form.Item
+                  name="email"
+                  label="Email"
+                  rules={[
+                    { type: "email", message: "Please enter a valid email address." },
+                    { max: 160, message: "Email must be 160 characters or fewer." },
+                  ]}
+                >
+                  <Input maxLength={160} placeholder="name@example.com" />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={12}>
+                <Form.Item name="address" label="Address">
+                  <Input.TextArea
+                    maxLength={300}
+                    rows={2}
+                    showCount
+                    placeholder="Enter your store address"
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+          </Card>
+
+          <Card
+            className="general-setting-card"
+            title={
+              <Space>
+                <ShoppingOutlined />
+                <span>Receipt details</span>
+              </Space>
+            }
+          >
+            <Row gutter={[20, 0]}>
+              <Col xs={24}>
+                <Form.Item
+                  name="receipt_header"
+                  label="Receipt header"
+                  extra="Optional text displayed above the receipt details."
+                  rules={[
+                    { max: 200, message: "Receipt header must be 200 characters or fewer." },
+                  ]}
+                >
+                  <Input.TextArea
+                    maxLength={200}
+                    rows={2}
+                    showCount
+                    placeholder="Add a short message for your customers"
+                  />
+                </Form.Item>
+              </Col>
+              <Col xs={24}>
+                <Form.Item
+                  name="receipt_footer"
+                  label="Receipt footer"
+                  rules={[
+                    { max: 200, message: "Receipt footer must be 200 characters or fewer." },
+                  ]}
+                >
+                  <Input.TextArea
+                    maxLength={200}
+                    rows={2}
+                    showCount
+                    placeholder="Thank you for your purchase!"
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+          </Card>
+
+          <div className="general-setting-actions">
+            <Typography.Text type="secondary">
+              These settings are saved in this browser and are not synced to other devices.
+            </Typography.Text>
+            <Button
+              className="general-setting-save"
+              type="primary"
+              icon={<SaveOutlined />}
+              htmlType="submit"
+              loading={saving}
+            >
+              Save changes
+            </Button>
+          </div>
+        </Form>
+      </section>
+    </MainPage>
+  );
+}
+
+export default GeneralSetting;

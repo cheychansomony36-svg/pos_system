@@ -1,0 +1,48 @@
+.role-permission-select {
+  min-width: 180px;
+}
+
+.role-permission-save,
+.role-permission-save:hover,
+.role-permission-save:focus {
+  background: #198754;
+  border-color: #198754;
+}
+
+.role-permission-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: #6b7280;
+}
+
+.role-permission-role-tag {
+  background: #d1e7dd;
+  color: #0f5132;
+  border: 0;
+  font-weight: 600;
+}
+
+.role-permission-groups {
+  display: grid;
+  gap: 12px;
+}
+
+.role-permission-group {
+  background: #fff;
+  border: 1px solid #edf0f2;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.role-permission-group-header {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid #edf0f2;
+  background: #f9fafb;
+  font-weight: 600;
+}

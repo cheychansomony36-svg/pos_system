@@ -1,0 +1,10 @@
+> npm init
+> npm install express
+
++ create index.js // root project
+
+> npm install cors
+> npm install mysql2
+> npm install --save-dev nodemon
+> npm install bcryptjs
+> npm i jsonwebtoken

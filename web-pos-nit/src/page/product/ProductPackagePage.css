@@ -1,0 +1,38 @@
+.product-package-primary-button,
+.product-package-edit-button {
+  background: #198754;
+  border-color: #198754;
+}
+
+.product-package-primary-button:hover,
+.product-package-primary-button:focus,
+.product-package-edit-button:hover,
+.product-package-edit-button:focus {
+  background: #157347 !important;
+  border-color: #157347 !important;
+}
+
+.product-package-table .ant-table-thead > tr > th {
+  background: #f9fafb;
+  color: #1f2937;
+  font-weight: 600;
+}
+
+.product-package-items {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.product-package-item-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 110px 32px;
+  gap: 8px;
+  align-items: center;
+}
+
+@media (max-width: 600px) {
+  .product-package-item-row {
+    grid-template-columns: 1fr 90px 32px;
+  }
+}

@@ -1,0 +1,2 @@
+[2026-11-13T07:13:47.021Z] Error: Duplicate entry 'admin@gmail.com' for key 'username'
+    at exports.register (C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:21:33)

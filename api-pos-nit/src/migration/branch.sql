@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS branch (
+    id INT(11) NOT NULL PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(120) NOT NULL,
+    code VARCHAR(30) NOT NULL DEFAULT '',
+    tel VARCHAR(30) NOT NULL DEFAULT '',
+    email VARCHAR(160) NOT NULL DEFAULT '',
+    address VARCHAR(300) NOT NULL DEFAULT '',
+    status TINYINT(1) NOT NULL DEFAULT 1,
+    is_main TINYINT(1) NOT NULL DEFAULT 0,
+    create_by VARCHAR(120) NOT NULL DEFAULT '',
+    create_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_branch_status (status),
+    KEY idx_branch_main (is_main)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -1,0 +1,56 @@
+.purchase-product-form {
+  padding: 8px 4px 20px;
+}
+
+.purchase-product-items {
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 4px 2px;
+}
+
+.purchase-product-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.purchase-product-totals div {
+  padding: 10px 12px;
+  border: 1px solid #e6e8ec;
+  border-radius: 8px;
+  background: #f9fafb;
+}
+
+.purchase-product-totals span,
+.purchase-product-totals strong {
+  display: block;
+}
+
+.purchase-product-totals strong {
+  margin-top: 4px;
+  color: #198754;
+}
+
+.purchase-product-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.purchase-product-primary-button {
+  background: #198754;
+  border-color: #198754;
+}
+
+.purchase-product-primary-button:hover,
+.purchase-product-primary-button:focus {
+  background: #157347 !important;
+  border-color: #157347 !important;
+}
+
+@media (max-width: 700px) {
+  .purchase-product-totals {
+    grid-template-columns: 1fr;
+  }
+}

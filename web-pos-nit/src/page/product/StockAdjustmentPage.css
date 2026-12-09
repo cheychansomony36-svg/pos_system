@@ -1,0 +1,36 @@
+.stock-adjustment-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  gap: 20px;
+}
+
+.stock-adjustment-form-card,
+.stock-adjustment-history-card {
+  border: 1px solid #e6e8ec;
+  border-radius: 8px;
+}
+
+.stock-adjustment-product-stock {
+  margin-bottom: 16px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #f9fafb;
+  color: #475467;
+}
+
+.stock-adjustment-primary-button {
+  background: #198754;
+  border-color: #198754;
+}
+
+.stock-adjustment-primary-button:hover,
+.stock-adjustment-primary-button:focus {
+  background: #157347 !important;
+  border-color: #157347 !important;
+}
+
+@media (max-width: 900px) {
+  .stock-adjustment-layout {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,158 @@
+[2026-11-28T08:41:45.737Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:5:37)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-28T08:41:45.764Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:5:37)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-28T08:41:49.630Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:5:37)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-28T08:41:49.684Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:5:37)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-28T08:42:03.144Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:5:37)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-28T08:42:03.195Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:5:37)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-28T08:42:05.848Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:5:37)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-28T08:42:05.881Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:5:37)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-29T07:53:30.431Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:30:41)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-11-29T07:53:30.626Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:30:41)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-11-29T07:53:39.724Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:30:41)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-11-29T07:53:39.813Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:30:41)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-11-29T07:53:56.246Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:30:41)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-11-29T07:53:56.292Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:30:41)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-11-29T07:54:38.302Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:30:41)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-11-29T07:54:38.377Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:30:41)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-11-29T07:55:16.406Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:30:41)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-11-29T07:55:16.488Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:30:41)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-11-29T07:55:35.088Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:30:41)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-11-29T07:55:35.135Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:30:41)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-11-29T07:55:38.170Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:30:41)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-11-29T07:55:38.204Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:30:41)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-11-29T07:55:39.430Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:30:41)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-11-29T07:55:39.458Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:30:41)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T09:25:35.937Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:5:37)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-07T09:25:35.983Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\config.controller.js:5:37)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)

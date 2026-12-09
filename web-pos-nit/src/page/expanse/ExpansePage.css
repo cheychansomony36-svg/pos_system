@@ -1,0 +1,37 @@
+.expense-primary-button,
+.expense-edit-button {
+  background: #198754;
+  border-color: #198754;
+}
+
+.expense-primary-button:hover,
+.expense-primary-button:focus,
+.expense-edit-button:hover,
+.expense-edit-button:focus {
+  background: #157347 !important;
+  border-color: #157347 !important;
+}
+
+.expense-table .ant-table-thead > tr > th {
+  background: #f9fafb;
+  color: #1f2937;
+  font-weight: 600;
+  border-bottom: 1px solid #dfe3e8;
+}
+
+.expense-table .ant-table-tbody > tr > td {
+  border-bottom-color: #edf0f2;
+}
+
+.expense-table .ant-pagination-item-active {
+  border-color: #198754;
+}
+
+.expense-table .ant-pagination-item-active a {
+  color: #198754;
+}
+
+.expense-amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

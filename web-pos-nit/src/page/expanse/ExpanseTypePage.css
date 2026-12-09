@@ -1,0 +1,52 @@
+.expense-type-primary-button,
+.expense-type-edit-button {
+  background: #198754;
+  border-color: #198754;
+}
+
+.expense-type-primary-button:hover,
+.expense-type-primary-button:focus,
+.expense-type-edit-button:hover,
+.expense-type-edit-button:focus {
+  background: #157347 !important;
+  border-color: #157347 !important;
+}
+
+.expense-type-table .ant-table-thead > tr > th {
+  background: #f9fafb;
+  color: #1f2937;
+  font-weight: 600;
+  border-bottom: 1px solid #dfe3e8;
+}
+
+.expense-type-table .ant-table-tbody > tr > td {
+  border-bottom-color: #edf0f2;
+}
+
+.expense-type-table .ant-pagination-item-active {
+  border-color: #198754;
+}
+
+.expense-type-table .ant-pagination-item-active a {
+  color: #198754;
+}
+
+.expense-type-status-active {
+  color: #198754;
+  background: #d1e7dd;
+  border: 0;
+  font-weight: 600;
+  border-radius: 999px;
+  min-width: 72px;
+  text-align: center;
+}
+
+.expense-type-status-inactive {
+  color: #b02a37;
+  background: #f8d7da;
+  border: 0;
+  font-weight: 600;
+  border-radius: 999px;
+  min-width: 72px;
+  text-align: center;
+}

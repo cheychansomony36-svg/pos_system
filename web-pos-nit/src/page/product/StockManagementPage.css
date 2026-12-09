@@ -1,0 +1,59 @@
+.stock-management-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.stock-management-summary .ant-card {
+  border: 1px solid #e6e8ec;
+  border-radius: 8px;
+}
+
+.stock-management-table {
+  overflow: hidden;
+  border: 1px solid #e6e8ec;
+  border-radius: 8px;
+}
+
+.stock-management-primary-button,
+.stock-management-adjust-button {
+  background: #198754;
+  border-color: #198754;
+}
+
+.stock-management-primary-button:hover,
+.stock-management-primary-button:focus,
+.stock-management-adjust-button:hover,
+.stock-management-adjust-button:focus {
+  background: #157347 !important;
+  border-color: #157347 !important;
+}
+
+.stock-status-tag {
+  min-width: 62px;
+  text-align: center;
+  border: 0;
+  font-weight: 600;
+}
+
+.stock-status-available {
+  color: #067647;
+  background: #ecfdf3;
+}
+
+.stock-status-low {
+  color: #b54708;
+  background: #fffaeb;
+}
+
+.stock-status-out {
+  color: #b42318;
+  background: #fef3f2;
+}
+
+@media (max-width: 900px) {
+  .stock-management-summary {
+    grid-template-columns: 1fr;
+  }
+}

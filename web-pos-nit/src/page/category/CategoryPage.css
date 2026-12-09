@@ -1,0 +1,24 @@
+.category-primary-button,
+.category-edit-button {
+  background: #198754;
+  border-color: #198754;
+}
+
+.category-primary-button:hover,
+.category-primary-button:focus,
+.category-edit-button:hover,
+.category-edit-button:focus {
+  background: #157347 !important;
+  border-color: #157347 !important;
+}
+
+.category-table .ant-table-thead > tr > th {
+  background: #f9fafb;
+  color: #1f2937;
+  font-weight: 600;
+  border-bottom: 1px solid #dfe3e8;
+}
+
+.category-table .ant-table-tbody > tr > td {
+  border-bottom-color: #edf0f2;
+}

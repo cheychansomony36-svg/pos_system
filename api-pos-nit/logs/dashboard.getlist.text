@@ -1,0 +1,358 @@
+[2026-12-06T00:29:30.671Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:6:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-06T00:29:30.708Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:6:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-06T00:30:25.832Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:6:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-06T00:30:25.895Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:6:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-06T00:30:26.253Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:6:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-06T00:30:26.269Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:6:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-06T00:30:30.706Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:6:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-06T00:30:30.751Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:6:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-06T00:30:58.239Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:6:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-06T00:30:58.252Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:6:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-06T00:31:24.398Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:6:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-06T00:31:24.435Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:6:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-06T00:44:01.528Z] Error: Table 'pos-system.employeee' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:7:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-06T00:44:01.626Z] Error: Table 'pos-system.employeee' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:7:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-06T00:44:38.993Z] Error: Table 'pos-system.employeee' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:7:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-06T00:44:39.017Z] Error: Table 'pos-system.employeee' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:7:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-06T00:45:14.309Z] Error: Table 'pos-system.employeee' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:7:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-06T00:45:14.323Z] Error: Table 'pos-system.employeee' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:7:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-06T00:45:19.227Z] Error: Table 'pos-system.employeee' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:7:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-06T00:45:19.238Z] Error: Table 'pos-system.employeee' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:7:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-06T00:45:37.467Z] Error: Table 'pos-system.employeee' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:7:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-06T00:45:37.574Z] Error: Table 'pos-system.employeee' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:7:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-06T00:46:17.583Z] Error: Table 'pos-system.employeee' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:7:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-06T00:46:17.677Z] Error: Table 'pos-system.employeee' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:7:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-06T00:47:20.383Z] Error: Table 'pos-system.employeee' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:7:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-06T00:47:20.414Z] Error: Table 'pos-system.employeee' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:7:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-06T00:50:01.329Z] Error: Table 'pos-system.employeee' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:7:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-06T00:50:01.358Z] Error: Table 'pos-system.employeee' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:7:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-06T03:20:52.978Z] Error: Table 'pos-system.employeee' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:7:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-06T03:20:52.992Z] Error: Table 'pos-system.employeee' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:7:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-06T03:58:29.398Z] Error: Table 'pos-system.employeee' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:7:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-06T03:58:29.412Z] Error: Table 'pos-system.employeee' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:7:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-06T03:59:47.002Z] Error: Table 'pos-system.employeee' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:7:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-06T03:59:47.019Z] Error: Table 'pos-system.employeee' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:7:37)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-06T04:08:58.584Z] Error: Unknown column 'gender' in 'field list'
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:6:37)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-06T04:08:58.593Z] Error: Unknown column 'gender' in 'field list'
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:6:37)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-06T04:09:58.002Z] Error: Unknown column 'gender' in 'field list'
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:6:37)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-06T04:09:58.020Z] Error: Unknown column 'gender' in 'field list'
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:6:37)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-06T04:10:03.537Z] Error: Unknown column 'gender' in 'field list'
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:6:37)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-06T04:10:03.548Z] Error: Unknown column 'gender' in 'field list'
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:6:37)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-06T04:11:27.226Z] Error: Unknown column 'gender' in 'field list'
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:6:37)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-06T04:11:27.245Z] Error: Unknown column 'gender' in 'field list'
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:6:37)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-07T03:06:51.614Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T03:06:51.634Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T03:08:14.941Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T03:08:14.949Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T03:57:47.551Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T03:57:47.567Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T03:58:18.538Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T03:58:18.556Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T03:58:38.042Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T03:58:38.059Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T03:59:10.233Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T03:59:10.246Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T04:01:11.636Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T04:01:11.679Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T04:01:14.674Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T04:01:14.708Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T04:01:50.546Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T04:01:50.712Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T04:01:55.954Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T04:01:55.967Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T04:02:04.979Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T04:02:05.045Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T04:02:45.094Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[2026-12-07T04:02:45.162Z] Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELECTDATE_FORMAT(r.create_at, '%M') AS monthSUM(r.total_amount) AS total,COU...' at line 1
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\dashboard.controller.js:38:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)

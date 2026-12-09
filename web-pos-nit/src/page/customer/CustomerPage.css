@@ -1,0 +1,73 @@
+.customer-primary-button {
+  background: #198754;
+  border-color: #198754;
+}
+
+.customer-primary-button:hover,
+.customer-primary-button:focus {
+  background: #157347 !important;
+  border-color: #157347 !important;
+}
+
+.customer-table .ant-table-thead > tr > th {
+  background: #f9fafb;
+  color: #1f2937;
+  font-weight: 600;
+  border-bottom: 1px solid #dfe3e8;
+}
+
+.customer-table .ant-table-tbody > tr > td {
+  border-bottom-color: #edf0f2;
+}
+
+.customer-edit-button {
+  background: #198754;
+  border-color: #198754;
+}
+
+.customer-edit-button:hover,
+.customer-edit-button:focus {
+  background: #157347 !important;
+  border-color: #157347 !important;
+}
+
+.customer-type-badge {
+  min-width: 58px;
+  margin-inline-end: 0;
+  border: 0;
+  border-radius: 999px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.customer-type-vip {
+  background: #d1e7dd;
+  color: #0f5132;
+}
+
+.customer-type-normal {
+  background: #e9ecef;
+  color: #495057;
+}
+
+.customer-type-rice {
+  background: #fff3cd;
+  color: #664d03;
+}
+
+.customer-types-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  color: #667085;
+}
+
+@media (max-width: 576px) {
+  .customer-types-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+

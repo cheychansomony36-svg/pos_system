@@ -1,0 +1,94 @@
+.profit-loss-content {
+  display: grid;
+  gap: 20px;
+}
+
+.profit-loss-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.profit-loss-filters .ant-input {
+  width: 155px;
+}
+
+.profit-loss-filters .ant-input:hover,
+.profit-loss-filters .ant-input:focus,
+.profit-loss-filters .ant-input-focused {
+  border-color: #198754 !important;
+  box-shadow: 0 0 0 2px rgba(25, 135, 84, 0.12) !important;
+}
+
+.profit-loss-date-separator {
+  color: #667085;
+}
+
+.profit-loss-filter-button.ant-btn-primary {
+  color: #fff !important;
+  background: #198754 !important;
+  border-color: #198754 !important;
+}
+
+.profit-loss-filter-button.ant-btn-primary:hover,
+.profit-loss-filter-button.ant-btn-primary:focus-visible {
+  background: #157347 !important;
+  border-color: #157347 !important;
+}
+
+.profit-loss-statistics .ant-card {
+  height: 100%;
+  border-color: #e6e8ec;
+  border-radius: 8px;
+}
+
+.profit-loss-statistics .ant-statistic-title {
+  color: #667085;
+}
+
+.profit-loss-statistics .ant-statistic-content {
+  color: #0f5132;
+  font-weight: 600;
+}
+
+.profit-loss-table {
+  overflow: hidden;
+  border: 1px solid #e6e8ec;
+  border-radius: 8px;
+}
+
+.profit-loss-chart-placeholder {
+  min-height: 420px;
+  display: grid;
+  place-items: center;
+  color: #667085;
+  border: 1px solid #e6e8ec;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.profit-positive {
+  color: #198754;
+  font-weight: 600;
+}
+
+.profit-negative {
+  color: #dc3545;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .profit-loss-filters {
+    width: 100%;
+  }
+
+  .profit-loss-filters .ant-input {
+    flex: 1 1 130px;
+    width: auto;
+  }
+
+  .profit-loss-date-separator {
+    display: none;
+  }
+}

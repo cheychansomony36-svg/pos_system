@@ -1,0 +1,44 @@
+.employee-primary-button,
+.employee-edit-button {
+  background: #198754;
+  border-color: #198754;
+}
+
+.employee-primary-button:hover,
+.employee-primary-button:focus,
+.employee-edit-button:hover,
+.employee-edit-button:focus {
+  background: #157347 !important;
+  border-color: #157347 !important;
+}
+
+.employee-table .ant-table-thead > tr > th {
+  background: #f9fafb;
+  color: #1f2937;
+  font-weight: 600;
+  border-bottom: 1px solid #dfe3e8;
+}
+
+.employee-table .ant-table-tbody > tr > td {
+  border-bottom-color: #edf0f2;
+}
+
+.employee-table .ant-pagination-item-active {
+  border-color: #198754;
+}
+
+.employee-table .ant-pagination-item-active a {
+  color: #198754;
+}
+
+.employee-email {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.employee-salary {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

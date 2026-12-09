@@ -1,0 +1,79 @@
+.container {
+    background-color: #fff;
+    margin-top: 8px;
+    border: 1px solid #edf0f3;
+    padding: 8px;
+    border-radius: 10px;
+}
+.image,
+.imagePlaceholder {
+    width: 60px;
+    height: 60px;
+    object-fit: contain;
+    border-radius: 6px;
+    background: #f5f6f8;
+}
+.p_name {
+    font-weight: bold;
+    line-height: 1.25;
+    margin-bottom: 2px;
+}
+.p_des {
+    margin-top: 5px;
+}
+.p_price {
+    text-decoration: line-through;
+    color: #737373;
+    font-size: 12px;
+}
+
+.p_dis {
+    color: #dc3545;
+    font-weight: bold;
+    font-size: 12px;
+}
+
+.p_final_price {
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: #eaf5ee;
+    color: #198754;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.p_price_container {
+    margin-top: 5px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.quantity {
+    color: #198754;
+    font-weight: 600;
+    min-width: 20px;
+    text-align: center;
+}
+.quantityControls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+}
+.increaseButton:hover,
+.increaseButton:focus-visible {
+    color: #198754 !important;
+    background: #ecfdf5 !important;
+    border-color: #198754 !important;
+}
+.lineTotal {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    font-size: 13px;
+}
+.lineTotal strong {
+    color: #198754;
+}
