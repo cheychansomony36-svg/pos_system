@@ -57,14 +57,55 @@ exports.getList = async (req, res) => {
              LIMIT 0, 25`
         );
 
+        const [recent_orders] = await db.query(
+            `SELECT o.id, o.order_no, o.sales_channel, o.total_amount,
+                    o.paid_amount, o.create_at,
+                    COALESCE(c.name, 'Walk-in Customer') AS customer_name,
+                    COALESCE((
+                        SELECT GROUP_CONCAT(
+                            CONCAT(p.name, ' x ', od.qty)
+                            ORDER BY od.id SEPARATOR ', '
+                        )
+                        FROM order_detail od
+                        INNER JOIN product p ON p.id = od.product_id
+                        WHERE od.order_id = o.id
+                    ), '') AS item_summary
+             FROM \`order\` o
+             LEFT JOIN customer c ON c.id = o.customer_id
+             ORDER BY o.create_at DESC, o.id DESC
+             LIMIT 5`
+        );
+
+        const [top_category_sales] = await db.query(
+            `SELECT c.id AS category_id,
+                    COALESCE(c.name, 'Uncategorized') AS category_name,
+                    SUM(od.total) AS total_sales,
+                    SUM(od.qty) AS quantity_sold
+             FROM order_detail od
+             INNER JOIN \`order\` o ON o.id = od.order_id
+             LEFT JOIN product p ON p.id = od.product_id
+             LEFT JOIN category c ON c.id = p.category_id
+             WHERE YEAR(o.create_at) = YEAR(CURRENT_DATE)
+             GROUP BY c.id, c.name
+             ORDER BY total_sales DESC
+             LIMIT 5`
+        );
         const dashboard = [
             {
                 title: "Customer",
-                summary: genderSummary(customer[0]),
+                summary: {
+                    Total: customer[0].total,
+                    Male: customer[0].male,
+                    Female: customer[0].female,
+                },
             },
             {
                 title: "Employee",
-                summary: genderSummary(employee[0]),
+                summary: {
+                    Total: employee[0].total,
+                    Male: employee[0].male,
+                    Female: employee[0].female,
+                },
             },
             {
                 title: "Sale",
@@ -88,6 +129,8 @@ exports.getList = async (req, res) => {
             dashboard,
             sale_summary_by_month,
             expense_summary_by_month,
+            recent_orders,
+            top_category_sales,
         });
     } catch (error) {
         logError("dashboard.getlist", error, res);

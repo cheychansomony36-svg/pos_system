@@ -1,7 +1,12 @@
 const express = require('express');
 const cors = require('cors');
+const fs = require('fs');
 const path = require('path');
 const app = express();
+const envPath = path.join(__dirname, ".env");
+if (fs.existsSync(envPath)) {
+    process.loadEnvFile(envPath);
+}
 const { config } = require("./src/util/config");
 
 
@@ -93,6 +98,20 @@ require("./src/route/product_package.route")(app);
 require("./src/route/stock_management.route")(app);
 require("./src/route/stock_transfer.route")(app);
 require("./src/route/notification.route")(app);
+require("./src/route/system_settings.route")(app);
+require("./src/route/crm.route")(app);
+require("./src/route/telegram.route")(app);
+require("./src/route/warranty.route")(app);
+
+const { sendUnpaidOrderReminders } = require("./src/util/telegram");
+setInterval(() => {
+    sendUnpaidOrderReminders().catch((error) => {
+        console.error(
+            "Unpaid-order Telegram reminder cycle failed.",
+            error.code || error.name || "UNKNOWN"
+        );
+    });
+}, 60000);
 
 
 const PORT = 8081;

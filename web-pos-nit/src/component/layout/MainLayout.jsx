@@ -2,10 +2,16 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   AppstoreOutlined,
   BarChartOutlined,
+  BellOutlined,
   BoxPlotOutlined,
+  CalendarOutlined,
   ClusterOutlined,
   ControlOutlined,
+  DownOutlined,
+  DoubleLeftOutlined,
+  DoubleRightOutlined,
   OrderedListOutlined,
+  PlusOutlined,
   SwapOutlined,
   DashboardOutlined,
   DollarOutlined,
@@ -14,12 +20,15 @@ import {
   GlobalOutlined,
   KeyOutlined,
   LogoutOutlined,
+  MailOutlined,
   PieChartOutlined,
+  SearchOutlined,
   SettingOutlined,
   BranchesOutlined,
   SafetyCertificateOutlined,
   ShoppingCartOutlined,
   ShoppingOutlined,
+  ShopOutlined,
   TagsOutlined,
   TeamOutlined,
   TrophyOutlined,
@@ -33,6 +42,7 @@ import {
   Button,
   Dropdown,
   Empty,
+  Input,
   Layout,
   List,
   Menu,
@@ -40,21 +50,18 @@ import {
   Popover,
   Result,
   Spin,
-  theme,
   Typography,
 } from 'antd';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import "./MainLayout.css"
 import Logo from "../../assets/logo-nit.png"
-import Logo1 from "../../assets/logo-shop.png"
-import { IoIosNotifications } from "react-icons/io";
-import { MdOutlineMarkEmailUnread } from "react-icons/md";
 import { getProfile, setAccessToken, setProfile } from '../../store/profile.store';
 import { request } from '../../util/helper';
 import {
   defaultGeneralSettings,
   getGeneralSettings,
 } from '../../store/generalSettings.store';
+import { useSystemSettingsStore } from '../../store/systemSettings.store';
 import { preloadPage } from '../../pageLoaders';
 
 const { Content, Sider } = Layout;
@@ -94,6 +101,24 @@ const coreItems = [
     children: null,
     label: preloadLabel("POS", "pos"),
   },
+   {
+     key: 'ecommerce',
+     icon: preloadIcon(GlobalOutlined, "ecommerce"),
+     children: null,
+     label: preloadLabel("E-Commerce", "ecommerce"),
+   },
+   {
+     key: 'crm',
+     icon: preloadIcon(TeamOutlined, "crm"),
+     children: null,
+     label: preloadLabel("CRM Pipeline", "crm"),
+   },
+   {
+     key: 'warranty',
+     icon: preloadIcon(SafetyCertificateOutlined, "warranty"),
+     children: null,
+     label: preloadLabel("Warranty & Serial", "warranty"),
+   },
   {
     key: 'customer',
     icon: preloadIcon(TeamOutlined, "customer"),
@@ -264,26 +289,92 @@ const systemItems = [
   },
 ];
 
+const coreOperationsItems = [
+  ...['dashboard', 'pos', 'ecommerce', 'crm', 'warranty', 'customer', 'order'].map((key) =>
+    coreItems.find((item) => item.key === key)
+  ),
+];
+
 const items = [
   {
+    key: 'core-operations-section',
     type: 'group',
-    key: 'core-group',
     label: 'CORE OPERATIONS',
-    children: coreItems,
+    children: coreOperationsItems,
   },
   {
+    key: 'system-section',
     type: 'group',
-    key: 'management-group',
     label: 'MANAGEMENT',
     children: managementItems,
   },
   {
+    key: 'additional-section',
     type: 'group',
-    key: 'system-group',
-    label: 'SYSTEM & REPORTS',
+    label: 'REPORTS & SYSTEM',
     children: systemItems,
   },
 ];
+
+const menuIconTones = {
+  dashboard: 'green',
+  pos: 'green',
+  ecommerce: 'blue',
+  crm: 'teal',
+  warranty: 'blue',
+  customer: 'teal',
+  order: 'blue',
+  'product-group': 'green',
+  product: 'green',
+  category: 'teal',
+  'product/package': 'orange',
+  'product/stock': 'green',
+  'product/stock-adjustment': 'orange',
+  'product/stock-transfer': 'blue',
+  'purchase-group': 'green',
+  supplier: 'orange',
+  purchase: 'blue',
+  purchase_product: 'green',
+  purchase_return: 'red',
+  'expanse-group': 'orange',
+  expanse_type: 'orange',
+  expanse: 'orange',
+  'employee-group': 'teal',
+  employee: 'teal',
+  payroll: 'green',
+  'report-group': 'blue',
+  sale_summary: 'green',
+  expense_summary: 'orange',
+  purchase_summary: 'blue',
+  profit_loss: 'green',
+  new_customer_summary: 'teal',
+  top_sale: 'orange',
+  stock_report: 'blue',
+  'user-group': 'teal',
+  user: 'teal',
+  role: 'blue',
+  role_permission: 'blue',
+  setting: 'blue',
+  general_setting: 'blue',
+  currency: 'green',
+  branch_management: 'teal',
+  language: 'blue',
+};
+
+const addMenuIconTones = (menuItems) =>
+  menuItems.map((item) => ({
+    ...item,
+    className: [
+      item.className,
+      menuIconTones[item.key] && `admin-menu-tone-${menuIconTones[item.key]}`,
+      item.type === 'group' && 'admin-menu-section',
+    ]
+      .filter(Boolean)
+      .join(' '),
+    ...(Array.isArray(item.children)
+      ? { children: addMenuIconTones(item.children) }
+      : {}),
+  }));
 
 const normalizeRouteKey = (route) => {
   const value = String(route || "").split("?")[0].replace(/^\/+/, "").trim();
@@ -298,11 +389,24 @@ const normalizePathname = (pathname) => {
 const menuPermissionAliases = {
   expanse: "expense",
   expanse_type: "expense_type",
+  ecommerce: "order",
+  crm: "customer",
+  warranty: "customer",
+};
+
+const menuModuleSettings = {
+  pos: "pos_enabled",
+  ecommerce: "ecommerce_enabled",
+  crm: "crm_enabled",
 };
 
 const routePermissionKeys = {
   "/": "dashboard",
   "/pos": "pos",
+  "/ecommerce": "order",
+  "/ecommerce/new": "order",
+  "/crm": "customer",
+  "/warranty": "customer",
   "/customer": "customer",
   "/order": "order",
   "/sale_summary": "sale_summary",
@@ -338,6 +442,13 @@ const routePermissionKeys = {
   "/purchase/stock": "stock_report",
 };
 
+const moduleSettingsByPath = {
+  "/pos": { setting: "pos_enabled", label: "POS" },
+  "/ecommerce": { setting: "ecommerce_enabled", label: "E-Commerce" },
+  "/ecommerce/new": { setting: "ecommerce_enabled", label: "E-Commerce" },
+  "/crm": { setting: "crm_enabled", label: "CRM Pipeline" },
+};
+
 const filterMenuItemsByPermissions = (menuItems, profile) => {
   if (Number(profile?.role_id) === 1) {
     return menuItems;
@@ -367,12 +478,41 @@ const filterMenuItemsByPermissions = (menuItems, profile) => {
   return menuItems.map(filterItem).filter(Boolean);
 };
 
+const filterMenuItemsByModuleSettings = (menuItems, settings, settingsLoaded) =>
+  menuItems
+    .map((item) => {
+      const setting = menuModuleSettings[item.key];
+      if (setting && (!settingsLoaded || !settings[setting])) return null;
+      if (!Array.isArray(item.children) || !item.children.length) return item;
+      const children = filterMenuItemsByModuleSettings(
+        item.children,
+        settings,
+        settingsLoaded
+      );
+      return children.length ? { ...item, children } : null;
+    })
+    .filter(Boolean);
+
 const MainLayout = () => {
   const profile = getProfile();
-  const allowedMenuItems = filterMenuItemsByPermissions(items, profile);
   const navigate = useNavigate();
   const location = useLocation();
+  const systemSettings = useSystemSettingsStore((state) => state.settings);
+  const systemSettingsLoaded = useSystemSettingsStore((state) => state.loaded);
+  const systemSettingsError = useSystemSettingsStore((state) => state.error);
+  const loadSystemSettings = useSystemSettingsStore((state) => state.load);
+  const allowedMenuItems = filterMenuItemsByModuleSettings(
+    filterMenuItemsByPermissions(items, profile),
+    systemSettings,
+    systemSettingsLoaded
+  );
+  const canOpenGeneralSettings = allowedMenuItems.some((section) =>
+    section.children?.some((item) =>
+      item.children?.some((child) => child.key === 'general_setting')
+    )
+  );
   const requiredPermission = routePermissionKeys[normalizePathname(location.pathname)];
+  const activeModule = moduleSettingsByPath[normalizePathname(location.pathname)];
   const grantedRoutePermissions = new Set(
     (Array.isArray(profile?.permissions) ? profile.permissions : [])
       .filter((permission) => Number(permission.is_menu_web) === 1)
@@ -382,7 +522,8 @@ const MainLayout = () => {
     Number(profile?.role_id) === 1 ||
     requiredPermission === undefined ||
     grantedRoutePermissions.has(normalizeRouteKey(requiredPermission));
-  const [collapsed, setCollapsed] = useState(true);
+  const [collapsed, setCollapsed] = useState(() => window.innerWidth < 900);
+  const [openMenuKeys, setOpenMenuKeys] = useState([]);
   const [generalSettings, setGeneralSettings] = useState(defaultGeneralSettings);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -511,6 +652,15 @@ const MainLayout = () => {
   }, [navigate, profile]);
 
   useEffect(() => {
+    if (!profile) return undefined;
+    loadSystemSettings().catch((error) => {
+      console.error("Could not load shared system settings:", error);
+      message.error(error.message);
+    });
+    return undefined;
+  }, [loadSystemSettings, profile?.id]);
+
+  useEffect(() => {
     const refreshGeneralSettings = () => {
       try {
         setGeneralSettings(getGeneralSettings());
@@ -533,12 +683,23 @@ const MainLayout = () => {
     };
   }, []);
 
-  const {
-    token: { colorBgContainer, borderRadiusLG },
-  } = theme.useToken();
+  const pageTitle = location.pathname === "/"
+    ? "Dashboard"
+    : (location.pathname.split("/").filter(Boolean).pop() || "Dashboard")
+      .replace(/[-_]/g, " ")
+      .replace(/\b\w/g, (letter) => letter.toUpperCase());
+  const formattedDate = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date());
   const selectedKey = location.pathname === '/'
     ? 'dashboard'
-    : location.pathname.slice(1);
+    : location.pathname.startsWith('/ecommerce')
+      ? 'ecommerce'
+      : location.pathname === '/crm'
+        ? 'crm'
+        : location.pathname.slice(1);
   const onLogout = () => {
     setProfile("");
     setAccessToken("");
@@ -576,29 +737,42 @@ const MainLayout = () => {
     <Layout className="admin-layout">
       <Sider
         className="admin-sider"
-        width={270}
-        collapsedWidth={80}
-        collapsible
+        width={256}
+        collapsedWidth={96}
         collapsed={collapsed}
-        onCollapse={value => setCollapsed(value)}
+        trigger={null}
       >
         <div className="admin-sider-brand">
-          <img
-            className="admin-sider-brand-mark"
-            src={generalSettings.store_logo || Logo1}
-            alt={`${generalSettings.store_name || "Computer Shop"} logo`}
-          />
-          <span className="admin-sider-brand-name">
-            {generalSettings.store_name || "COMPUTER SHOP"}
+          {generalSettings.store_logo ? (
+            <img
+              className="admin-sider-brand-mark"
+              src={generalSettings.store_logo}
+              alt={`${generalSettings.store_name || "COMPUTER SHOP"} logo`}
+            />
+          ) : (
+            <span className="admin-sider-brand-mark" aria-hidden="true">
+              <ShopOutlined />
+            </span>
+          )}
+          <span className="admin-sider-brand-copy">
+            <span className="admin-sider-brand-name">
+              {generalSettings.store_name || (
+                <>
+                  <span>COMPUTER</span>
+                  <span>SHOP</span>
+                </>
+              )}
+            </span>
           </span>
         </div>
+        <div className="admin-sider-workspace">C|S</div>
         <Menu
           theme="dark"
           mode="inline"
-          items={allowedMenuItems}
+          items={addMenuIconTones(allowedMenuItems)}
           tooltip={{
             placement: 'right',
-            color: '#0F5132',
+            color: '#1F2933',
             rootClassName: 'admin-menu-tooltip',
             autoAdjustOverflow: true,
           }}
@@ -606,115 +780,146 @@ const MainLayout = () => {
           subMenuOpenDelay={0.03}
           subMenuCloseDelay={0.1}
           selectedKeys={[selectedKey]}
-          defaultOpenKeys={collapsed ? [] : [
-            ...(location.pathname.startsWith('/product/')
-              ? ['product-group']
-              : []),
-            ...(location.pathname === '/purchase' ||
-            location.pathname === '/purchase_product' ||
-            location.pathname === '/purchase_return'
-              ? ['purchase-group']
-              : []),
-            ...([
-              '/sale_summary',
-              '/expense_summary',
-              '/purchase_summary',
-              '/profit_loss',
-              '/new_customer_summary',
-              '/top_sale',
-              '/stock_report',
-            ].includes(location.pathname)
-              ? ['report-group']
-              : []),
-            ...(['/user', '/role', '/role_permission'].includes(location.pathname)
-              ? ['user-group']
-              : []),
-            ...(['/general_setting', '/currency', '/branch_management', '/language'].includes(location.pathname)
-              ? ['setting']
-              : []),
-          ]}
+          openKeys={collapsed ? [] : openMenuKeys}
+          onOpenChange={(keys) => {
+            if (!collapsed) setOpenMenuKeys(keys);
+          }}
           onClick={({ key }) => navigate(key === 'dashboard' ? '/' : `/${key}`)}
         />
+        <div className="admin-sider-footer">
+          {canOpenGeneralSettings && (
+            <Button
+              type="text"
+              className="admin-sider-footer-button"
+              aria-label="General settings"
+              title="General settings"
+              onClick={() => navigate('/general_setting')}
+              icon={<SettingOutlined />}
+            />
+          )}
+          <Button
+            type="text"
+            className="admin-sider-footer-button admin-sider-collapse-button"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            onClick={() => {
+              if (collapsed && openMenuKeys.length === 0) {
+                setOpenMenuKeys([]);
+              }
+              setCollapsed((value) => !value);
+            }}
+            icon={collapsed ? <DoubleRightOutlined /> : <DoubleLeftOutlined />}
+          />
+        </div>
       </Sider>
       <Layout className="admin-main-layout">
-        <div className='admin-header'>
-          <div className='admin-brand'>
-            <div className='admin-brand-copy'>
-              <div className='txt-brand-name'>C|S</div>
+        <header className="admin-header">
+          <div className="admin-header-context">
+            <div className="admin-page-context">
+              <Typography.Title level={4}>{pageTitle}</Typography.Title>
+              <Typography.Text type="secondary">
+                Home <span className="admin-breadcrumb-divider">/</span> {pageTitle}
+              </Typography.Text>
+            </div>
+            <div className="admin-date-chip">
+              <CalendarOutlined />
+              <span>Today, {formattedDate}</span>
             </div>
           </div>
-          <div className='admin-user'>
-             <Popover
-               trigger="click"
-               placement="bottomRight"
-               content={notificationContent}
-               open={notificationOpen}
-               onOpenChange={(open) => {
-                 setNotificationOpen(open);
-                 if (open) loadNotifications();
-               }}
-             >
-               <Badge count={unreadCount} overflowCount={99} size="small">
-                 <Button
-                   className="topbar-icon-button"
-                   type="text"
-                   aria-label="Notifications"
-                   icon={<IoIosNotifications className='icon-notify' />}
-                 />
-               </Badge>
-             </Popover>
-             <Button
-               className="topbar-icon-button"
-               type="text"
-               aria-label="Internal messages"
-               icon={<MdOutlineMarkEmailUnread className='icon-email' />}
-               onClick={() => message.info("Internal messages are being prepared.")}
-             />
-             <div>
-             </div>
-            <div className='admin-user-copy'>
-               <div className='admin-user-details'>
-                 <div className='txt-username'>
-                   {generalSettings.profile_name || profile?.name}
-                 </div>
-                 <div>{profile?.role_name}</div>
-               </div>
-               <Dropdown
-                 menu={{
-                   className: 'admin-user-dropdown',
-                   items: itemsDropdown,
-                   onClick: ({ key }) => {
-                     if (key === "logout") {
-                       onLogout();
-                     } else if (key === "profile") {
-                      message.info("Profile page is not available yet.");
-                     } else if (key === "change-password") {
-                      message.info("Change password is not available yet.");
-                     }
-                   },
-                 }}
-               >
-                 <img
-                   className='img-user'
-                   src={generalSettings.profile_photo || Logo}
-                   alt="User profile"
-                 />
-               </Dropdown>
-            </div>
+          <div className="admin-header-actions">
+            <Input
+              className="admin-global-search"
+              prefix={<SearchOutlined />}
+              placeholder="Search anything, orders, customers..."
+              aria-label="Search anything"
+            />
+            <Popover
+              trigger="click"
+              placement="bottomRight"
+              content={notificationContent}
+              open={notificationOpen}
+              onOpenChange={(open) => {
+                setNotificationOpen(open);
+                if (open) loadNotifications();
+              }}
+            >
+              <Badge
+                className="topbar-notification-badge"
+                count={unreadCount}
+                overflowCount={99}
+                size="small"
+              >
+                <Button
+                  className="topbar-icon-button"
+                  type="text"
+                  aria-label="Notifications"
+                  icon={<BellOutlined />}
+                />
+              </Badge>
+            </Popover>
+            <Button
+              className="topbar-icon-button"
+              type="text"
+              aria-label="Internal messages"
+              icon={<MailOutlined />}
+              onClick={() => message.info("Internal messages are being prepared.")}
+            />
+            <Dropdown
+              menu={{
+                items: [
+                  { key: "pos", label: "New POS Sale" },
+                  { key: "ecommerce/new", label: "New E-Commerce Order" },
+                ],
+                onClick: ({ key }) => navigate(`/${key}`),
+              }}
+              trigger={["click"]}
+              placement="bottomRight"
+            >
+              <Button
+                className="topbar-icon-button topbar-create-button"
+                aria-label="Create new"
+                icon={<PlusOutlined />}
+              />
+            </Dropdown>
+            <Dropdown
+              menu={{
+                className: 'admin-user-dropdown',
+                items: itemsDropdown,
+                onClick: ({ key }) => {
+                  if (key === "logout") {
+                    onLogout();
+                  } else if (key === "profile") {
+                    message.info("Profile page is not available yet.");
+                  } else if (key === "change-password") {
+                    message.info("Change password is not available yet.");
+                  }
+                },
+              }}
+              trigger={["click"]}
+              placement="bottomRight"
+            >
+              <button className="admin-profile-trigger" type="button">
+                <img
+                  className='img-user'
+                  src={generalSettings.profile_photo || Logo}
+                  alt="User profile"
+                />
+                <span className="admin-user-copy">
+                  <span className='admin-user-details'>
+                    <span className='txt-username'>
+                      {generalSettings.profile_name || profile?.name}
+                    </span>
+                    <span className="admin-user-role">{profile?.role_name}</span>
+                  </span>
+                </span>
+                <DownOutlined className="admin-profile-chevron" />
+              </button>
+            </Dropdown>
           </div>
-        </div>
-        <Content className="admin-content" style={{ margin: '10px' }}>
-          
-          <div 
-            className='admin-body'
-            style={{
-              background: colorBgContainer,
-              borderRadius: borderRadiusLG,
-            }}
-          >
-            {canAccessRoute ? (
-              <Outlet />
-            ) : (
+        </header>
+        <Content className="admin-content">
+          <div className='admin-body'>
+            {!canAccessRoute ? (
               <Result
                 status="403"
                 title="403"
@@ -725,6 +930,43 @@ const MainLayout = () => {
                   </Button>
                 }
               />
+            ) : activeModule && systemSettingsError ? (
+              <Result
+                status="error"
+                title={`Could not load ${activeModule.label} settings`}
+                subTitle="The shared module setting is unavailable. Access is blocked until it can be verified."
+                extra={
+                  <Button
+                    type="primary"
+                    onClick={() =>
+                      loadSystemSettings(true).catch((error) => {
+                        console.error("Could not reload shared system settings:", error);
+                        message.error(error.message);
+                      })
+                    }
+                  >
+                    Retry
+                  </Button>
+                }
+              />
+            ) : activeModule && !systemSettingsLoaded ? (
+              <Spin size="large" />
+            ) : activeModule && !systemSettings[activeModule.setting] ? (
+              <Result
+                status="403"
+                title={`${activeModule.label} is disabled`}
+                subTitle="This module has been turned off in shared system settings. Existing data has been kept."
+                extra={[
+                  <Button key="home" type="primary" onClick={() => navigate("/")}>
+                    Go to Dashboard
+                  </Button>,
+                  <Button key="settings" onClick={() => navigate("/general_setting")}>
+                    Open Settings
+                  </Button>,
+                ]}
+              />
+            ) : (
+              <Outlet />
             )}
           </div>
         </Content>

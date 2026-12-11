@@ -562,7 +562,7 @@ function PurchaseReturnPage() {
             className="purchase-return-note"
             type="info"
             showIcon
-            message="The return amount is calculated from the purchase cost after discount. Shipping is excluded."
+            title="The return amount is calculated from the purchase cost after discount. Shipping is excluded."
           />
 
           <div className="purchase-return-actions">

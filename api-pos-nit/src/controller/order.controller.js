@@ -4,6 +4,8 @@ const {
     createNotifications,
     getUserBranchId,
 } = require("../util/notification");
+const { getSystemSettings } = require("../util/systemSettings");
+const { sendEcommerceOrderConfirmation } = require("../util/telegram");
 const supplierFields = (body) => ({
     name: typeof body.name === "string" ? body.name.trim() : "",
     tel: typeof body.tel === "string" ? body.tel.trim() : "",
@@ -47,12 +49,12 @@ const ensureOrderDiscountSchema = async (executor = db) => {
     const existingColumns = new Set(columns.map((column) => column.Field));
     const shouldBackfillDiscountAmount = !existingColumns.has("discount_amount");
     const requiredColumns = [
-        ["customer_type_id", "INT NULL"],
-        ["customer_type", "VARCHAR(120) NULL"],
-        ["customer_type_discount", "DECIMAL(5,2) NOT NULL DEFAULT 0"],
-        ["customer_type_discount_amount", "DECIMAL(12,2) NOT NULL DEFAULT 0"],
+        ["customer_discount_type", "VARCHAR(16) NOT NULL DEFAULT 'none'"],
+        ["customer_discount_value", "DECIMAL(12,2) NOT NULL DEFAULT 0"],
+        ["customer_discount_amount", "DECIMAL(12,2) NOT NULL DEFAULT 0"],
         ["manual_discount_amount", "DECIMAL(12,2) NOT NULL DEFAULT 0"],
         ["discount_amount", "DECIMAL(12,2) NOT NULL DEFAULT 0"],
+        ["sales_channel", "VARCHAR(16) NOT NULL DEFAULT 'pos'"],
     ];
 
     for (const [name, definition] of requiredColumns) {
@@ -61,20 +63,6 @@ const ensureOrderDiscountSchema = async (executor = db) => {
                 `ALTER TABLE \`order\` ADD COLUMN \`${name}\` ${definition}`
             );
         }
-    }
-    const customerTypeColumn = columns.find(
-        (column) => column.Field === "customer_type"
-    );
-    const customerTypeColumnLength = Number(
-        String(customerTypeColumn?.Type ?? "").match(/^varchar\((\d+)\)/i)?.[1]
-    );
-    if (
-        Number.isFinite(customerTypeColumnLength) &&
-        customerTypeColumnLength < 120
-    ) {
-        await executor.query(
-            "ALTER TABLE `order` MODIFY COLUMN customer_type VARCHAR(120) NULL"
-        );
     }
     if (shouldBackfillDiscountAmount) {
         await executor.query(
@@ -101,7 +89,26 @@ const ensureOrderDiscountSchema = async (executor = db) => {
 exports.getList = async (req, res) => {
     try {
         await ensureOrderDiscountSchema();
-        const { start_date: startDate, end_date: endDate } = req.query;
+        const {
+            start_date: startDate,
+            end_date: endDate,
+            sales_channel: requestedSalesChannel,
+        } = req.query;
+        const salesChannel =
+            typeof requestedSalesChannel === "string"
+                ? requestedSalesChannel.trim().toLowerCase()
+                : "";
+        if (salesChannel && !["pos", "ecommerce"].includes(salesChannel)) {
+            return res.status(400).json({ error: "A valid sales channel is required." });
+        }
+        if (salesChannel === "ecommerce") {
+            const settings = await getSystemSettings();
+            if (!settings.ecommerce_enabled) {
+                return res.status(403).json({
+                    error: "E-Commerce is disabled in shared system settings.",
+                });
+            }
+        }
         if (startDate && !isValidDate(startDate)) {
             return res.status(400).json({ error: "Start date must use YYYY-MM-DD." });
         }
@@ -124,17 +131,24 @@ exports.getList = async (req, res) => {
             dateConditions.push("o.create_at < DATE_ADD(:end_date, INTERVAL 1 DAY)");
             queryParams.end_date = `${endDate} 00:00:00`;
         }
+        if (salesChannel) {
+            dateConditions.push("o.sales_channel = :sales_channel");
+            queryParams.sales_channel = salesChannel;
+        }
         const dateWhere = dateConditions.length
             ? `WHERE ${dateConditions.join(" AND ")}`
             : "";
 
         const [rows] = await db.query(
             `SELECT
-                o.id, o.order_no, o.total_amount, o.discount_amount,
-                o.customer_type_id, o.customer_type, o.customer_type_discount,
-                o.customer_type_discount_amount, o.manual_discount_amount,
+                o.id, o.order_no, o.sales_channel, o.total_amount, o.discount_amount,
+                o.customer_discount_type, o.customer_discount_value,
+                o.customer_discount_amount,
+                o.manual_discount_amount,
                 o.paid_amount, o.payment_method,
                 o.remark, o.create_by, o.create_at, c.name AS customer_name,
+                c.discount_type AS current_customer_discount_type,
+                c.discount_value AS current_customer_discount_value,
                 od.product_id AS detail_product_id, p.name AS product_name,
                 p.category_id AS product_category_id, p.brand AS product_brand,
                 COALESCE(
@@ -165,12 +179,16 @@ exports.getList = async (req, res) => {
                 order = {
                     id: row.id,
                     order_no: row.order_no,
+                    sales_channel: row.sales_channel,
                     total_amount: row.total_amount,
                     discount_amount: row.discount_amount,
-                    customer_type_id: row.customer_type_id,
-                    customer_type: row.customer_type,
-                    customer_type_discount: row.customer_type_discount,
-                    customer_type_discount_amount: row.customer_type_discount_amount,
+                    customer_discount_type: row.customer_discount_type,
+                    customer_discount_value: row.customer_discount_value,
+                    customer_discount_amount: row.customer_discount_amount,
+                    current_customer_discount_type:
+                        row.current_customer_discount_type,
+                    current_customer_discount_value:
+                        row.current_customer_discount_value,
                     manual_discount_amount: row.manual_discount_amount,
                     paid_amount: row.paid_amount,
                     payment_method: row.payment_method,
@@ -221,6 +239,20 @@ exports.create = async (req, res) => {
         const totalAmount = Number(order.total_amount);
         const paidAmount = Number(order.paid_amount ?? 0);
         const customerId = order.customer_id == null ? null : Number(order.customer_id);
+        const salesChannel = String(order.sales_channel || "pos").trim().toLowerCase();
+        if (!["pos", "ecommerce"].includes(salesChannel)) {
+            return res.status(400).json({ error: "A valid sales channel is required." });
+        }
+        const settings = await getSystemSettings();
+        if (
+            (salesChannel === "pos" && !settings.pos_enabled) ||
+            (salesChannel === "ecommerce" && !settings.ecommerce_enabled)
+        ) {
+            const moduleName = salesChannel === "pos" ? "POS" : "E-Commerce";
+            return res.status(403).json({
+                error: `${moduleName} is disabled in shared system settings.`,
+            });
+        }
         if (!Number.isFinite(totalAmount) || totalAmount < 0) {
             return res.status(400).json({ error: "A valid order total is required." });
         }
@@ -253,15 +285,12 @@ exports.create = async (req, res) => {
         connection = await db.getConnection();
         await connection.beginTransaction();
         const branchId = await getUserBranchId(connection, req.user_id);
-        let customerTypeId = null;
-        let customerType = null;
-        let customerTypeDiscount = 0;
+        let customerDiscountType = "none";
+        let customerDiscountValue = 0;
         if (customerId !== null) {
             const [customers] = await connection.query(
-                `SELECT c.customer_type_id, ct.name AS type_name,
-                        ct.discount, ct.status
+                `SELECT c.id, c.discount_type, c.discount_value
                  FROM customer c
-                 LEFT JOIN customer_type ct ON ct.id = c.customer_type_id
                  WHERE c.id = :customer_id
                  FOR UPDATE`,
                 { customer_id: customerId }
@@ -271,23 +300,22 @@ exports.create = async (req, res) => {
                 return res.status(404).json({ error: "Customer not found." });
             }
             const customer = customers[0];
-            const typeName = String(customer.type_name || "").trim();
-            if (customer.customer_type_id !== null && typeName) {
-                customerTypeId = customer.customer_type_id;
-                customerType = typeName;
-                if (Number(customer.status) === 1) {
-                    customerTypeDiscount = Math.min(
-                        100,
-                        Math.max(0, Number(customer.discount) || 0)
-                    );
-                }
+            const discountType = String(customer.discount_type ?? "none").trim().toLowerCase();
+            customerDiscountType = ["percentage", "fixed"].includes(discountType) ? discountType : "none";
+            customerDiscountValue = Number(customer.discount_value) || 0;
+            if (customerDiscountType === "percentage") {
+                customerDiscountValue = Math.min(100, Math.max(0, customerDiscountValue));
+            } else if (customerDiscountType === "fixed") {
+                customerDiscountValue = Math.max(0, customerDiscountValue);
+            } else {
+                customerDiscountValue = 0;
             }
         }
 
         const details = [];
         let calculatedTotalCents = 0;
         let grossTotalCents = 0;
-        let customerTypeDiscountAmountCents = 0;
+        let totalCostCents = 0;
         for (const [productId, { qty }] of productQuantities) {
             const [products] = await connection.query(
                 `SELECT p.id, p.name, p.price, p.discount, p.qty,
@@ -341,11 +369,9 @@ exports.create = async (req, res) => {
                 });
             }
 
-            const discountBeforeManual = Math.min(
-                100,
-                productDiscount + customerTypeDiscount
-            );
-            const discount = discountBeforeManual;
+            const discount = customerDiscountType === "percentage"
+                ? Math.min(100, Math.max(0, productDiscount + customerDiscountValue))
+                : Math.min(100, Math.max(0, productDiscount));
             const unitPrice = Number((price * (1 - discount / 100)).toFixed(2));
             const unitPriceCents = Math.round(unitPrice * 100);
             const costCents = Math.round(cost * 100);
@@ -358,16 +384,9 @@ exports.create = async (req, res) => {
 
             const lineTotalCents = unitPriceCents * qty;
             const originalUnitCents = Math.round(price * 100);
-            const productDiscountUnitCents = Math.round(
-                Number((price * (1 - productDiscount / 100)).toFixed(2)) * 100
-            );
-            const afterTypeDiscountUnitCents = Math.round(
-                Number((price * (1 - discountBeforeManual / 100)).toFixed(2)) * 100
-            );
             grossTotalCents += originalUnitCents * qty;
+            totalCostCents += costCents * qty;
             calculatedTotalCents += lineTotalCents;
-            customerTypeDiscountAmountCents +=
-                Math.max(0, productDiscountUnitCents - afterTypeDiscountUnitCents) * qty;
             details.push({
                 product_id: productId,
                 qty,
@@ -378,6 +397,35 @@ exports.create = async (req, res) => {
                 previous_qty: Number(product.qty),
             });
         }
+        let customerDiscountAmountCents = 0;
+        if (customerDiscountType === "fixed") {
+            customerDiscountAmountCents = Math.round(customerDiscountValue * 100);
+            const allowableFixedCents = Math.max(
+                0,
+                calculatedTotalCents - totalCostCents
+            );
+            if (customerDiscountAmountCents > allowableFixedCents) {
+                await connection.rollback();
+                return res.status(400).json({
+                    error: "Fixed discount would lower the order below product cost.",
+                });
+            }
+            let remainingFixedCents = customerDiscountAmountCents;
+            for (const detail of details) {
+                if (remainingFixedCents <= 0) break;
+                const lineCents = Math.round(detail.total * 100);
+                const lineReduction = Math.min(lineCents, remainingFixedCents);
+                detail.total = (lineCents - lineReduction) / 100;
+                remainingFixedCents -= lineReduction;
+            }
+            calculatedTotalCents -= customerDiscountAmountCents;
+        } else if (customerDiscountType === "percentage") {
+            customerDiscountAmountCents = Math.max(
+                0,
+                grossTotalCents - calculatedTotalCents
+            );
+        }
+
         if (Math.round(totalAmount * 100) !== calculatedTotalCents) {
             await connection.rollback();
             return res.status(400).json({ error: "Order total does not match its items." });
@@ -386,29 +434,32 @@ exports.create = async (req, res) => {
         const [latestOrders] = await connection.query(
             "SELECT COALESCE(MAX(id), 0) + 1 AS next_id FROM `order`"
         );
-        const orderNo = `P${String(latestOrders[0].next_id).padStart(3, "0")}`;
+        const orderPrefix = salesChannel === "ecommerce" ? "E" : "P";
+        const orderNo = `${orderPrefix}${String(latestOrders[0].next_id).padStart(3, "0")}`;
         const cashierName =
             req.profile?.name ||
             req.profile?.username ||
             String(req.user_id || "");
         const [data] = await connection.query(
             `INSERT INTO \`order\`
-                (order_no, customer_id, customer_type_id, customer_type,
-                 customer_type_discount, customer_type_discount_amount,
-                 manual_discount_amount, discount_amount, branch_id,
+                (order_no, customer_id, sales_channel,
+                 customer_discount_type, customer_discount_value,
+                 customer_discount_amount, manual_discount_amount,
+                 discount_amount, branch_id,
                  total_amount, paid_amount, payment_method, remark, user_id, create_by)
              VALUES
-                (:order_no, :customer_id, :customer_type_id, :customer_type,
-                 :customer_type_discount, :customer_type_discount_amount,
-                 :manual_discount_amount, :discount_amount, :branch_id,
+                (:order_no, :customer_id, :sales_channel,
+                 :customer_discount_type, :customer_discount_value,
+                 :customer_discount_amount, :manual_discount_amount,
+                 :discount_amount, :branch_id,
                  :total_amount, :paid_amount, :payment_method, :remark, :user_id, :create_by)`,
             {
                 order_no: orderNo,
                 customer_id: customerId,
-                customer_type_id: customerTypeId,
-                customer_type: customerType,
-                customer_type_discount: customerTypeDiscount,
-                customer_type_discount_amount: customerTypeDiscountAmountCents / 100,
+                sales_channel: salesChannel,
+                customer_discount_type: customerDiscountType,
+                customer_discount_value: customerDiscountValue,
+                customer_discount_amount: customerDiscountAmountCents / 100,
                 manual_discount_amount: 0,
                 discount_amount: (grossTotalCents - calculatedTotalCents) / 100,
                 branch_id: branchId,
@@ -478,23 +529,148 @@ exports.create = async (req, res) => {
         }
 
         await connection.commit();
+        let telegramStatus = null;
+        if (salesChannel === "ecommerce") {
+            try {
+                const notification = await sendEcommerceOrderConfirmation({
+                    customerId,
+                    orderNo,
+                    total: totalAmount,
+                });
+                telegramStatus = notification.status;
+            } catch (error) {
+                console.error(
+                    "Could not send the Telegram confirmation for e-commerce order.",
+                    { order_no: orderNo }
+                );
+                telegramStatus = "failed";
+            }
+        }
         res.status(201).json({
             order: {
                 id: data.insertId,
                 order_no: orderNo,
+                sales_channel: salesChannel,
                 total_amount: totalAmount,
                 paid_amount: paidAmount,
-                customer_type: customerType,
-                customer_type_discount: customerTypeDiscount,
-                customer_type_discount_amount: customerTypeDiscountAmountCents / 100,
                 discount_amount: (grossTotalCents - calculatedTotalCents) / 100,
                 create_by: cashierName,
             },
+            telegram_status: telegramStatus,
             message: "Order created successfully.",
         });
     } catch (error) {
         if (connection) await connection.rollback();
         logError("order.create", error, res);
+    } finally {
+        if (connection) connection.release();
+    }
+};
+
+exports.applyAdditionalDiscount = async (req, res) => {
+    let connection;
+    try {
+        await ensureOrderDiscountSchema();
+        const roleName = String(req.profile?.role_name ?? "").trim().toLowerCase();
+        if (!["admin", "manager"].includes(roleName)) {
+            return res.status(403).json({
+                error: "Only an admin or manager can change a saved order discount.",
+            });
+        }
+
+        const id = Number(req.body?.id);
+        const percent = Number(req.body?.percent);
+        if (!Number.isInteger(id) || id < 1) {
+            return res.status(400).json({ error: "A valid order ID is required." });
+        }
+        if (!Number.isFinite(percent) || percent <= 0 || percent > 100) {
+            return res.status(400).json({
+                error: "Additional discount must be greater than 0 and no more than 100%.",
+            });
+        }
+
+        connection = await db.getConnection();
+        await connection.beginTransaction();
+        const [orders] = await connection.query(
+            `SELECT id, order_no, total_amount, paid_amount, discount_amount,
+                    manual_discount_amount, remark
+             FROM \`order\`
+             WHERE id = :id
+             FOR UPDATE`,
+            { id }
+        );
+        if (!orders.length) {
+            await connection.rollback();
+            return res.status(404).json({ error: "Order not found." });
+        }
+
+        const order = orders[0];
+        const currentTotalCents = Math.round(Number(order.total_amount) * 100);
+        const paidAmountCents = Math.round(Number(order.paid_amount || 0) * 100);
+        const additionalDiscountCents = Math.round(
+            currentTotalCents * percent / 100
+        );
+        const updatedTotalCents = currentTotalCents - additionalDiscountCents;
+        if (additionalDiscountCents <= 0) {
+            await connection.rollback();
+            return res.status(400).json({
+                error: "The discount is too small to change this order total.",
+            });
+        }
+        if (updatedTotalCents < paidAmountCents) {
+            await connection.rollback();
+            return res.status(409).json({
+                error: "The discount cannot reduce the order total below the amount already paid.",
+            });
+        }
+
+        const discountAmountCents =
+            Math.round(Number(order.discount_amount || 0) * 100) +
+            additionalDiscountCents;
+        const manualDiscountAmountCents =
+            Math.round(Number(order.manual_discount_amount || 0) * 100) +
+            additionalDiscountCents;
+        const actor =
+            req.profile?.name ||
+            req.profile?.username ||
+            String(req.user_id || "User");
+        const auditRemark =
+            `Additional discount ${percent.toFixed(2)}% ($${(additionalDiscountCents / 100).toFixed(2)}) applied by ${actor}.`;
+        const remark = [order.remark, auditRemark]
+            .filter((value) => typeof value === "string" && value.trim())
+            .join("\n");
+
+        await connection.query(
+            `UPDATE \`order\`
+             SET total_amount = :total_amount,
+                 discount_amount = :discount_amount,
+                 manual_discount_amount = :manual_discount_amount,
+                 remark = :remark
+             WHERE id = :id`,
+            {
+                id,
+                total_amount: updatedTotalCents / 100,
+                discount_amount: discountAmountCents / 100,
+                manual_discount_amount: manualDiscountAmountCents / 100,
+                remark,
+            }
+        );
+        await connection.commit();
+        res.json({
+            order: {
+                id,
+                order_no: order.order_no,
+                total_amount: updatedTotalCents / 100,
+                paid_amount: paidAmountCents / 100,
+                discount_amount: discountAmountCents / 100,
+                manual_discount_amount: manualDiscountAmountCents / 100,
+                remark,
+            },
+            message: "Additional discount applied successfully.",
+        });
+    } catch (error) {
+        if (connection) await connection.rollback();
+        logError("order.applyAdditionalDiscount", error, res);
     } finally {
         if (connection) connection.release();
     }

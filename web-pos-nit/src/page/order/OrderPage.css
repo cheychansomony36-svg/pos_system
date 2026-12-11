@@ -115,6 +115,29 @@
   border-radius: 8px;
 }
 
+.order-discount-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.order-discount-percent-suffix {
+  display: flex;
+  align-items: center;
+  padding: 0 11px;
+  border: 1px solid #d9d9d9;
+  border-left: 0;
+  border-radius: 0 6px 6px 0;
+  background: #fafafa;
+  color: #667085;
+}
+
+.order-discount-applied-hint {
+  color: #667085;
+  font-size: 12px;
+}
+
 .order-details-table .ant-table-cell {
   vertical-align: middle;
 }

@@ -30,8 +30,8 @@ function LoginPage() {
 
   return (
     <section className="login-card" aria-labelledby="login-title">
-      <h1 className="login-title" id="login-title">Sign In</h1>
-      <p className="login-subtitle">Sign in to manage your shop.</p>
+      <h1 className="login-title" id="login-title">Sign in</h1>
+      <p className="login-subtitle">Business Management Platform</p>
       {loginError && (
         <Alert
           className="login-error"
@@ -49,10 +49,10 @@ function LoginPage() {
       >
         <Form.Item
           name="username"
-          label="Username"
+          label="Email"
           rules={[{ required: true, message: "Please enter your username." }]}
         >
-          <Input placeholder="Username" />
+          <Input placeholder="Email" />
         </Form.Item>
 
         <Form.Item
@@ -70,7 +70,7 @@ function LoginPage() {
             htmlType="submit"
             block
           >
-            Sign In
+            Sign in to dashboard
           </Button>
         </Form.Item>
       </Form>

@@ -27,9 +27,9 @@ function Receipt({
   created_at = new Date(),
   cashier_name = "",
   customer_name = "",
-  customer_type = "",
-  customer_type_discount = 0,
-  customer_type_discount_amount = 0,
+  customer_discount_type = "none",
+  customer_discount_value = 0,
+  customer_discount_amount = 0,
   discount_amount,
   payment_method = "",
   paid_amount = 0,
@@ -108,12 +108,6 @@ function Receipt({
               <strong>{customer_name}</strong>
             </div>
           )}
-          {customer_type && (
-            <div>
-              <span>Customer Type:</span>
-              <strong>{customer_type}</strong>
-            </div>
-          )}
         </div>
 
         <table className="receipt-items">
@@ -169,10 +163,15 @@ function Receipt({
             <span>Discount</span>
             <strong>-{formatAmount(discount)}</strong>
           </div>
-          {customer_type && Number(customer_type_discount) > 0 && (
+          {customer_discount_type === "percentage" && Number(customer_discount_value) > 0 && (
             <div>
-              <span>Type Discount ({Number(customer_type_discount).toFixed(2)}%)</span>
-              <strong>-{formatAmount(customer_type_discount_amount)}</strong>
+              <span>Customer Discount ({Number(customer_discount_value).toFixed(2)}%)</span>
+            </div>
+          )}
+          {customer_discount_type === "fixed" && Number(customer_discount_amount) > 0 && (
+            <div>
+              <span>Customer Fixed Discount</span>
+              <strong>-{formatAmount(customer_discount_amount)}</strong>
             </div>
           )}
           <div>

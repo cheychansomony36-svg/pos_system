@@ -172,7 +172,7 @@ function PurchaseProductPage() {
         <Alert
           type="info"
           showIcon
-          message="Inventory is updated only when the purchase status is Received."
+          title="Inventory is updated only when the purchase status is Received."
           style={{ marginBottom: 16 }}
         />
 

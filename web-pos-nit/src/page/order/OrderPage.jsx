@@ -1,9 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { EyeOutlined, PictureOutlined } from "@ant-design/icons";
-import { Button, Image, Input, message, Modal, Table, Tag } from "antd";
+import {
+  Button,
+  Image,
+  Input,
+  InputNumber,
+  message,
+  Modal,
+  Space,
+  Table,
+  Tag,
+} from "antd";
 import MainPage from "../../component/layout/MainPage";
 import { request } from "../../util/helper";
 import { configStore } from "../../store/configStore";
+import { getProfile } from "../../store/profile.store";
 import { useNavigate } from "react-router-dom";
 import "./OrderPage.css";
 
@@ -35,6 +46,27 @@ const formatDate = (value) => {
   return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
 };
 
+const canChangeSavedOrderDiscount = () => {
+  const roleName = String(getProfile()?.role_name ?? "").trim().toLowerCase();
+  return roleName === "admin" || roleName === "manager";
+};
+
+const getCustomerPercentageDiscount = (order) => {
+  const discountType = String(
+    order?.current_customer_discount_type ??
+      order?.customer_discount_type ??
+      "none"
+  ).trim().toLowerCase();
+  const discountValue = Number(
+    order?.current_customer_discount_value ??
+      order?.customer_discount_value ??
+      0
+  );
+  return discountType === "percentage" && Number.isFinite(discountValue)
+    ? Math.min(100, Math.max(0, discountValue))
+    : 0;
+};
+
 const getImageUrl = (image) => {
   if (!image) return "";
   if (/^https?:\/\//i.test(image)) return image;
@@ -64,6 +96,9 @@ function OrderPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [discountPercent, setDiscountPercent] = useState(0);
+  const [discountPercentEdited, setDiscountPercentEdited] = useState(false);
+  const [discountSubmitting, setDiscountSubmitting] = useState(false);
 
   const selectedOrderItems = useMemo(
     () => selectedOrder?.items || [],
@@ -77,6 +112,13 @@ function OrderPage() {
       ),
     [selectedOrderItems]
   );
+  const selectedOrderCustomerDiscountType = String(
+    selectedOrder?.current_customer_discount_type ??
+      selectedOrder?.customer_discount_type ??
+      "none"
+  ).trim().toLowerCase();
+  const selectedOrderCustomerDiscountValue =
+    getCustomerPercentageDiscount(selectedOrder);
 
   useEffect(() => {
     let active = true;
@@ -102,7 +144,6 @@ function OrderPage() {
         [
           order.order_no,
           order.customer_name,
-          order.customer_type,
           order.create_by,
           order.payment_method,
           order.remark,
@@ -126,6 +167,72 @@ function OrderPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleApplyAdditionalDiscount = () => {
+    if (!selectedOrder) return;
+    const percent = Number(discountPercent);
+    const currentTotalCents = Math.round(
+      Number(selectedOrder.total_amount) * 100
+    );
+    const paidAmountCents = Math.round(
+      (Number(selectedOrder.paid_amount) || 0) * 100
+    );
+    if (!Number.isFinite(percent) || percent <= 0 || percent > 100) {
+      message.error("Enter a discount greater than 0% and no more than 100%.");
+      return;
+    }
+
+    const discountCents = Math.round(currentTotalCents * percent / 100);
+    const updatedTotalCents = currentTotalCents - discountCents;
+    if (updatedTotalCents < paidAmountCents) {
+      message.error("The discount cannot reduce the total below the amount already paid.");
+      return;
+    }
+
+    Modal.confirm({
+      title: "Apply additional discount?",
+      content: `Apply ${percent.toFixed(2)}% ($${(discountCents / 100).toFixed(2)}) to the current total of ${formatAmount(selectedOrder.total_amount)}? The new total will be ${formatAmount(updatedTotalCents / 100)}.`,
+      okText: "Apply",
+      cancelText: "Cancel",
+      onOk: async () => {
+        setDiscountSubmitting(true);
+        try {
+          const response = await request("order/discount", "patch", {
+            id: selectedOrder.id,
+            percent,
+          });
+          if (!response || response.error || !response.order) {
+            message.error(response?.error || "Could not update the order discount.");
+            return;
+          }
+
+          const updatedOrder = response.order;
+          const mergeOrder = (order) =>
+            Number(order.id) === Number(updatedOrder.id)
+              ? { ...order, ...updatedOrder }
+              : order;
+          setOrders((current) => current.map(mergeOrder));
+          setVisibleOrders((current) => current.map(mergeOrder));
+          setSelectedOrder((current) =>
+            current && Number(current.id) === Number(updatedOrder.id)
+              ? { ...current, ...updatedOrder }
+              : current
+          );
+          setDiscountPercent(0);
+          setDiscountPercentEdited(false);
+          message.success(response.message || "Order discount updated.");
+        } finally {
+          setDiscountSubmitting(false);
+        }
+      },
+    });
+  };
+
+  const openOrderDetails = (order) => {
+    setSelectedOrder(order);
+    setDiscountPercent(getCustomerPercentageDiscount(order));
+    setDiscountPercentEdited(false);
   };
 
   return (
@@ -204,13 +311,6 @@ function OrderPage() {
             key: "customer_name",
             render: (value) => value || "Walk-in",
           },
-          {
-            title: "Customer Type",
-            dataIndex: "customer_type",
-            key: "customer_type",
-            render: (value) => value || "—",
-          },
-        
           {
             title: "Total Discount",
             dataIndex: "discount_amount",
@@ -292,7 +392,7 @@ function OrderPage() {
                 className="order-history-primary-button"
                 icon={<EyeOutlined />}
                 aria-label={`View order ${order.order_no}`}
-                onClick={() => setSelectedOrder(order)}
+                onClick={() => openOrderDetails(order)}
               />
             ),
           },
@@ -315,23 +415,88 @@ function OrderPage() {
         destroyOnHidden
       >
         <div className="order-discount-summary">
-          <div>
-            <strong>Customer Type:</strong>{" "}
-            {selectedOrder?.customer_type || "—"}
-          </div>
-          <div>
-            <strong>Type Discount:</strong>{" "}
-            {Number(selectedOrder?.customer_type_discount || 0).toFixed(2)}% (
-            {formatAmount(selectedOrder?.customer_type_discount_amount)})
-          </div>
+          {selectedOrderCustomerDiscountType === "percentage" &&
+            selectedOrderCustomerDiscountValue > 0 && (
+              <div>
+                <strong>Customer Discount:</strong>{" "}
+                {selectedOrderCustomerDiscountValue.toFixed(2)}%
+              </div>
+            )}
+          {(selectedOrder?.current_customer_discount_type ??
+            selectedOrder?.customer_discount_type) === "fixed" &&
+            Number(selectedOrder?.customer_discount_amount) > 0 && (
+              <div>
+                <strong>Customer Fixed Discount:</strong>{" "}
+                {formatAmount(selectedOrder.customer_discount_amount)}
+              </div>
+            )}
           <div>
             <strong>Total Discount:</strong>{" "}
             {formatAmount(selectedOrder?.discount_amount)}
+          </div>
+          {Number(selectedOrder?.manual_discount_amount) > 0 && (
+            <div>
+              <strong>Additional Discount:</strong>{" "}
+              {formatAmount(selectedOrder.manual_discount_amount)}
+            </div>
+          )}
+          <div>
+            <strong>Total:</strong> {formatAmount(selectedOrder?.total_amount)}
+          </div>
+          <div>
+            <strong>Paid:</strong> {formatAmount(selectedOrder?.paid_amount)}
+          </div>
+          <div>
+            <strong>Due:</strong>{" "}
+            {formatAmount(
+              Math.max(
+                0,
+                (Number(selectedOrder?.total_amount) || 0) -
+                  (Number(selectedOrder?.paid_amount) || 0)
+              )
+            )}
           </div>
           <div>
             <strong>Cashier:</strong> {selectedOrder?.create_by || "—"}
           </div>
         </div>
+        {canChangeSavedOrderDiscount() && (
+          <div className="order-discount-controls">
+            <Space.Compact>
+              <InputNumber
+                min={0.01}
+                max={100}
+                precision={2}
+                aria-label="Additional discount percentage"
+                value={discountPercent}
+                onChange={(value) => {
+                  setDiscountPercent(value ?? 0);
+                  setDiscountPercentEdited(true);
+                }}
+              />
+              <span className="order-discount-percent-suffix">%</span>
+            </Space.Compact>
+            <Button
+              type="primary"
+              className="order-history-primary-button"
+              loading={discountSubmitting}
+              disabled={
+                !Number(discountPercent) ||
+                (Number(selectedOrder?.manual_discount_amount) > 0 &&
+                  !discountPercentEdited)
+              }
+              onClick={handleApplyAdditionalDiscount}
+            >
+              Apply Discount
+            </Button>
+            {Number(selectedOrder?.manual_discount_amount) > 0 &&
+              !discountPercentEdited && (
+                <span className="order-discount-applied-hint">
+                  Additional discount already applied. Change the percentage to add another.
+                </span>
+              )}
+          </div>
+        )}
         <Table
           className="order-details-table"
           dataSource={(selectedOrder?.items || []).map((item, index) => ({

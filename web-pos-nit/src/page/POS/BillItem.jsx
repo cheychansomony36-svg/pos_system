@@ -9,7 +9,6 @@ function BillItem({
   category_name,
   price,
   discount,
-  customerDiscount = 0,
   barcode,
   quantity = 0,
   canIncrease = true,
@@ -30,13 +29,12 @@ function BillItem({
     100,
     discount === null || discount === undefined || discount === ""
       ? 0
-      : Number(discount) +
-        Number(customerDiscount || 0)
+      : Number(discount)
   );
   const hasValidPrice = Number.isFinite(basePrice) && basePrice >= 0;
   const hasValidDiscount = Number.isFinite(discountValue) && discountValue >= 0;
   const finalPrice = hasValidPrice && hasValidDiscount
-    ? basePrice - (basePrice * discountValue / 100)
+    ? Number((basePrice * (1 - discountValue / 100)).toFixed(2))
     : null;
   const hasDiscount = hasValidDiscount && discountValue > 0;
   const lineTotal = hasValidPrice && hasValidDiscount && quantity > 0

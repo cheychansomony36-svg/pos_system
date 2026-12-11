@@ -1,6 +1,9 @@
 export const pageLoaders = {
   dashboard: () => import("./page/home/HomePage"),
   customer: () => import("./page/customer/CustomerPage"),
+  crm: () => import("./page/crm/CrmPage"),
+  ecommerce: () => import("./page/ecommerce/EcommerceOrdersPage"),
+  warranty: () => import("./page/warranty/WarrantyPage"),
   pos: () => import("./page/POS/PosPage"),
   order: () => import("./page/order/OrderPage"),
   employee: () => import("./page/employee/EmployeePage"),

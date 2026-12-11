@@ -38,7 +38,14 @@ const fetchCustomers = async () => {
   return Array.isArray(res?.list) ? res.list : null;
 };
 
-function PosPage() {
+const getEffectiveDiscount = (productDiscount, customerDiscountType, customerDiscountValue) => {
+  const discount = Number(productDiscount ?? 0);
+  return customerDiscountType === "percentage"
+    ? Math.min(100, Math.max(0, discount + customerDiscountValue))
+    : Math.min(100, Math.max(0, discount));
+};
+
+function PosPage({ salesChannel = "pos" }) {
   const config = configStore((state) => state.config);
   const baseUrl = configStore((state) => state.baseUrl);
   const setConfig = configStore((state) => state.setConfig);
@@ -178,14 +185,8 @@ function PosPage() {
   const selectedCustomer = customers.find(
     (customer) => Number(customer.id) === Number(customerId)
   );
-  const customerType = String(
-    selectedCustomer?.type_name ?? selectedCustomer?.customer_type ?? ""
-  ).trim();
-  const customerDiscount = Math.min(
-    100,
-    Math.max(0, Number(selectedCustomer?.customer_discount ?? 0) || 0)
-  );
-
+  const customerDiscountType = String(selectedCustomer?.discount_type ?? "none").toLowerCase();
+  const customerDiscountValue = Number(selectedCustomer?.discount_value) || 0;
   const cartSummary = state.cart_list.reduce(
     (summary, item) => {
       const quantity = Number(item.cart_qty);
@@ -194,9 +195,11 @@ function PosPage() {
       }
 
       const price = Number(item.price);
-      const productDiscount = Number(item.discount ?? 0);
-      const discountBeforeManual = Math.min(100, Math.max(0, productDiscount + customerDiscount));
-      const discount = discountBeforeManual;
+      const discount = getEffectiveDiscount(
+        item.discount,
+        customerDiscountType,
+        customerDiscountValue
+      );
       if (
         Number.isFinite(quantity) &&
         quantity > 0 &&
@@ -211,14 +214,6 @@ function PosPage() {
         summary.grossCents += originalCents * quantity;
         summary.subtotalCents += unitCents * quantity;
         summary.savingsCents += (originalCents - unitCents) * quantity;
-        const priceAfterProductDiscount = Math.round(
-          Number((price * (1 - Math.min(100, Math.max(0, productDiscount)) / 100)).toFixed(2)) * 100
-        );
-        const priceAfterTypeDiscount = Math.round(
-          Number((price * (1 - discountBeforeManual / 100)).toFixed(2)) * 100
-        );
-        summary.customerTypeDiscountCents +=
-          Math.max(0, priceAfterProductDiscount - priceAfterTypeDiscount) * quantity;
       }
 
       return summary;
@@ -228,16 +223,25 @@ function PosPage() {
       grossCents: 0,
       subtotalCents: 0,
       savingsCents: 0,
-      customerTypeDiscountCents: 0,
+      fixedDiscountCents: 0,
     }
   );
+  const fixedDiscountCents = customerDiscountType === "fixed"
+    ? Math.round(Math.min(
+        Math.max(0, customerDiscountValue) * 100,
+        Math.max(0, cartSummary.subtotalCents)
+      ))
+    : 0;
+  const finalTotalCents = Math.max(0, cartSummary.subtotalCents - fixedDiscountCents);
+  cartSummary.fixedDiscountCents = fixedDiscountCents;
   const formatCurrency = (cents) => `$${(cents / 100).toFixed(2)}`;
   const invoiceItems = state.cart_list.map((item) => {
     const quantity = Number(item.cart_qty);
     const price = Number(item.price);
-    const discount = Math.min(
-      100,
-      Math.max(0, Number(item.discount ?? 0) + customerDiscount)
+    const discount = getEffectiveDiscount(
+      item.discount,
+      customerDiscountType,
+      customerDiscountValue
     );
     const unitPrice = Number((price * (1 - discount / 100)).toFixed(2));
     return {
@@ -269,9 +273,10 @@ function PosPage() {
       qty: Number(item.cart_qty),
     }));
 
-    const totalAmount = cartSummary.subtotalCents / 100;
+    const totalAmount = finalTotalCents / 100;
     const res = await request("order", "post", {
       order: {
+        sales_channel: salesChannel,
         customer_id: customerId,
         total_amount: totalAmount,
         paid_amount: Number(paidAmount) || 0,
@@ -287,25 +292,34 @@ function PosPage() {
     }
 
     message.success(res.message || "Order created successfully.");
+    if (salesChannel === "ecommerce") {
+      if (res.telegram_status === "sent") {
+        message.success("Telegram order confirmation sent.");
+      } else if (res.telegram_status === "not_linked") {
+        message.info("Order saved. Link this customer to the Telegram bot to send confirmations.");
+      } else if (res.telegram_status === "failed") {
+        message.warning("Order saved, but Telegram could not send the confirmation.");
+      } else if (res.telegram_status === "not_configured") {
+        message.warning("Order saved, but the Telegram bot is not configured.");
+      } else if (res.telegram_status === "cooldown") {
+        message.info("Order saved. Telegram confirmation was skipped by the customer cooldown.");
+      }
+    }
     const paidAmountValue = Number(paidAmount) || 0;
     const changeAmount = Math.max(0, paidAmountValue - totalAmount);
     setAutoPrintInvoice({
       cart_list: invoiceItems,
       total_qty: cartSummary.quantity,
       sub_total: cartSummary.grossCents / 100,
-      discount: cartSummary.savingsCents / 100,
-      total: cartSummary.subtotalCents / 100,
+      discount: (cartSummary.savingsCents + fixedDiscountCents) / 100,
+      total: finalTotalCents / 100,
       order_no: res.order?.order_no || "INV001",
       created_at: new Date(),
       cashier_name: res.order?.create_by || getProfile()?.name || "",
       customer_name: selectedCustomer?.name || "",
-      customer_type: customerType,
-      customer_type_discount: customerDiscount,
-      customer_type_discount_amount: Number.isFinite(
-        Number(res.order?.customer_type_discount_amount)
-      )
-        ? Number(res.order.customer_type_discount_amount)
-        : cartSummary.customerTypeDiscountCents / 100,
+      customer_discount_type: customerDiscountType,
+      customer_discount_value: customerDiscountValue,
+      customer_discount_amount: fixedDiscountCents / 100,
       discount_amount: Number.isFinite(Number(res.order?.discount_amount))
         ? Number(res.order.discount_amount)
         : cartSummary.savingsCents / 100,
@@ -353,17 +367,19 @@ function PosPage() {
             )?.name ||
             ""
           }
+          customer_discount_type={
+            autoPrintInvoice?.customer_discount_type ?? customerDiscountType
+          }
+          customer_discount_value={
+            autoPrintInvoice?.customer_discount_value ?? customerDiscountValue
+          }
+          customer_discount_amount={
+            autoPrintInvoice?.customer_discount_amount ?? fixedDiscountCents / 100
+          }
           payment_method={autoPrintInvoice?.payment_method ?? paymentMethod ?? ""}
-          customer_type={autoPrintInvoice?.customer_type ?? customerType}
-          customer_type_discount={
-            autoPrintInvoice?.customer_type_discount ?? customerDiscount
-          }
-          customer_type_discount_amount={
-            autoPrintInvoice?.customer_type_discount_amount ??
-            cartSummary.customerTypeDiscountCents / 100
-          }
           discount_amount={
-            autoPrintInvoice?.discount_amount ?? cartSummary.savingsCents / 100
+            autoPrintInvoice?.discount_amount ??
+            (cartSummary.savingsCents + fixedDiscountCents) / 100
           }
           paid_amount={
             autoPrintInvoice?.paid_amount ?? (Number(paidAmount) || 0)
@@ -389,7 +405,9 @@ function PosPage() {
         <Col xs={24} lg={18} className={style.grid1}>
           <div className={style.toolbar}>
             <div className={style.productHeading}>
-              <h1 className={style.productTitle}>Product</h1>
+              <h1 className={style.productTitle}>
+                {salesChannel === "ecommerce" ? "E-Commerce Order Entry" : "Product"}
+              </h1>
               <p className={style.productSummary}>
                 Total: {list.length} {list.length === 1 ? "Product" : "Products"}
               </p>
@@ -440,6 +458,11 @@ function PosPage() {
         <Col key={index} xs={24} sm={12} md={8} xl={6}>
           <ProductItem
             {...item}
+            discount={getEffectiveDiscount(
+              item.discount,
+              customerDiscountType,
+              customerDiscountValue
+            )}
             cart_qty={
               state.cart_list.find((cartItem) => cartItem.id === item.id)
                 ?.cart_qty ?? 0
@@ -474,7 +497,6 @@ function PosPage() {
                   key={item.id}
                   {...item}
                   baseUrl={baseUrl}
-                  customerDiscount={customerDiscount}
                   quantity={item.cart_qty}
                   canIncrease={Number(item.cart_qty) < Number(item.qty)}
                   onIncrease={() => changeCartQty(item.id, 1)}
@@ -491,21 +513,21 @@ function PosPage() {
               </div>
               <div className={style.summaryRow}>
                 <span>Subtotal</span>
-                <span>{formatCurrency(cartSummary.subtotalCents)}</span>
+                <span>{formatCurrency(cartSummary.grossCents)}</span>
               </div>
-              {customerDiscount > 0 && (
-                <div className={style.summaryRow}>
-                  <span>{`Type Name discount (${customerType} ${customerDiscount}%)`}</span>
-                  <span>{formatCurrency(cartSummary.customerTypeDiscountCents)}</span>
-                </div>
-              )}
               <div className={style.summaryRow}>
                 <span>Discount</span>
                 <span>{formatCurrency(cartSummary.savingsCents)}</span>
               </div>
+              {fixedDiscountCents > 0 && (
+                <div className={style.summaryRow}>
+                  <span>Customer Fixed Discount</span>
+                  <span>{formatCurrency(fixedDiscountCents)}</span>
+                </div>
+              )}
               <div className={`${style.summaryRow} ${style.summaryTotal}`}>
                 <span>Total</span>
-                <strong>{formatCurrency(cartSummary.subtotalCents)}</strong>
+                <strong>{formatCurrency(finalTotalCents)}</strong>
               </div>
             </div>
             <div className={style.checkoutDetails}>
@@ -523,9 +545,11 @@ function PosPage() {
                   label: [
                     customer.name,
                     customer.tel,
-                    Number(customer.customer_discount) > 0
-                      ? `${Number(customer.customer_discount)}% discount`
-                      : null,
+                    customer.discount_type === "percentage" && Number(customer.discount_value) > 0
+                      ? `${Number(customer.discount_value)}% discount`
+                      : customer.discount_type === "fixed" && Number(customer.discount_value) > 0
+                        ? `$${Number(customer.discount_value).toFixed(2)} discount`
+                        : null,
                   ].filter(Boolean).join(" • "),
                 }))}
               />
@@ -568,7 +592,7 @@ function PosPage() {
                 className={style.checkoutButton}
                 onClick={handleClickOut}
               >
-                Checkout
+                {salesChannel === "ecommerce" ? "Create Online Order" : "Checkout"}
               </Button>
             </div>
             <Button

@@ -308,7 +308,7 @@ function PayrollPage() {
             <Alert
               type="warning"
               showIcon
-              message="This payroll is already Paid. Editing it updates the linked expense amount, but does not record another payment."
+              title="This payroll is already Paid. Editing it updates the linked expense amount, but does not record another payment."
               style={{ marginBottom: 16 }}
             />
           )}
