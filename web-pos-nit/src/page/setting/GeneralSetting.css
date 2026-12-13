@@ -46,6 +46,24 @@
   margin-bottom: 0;
 }
 
+.general-setting-module-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.general-setting-module-link {
+  color: #198754;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.general-setting-module-link:hover {
+  color: #157347;
+  text-decoration: underline;
+}
+
 .general-setting-image-control {
   display: flex;
   align-items: center;

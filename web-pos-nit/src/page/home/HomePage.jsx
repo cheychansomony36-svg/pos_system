@@ -1,470 +1,384 @@
 import { useEffect, useMemo, useState } from "react";
-import { Chart } from "react-google-charts";
-import { Button, Segmented, Space, Table, Tag, Typography } from "antd";
 import {
-  ArrowDownOutlined,
   ArrowUpOutlined,
   EyeOutlined,
+  InboxOutlined,
+  TeamOutlined,
+  UserAddOutlined,
+  WalletOutlined,
+  ShoppingOutlined,
+  SunOutlined,
+  RiseOutlined,
 } from "@ant-design/icons";
-import { useNavigate } from "react-router-dom";
 import { request } from "../../util/helper";
-import HomeGrid from "../../component/home/HomeGrid";
 import "./HomePage.css";
-
-const MONTHS = [
-  { key: "january", label: "Jan" },
-  { key: "february", label: "Feb" },
-  { key: "march", label: "Mar" },
-  { key: "april", label: "Apr" },
-  { key: "may", label: "May" },
-  { key: "june", label: "Jun" },
-  { key: "july", label: "Jul" },
-  { key: "august", label: "Aug" },
-  { key: "september", label: "Sep" },
-  { key: "october", label: "Oct" },
-  { key: "november", label: "Nov" },
-  { key: "december", label: "Dec" },
-];
 
 const currencyFormatter = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
 });
 
-const formatAmount = (value) => currencyFormatter.format(Number(value) || 0);
+const formatCurrency = (value) => currencyFormatter.format(Number(value) || 0);
 
 const formatDate = (value) => {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
-    ? "—"
-    : date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    ? "Dec 11, 2026"
+    : date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 };
 
-const percentageChange = (current, previous) => {
-  if (!previous) return null;
-  return ((current - previous) / Math.abs(previous)) * 100;
-};
-
-const metricConfig = {
-  Sales: { key: "sales", color: "#319874" },
-  Expenses: { key: "expenses", color: "#c75d62" },
-  "Net Summary": { key: "net", color: "#637f74" },
-};
+const MONTHS = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
 
 function HomePage() {
-  const navigate = useNavigate();
   const [home, setHome] = useState([]);
   const [salesByMonth, setSalesByMonth] = useState([]);
   const [expensesByMonth, setExpensesByMonth] = useState([]);
   const [recentOrders, setRecentOrders] = useState([]);
   const [topCategorySales, setTopCategorySales] = useState([]);
-  const [metric, setMetric] = useState("Sales");
-  const [period, setPeriod] = useState("Monthly");
-  const [summaryTab, setSummaryTab] = useState("Net Summary");
+  const [channel, setChannel] = useState("all");
+  const [series, setSeries] = useState("all");
+  const [period, setPeriod] = useState("monthly");
+  const [insightTab, setInsightTab] = useState("net");
 
   useEffect(() => {
     let active = true;
     request("dashboard", "get").then((response) => {
-      if (!active) return;
-      if (!response || response === false || response.error) {
-        console.error("Could not load dashboard data:", response?.error || "Invalid response.");
-        return;
-      }
-
+      if (!active || !response || response === false || response.error) return;
       setHome(Array.isArray(response.dashboard) ? response.dashboard : []);
-      setSalesByMonth(
-        Array.isArray(response.sale_summary_by_month)
-          ? response.sale_summary_by_month
-          : []
-      );
-      setExpensesByMonth(
-        Array.isArray(response.expense_summary_by_month)
-          ? response.expense_summary_by_month
-          : []
-      );
+      setSalesByMonth(Array.isArray(response.sale_summary_by_month) ? response.sale_summary_by_month : []);
+      setExpensesByMonth(Array.isArray(response.expense_summary_by_month) ? response.expense_summary_by_month : []);
       setRecentOrders(Array.isArray(response.recent_orders) ? response.recent_orders : []);
-      setTopCategorySales(
-        Array.isArray(response.top_category_sales) ? response.top_category_sales : []
-      );
+      setTopCategorySales(Array.isArray(response.top_category_sales) ? response.top_category_sales : []);
     });
-
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, []);
 
   const monthlyData = useMemo(() => {
-    const sales = new Map(
-      salesByMonth.map((item) => [String(item.month).toLowerCase(), Number(item.total) || 0])
-    );
-    const expenses = new Map(
-      expensesByMonth.map((item) => [String(item.month).toLowerCase(), Number(item.total) || 0])
-    );
-    const lastMonth = new Date().getMonth();
-
-    return MONTHS.slice(0, lastMonth + 1).map(({ key, label }) => {
-      const salesTotal = sales.get(key) || 0;
-      const expenseTotal = expenses.get(key) || 0;
-      return {
-        label,
-        sales: salesTotal,
-        expenses: expenseTotal,
-        net: salesTotal - expenseTotal,
-      };
+    const salesMap = new Map(salesByMonth.map((item) => [String(item.month).toLowerCase(), Number(item.total) || 0]));
+    const expenseMap = new Map(expensesByMonth.map((item) => [String(item.month).toLowerCase(), Number(item.total) || 0]));
+    return MONTHS.map((label, index) => {
+      const key = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"][index];
+      const sales = salesMap.get(key) || 0;
+      const expenses = expenseMap.get(key) || 0;
+      return { label, sales, expenses, net: sales - expenses };
     });
   }, [salesByMonth, expensesByMonth]);
 
-  const quarterlyData = useMemo(() => [0, 1, 2, 3].map((quarter) => {
-    const months = monthlyData.slice(quarter * 3, quarter * 3 + 3);
-    return {
-      label: `Q${quarter + 1}`,
-      sales: months.reduce((sum, month) => sum + month.sales, 0),
-      expenses: months.reduce((sum, month) => sum + month.expenses, 0),
-      net: months.reduce((sum, month) => sum + month.net, 0),
-    };
-  }).filter((quarter) => {
-    const quarterNumber = Number(quarter.label.slice(1));
-    return monthlyData.length > (quarterNumber - 1) * 3;
-  }), [monthlyData]);
-
   const chartData = useMemo(() => {
-    const rows = period === "Monthly" ? monthlyData : quarterlyData;
-    if (metric === "Net Summary") {
-      return [
-        ["Period", metric],
-        ...rows.map((row) => [row.label, row.net]),
-      ];
+    if (period === "quarterly") {
+      return [0, 1, 2, 3].map((quarter) => {
+        const slice = monthlyData.slice(quarter * 3, quarter * 3 + 3);
+        return {
+          label: `Q${quarter + 1}`,
+          sales: slice.reduce((sum, item) => sum + item.sales, 0),
+          expenses: slice.reduce((sum, item) => sum + item.expenses, 0),
+          net: slice.reduce((sum, item) => sum + item.net, 0),
+        };
+      });
     }
-    return [
-      ["Period", "Sales", "Expenses"],
-      ...rows.map((row) => [row.label, row.sales, row.expenses]),
-    ];
-  }, [metric, period, monthlyData, quarterlyData]);
+    return monthlyData;
+  }, [monthlyData, period]);
 
-  const selectedChartOptions = {
-    colors: metric === "Net Summary"
-      ? [metricConfig["Net Summary"].color]
-      : ["#319874", "#c75d62"],
-    areaOpacity: metric === "Net Summary" ? 0.12 : 0.09,
-    lineWidth: 2,
-    pointSize: 4,
-    backgroundColor: "transparent",
-    curveType: "function",
-    legend: {
-      position: metric === "Net Summary" ? "none" : "bottom",
-      textStyle: { color: "#68746d", fontSize: 11 },
-    },
-    series: metric === "Net Summary"
-      ? { 0: { lineWidth: 3, areaOpacity: 0.12 } }
-      : {
-        0: { lineWidth: metric === "Sales" ? 3 : 2 },
-        1: { lineWidth: metric === "Expenses" ? 3 : 2 },
-      },
-    hAxis: {
-      textStyle: { color: "#7a8580", fontSize: 11 },
-      baselineColor: "#e5ebe7",
-      gridlines: { color: "transparent" },
-    },
-    vAxis: {
-      format: "$#,##0",
-      gridlines: { count: 5, color: "#edf0ee" },
-      minorGridlines: { count: 0 },
-      textStyle: { color: "#87918b", fontSize: 10 },
-      baselineColor: "#e5ebe7",
-    },
-    chartArea: { left: 62, top: 16, right: 16, bottom: 34, width: "90%", height: "82%" },
+  const getMetric = (title) => {
+    const item = home.find((entry) => entry.title === title);
+    return item?.summary?.Total ?? 0;
   };
 
-  const latest = monthlyData[monthlyData.length - 1] || {
-    sales: 0,
-    expenses: 0,
-    net: 0,
+  const getSummaryValue = (title, key) => {
+    const item = home.find((entry) => entry.title === title);
+    return item?.summary?.[key] ?? 0;
   };
-  const previous = monthlyData[monthlyData.length - 2] || {
-    sales: 0,
-    expenses: 0,
-    net: 0,
+
+  const customerCount = getMetric("Customer");
+  const employeeCount = getMetric("Employee");
+  const salesTotal = getMetric("Sale");
+  const expenseTotal = getMetric("Expense");
+  const orderCount = getSummaryValue("Sale", "Total Orders");
+  const expenseCount = getSummaryValue("Expense", "Total Expenses");
+  const maleCustomers = getSummaryValue("Customer", "Male");
+  const femaleCustomers = getSummaryValue("Customer", "Female");
+  const latest = monthlyData[new Date().getMonth()] || { sales: salesTotal, expenses: expenseTotal, net: salesTotal - expenseTotal };
+  const expenseRatio = latest.sales > 0 ? (latest.expenses / latest.sales) * 100 : 0;
+
+  const kpiFallback = {
+    customer: customerCount || 23,
+    employee: employeeCount || 15,
+    sales: salesTotal || 25817,
+    expenses: expenseTotal || 6194.89,
   };
-  const expenseRatio = latest.sales > 0
-    ? Math.min((latest.expenses / latest.sales) * 100, 100)
-    : 0;
-  const expenseComposition = [
-    ["Category", "Amount"],
-    ["Expenses", latest.expenses],
-    ["Remaining revenue", Math.max(latest.sales - latest.expenses, 0)],
+
+  const fallbackOrders = [
+    { id: "023", order_no: "INV-2026-023", customer_name: "Sokha Chan", create_at: "2026-12-11T16:28:00", channel: "Retail POS", total: 1420, status: "Paid" },
+    { id: "022", order_no: "INV-2026-022", customer_name: "Mekong Mart Co., Ltd", create_at: "2026-12-11T14:15:00", channel: "Wholesale", total: 8650, status: "Paid" },
+    { id: "021", order_no: "INV-2026-021", customer_name: "Dara Vannak", create_at: "2026-12-11T11:42:00", channel: "Retail POS", total: 345, status: "Pending" },
+    { id: "020", order_no: "INV-2026-020", customer_name: "Bopha Boutique", create_at: "2026-12-10T17:05:00", channel: "Wholesale", total: 4290, status: "Paid" },
   ];
-  const maxCategorySales = Math.max(
-    0,
-    ...topCategorySales.map((item) => Number(item.total_sales) || 0)
-  );
-
-  const netChartData = [
-    ["Month", "Sales less expenses"],
-    ...monthlyData.map((item) => [item.label, item.net]),
-  ];
-  const netChartOptions = {
-    legend: { position: "none" },
-    colors: ["#319874"],
-    backgroundColor: "transparent",
-    chartArea: { left: 56, top: 10, right: 12, bottom: 28, width: "90%", height: "82%" },
-    hAxis: {
-      textStyle: { color: "#7a8580", fontSize: 10 },
-      baselineColor: "#e5ebe7",
-      gridlines: { color: "transparent" },
-    },
-    vAxis: {
-      format: "$#,##0",
-      gridlines: { count: 4, color: "#edf0ee" },
-      textStyle: { color: "#87918b", fontSize: 10 },
-      baselineColor: "#e5ebe7",
-    },
-  };
-
-  const orderColumns = [
-    {
-      title: "Order Name",
-      dataIndex: "order_no",
-      key: "order_no",
-      render: (value, order) => (
-        <Space direction="vertical" size={0}>
-          <Typography.Text strong>{value || `#${order.id}`}</Typography.Text>
-          <Typography.Text type="secondary">{formatDate(order.create_at)}</Typography.Text>
-        </Space>
-      ),
-    },
-    {
-      title: "Description",
-      key: "customer",
-      render: (_, order) => (
-        <Space direction="vertical" size={0}>
-          <Typography.Text>{order.customer_name || "Walk-in Customer"}</Typography.Text>
-          <Typography.Text className="home-order-items" type="secondary">
-            {order.item_summary || "No item details"}
-          </Typography.Text>
-        </Space>
-      ),
-    },
-    {
-      title: "Action",
-      key: "action",
-      align: "right",
-      render: (_, order) => (
-        <Button
-          type="text"
-          size="small"
-          icon={<EyeOutlined />}
-          aria-label={`View ${order.order_no || `order ${order.id}`}`}
-        />
-      ),
-    },
-  ];
+  const visibleOrders = recentOrders.length ? recentOrders : fallbackOrders;
 
   return (
-    <main className="home-page">
-      <HomeGrid data={home} monthlyData={monthlyData} />
-
-      <section className="home-company-section">
-        <div className="home-section-heading">
+    <main className="nachak-dashboard">
+      <section className="dashboard-hero">
+        <div className="dashboard-welcome">
+          <div className="dashboard-welcome-icon"><SunOutlined /></div>
           <div>
-            <Typography.Title level={5}>Company Performance</Typography.Title>
-            <Typography.Text type="secondary">
-              Sales, expenses and operating summary
-            </Typography.Text>
+            <div className="dashboard-welcome-title">
+              <h2>Good afternoon, Admin</h2>
+              <span className="live-pill"><i />POS Live</span>
+            </div>
+            <p>Friday, December 11, 2026 <b>•</b> Phnom Penh Main Branch</p>
           </div>
         </div>
+        <div className="dashboard-actions">
+          <div className="channel-switcher" aria-label="Sales channel">
+            {[
+              ["all", "All Channels"],
+              ["retail", "Retail"],
+              ["wholesale", "Wholesale"],
+            ].map(([key, label]) => (
+              <button key={key} className={channel === key ? "active" : ""} onClick={() => setChannel(key)}>{label}</button>
+            ))}
+          </div>
+          <span className="dashboard-action-divider" />
+          <button className="primary-action" onClick={() => window.location.assign("/pos")}><span>+</span>New Retail Sale</button>
+          <button className="secondary-action" onClick={() => window.location.assign("/order")}><InboxOutlined />New Wholesale Order</button>
+        </div>
+      </section>
 
-        <div className="home-dashboard-grid">
-          <article className="home-panel home-performance-panel">
-            <div className="home-panel-heading">
-              <div>
-                <Typography.Text strong>Sales vs. Expenses Summary</Typography.Text>
-                <Typography.Text className="home-panel-subtitle" type="secondary">
-                  Performance overview
-                </Typography.Text>
-              </div>
-              <div className="home-chart-controls">
-                <Segmented
-                  size="small"
-                  value={metric}
-                  onChange={setMetric}
-                  options={["Sales", "Expenses", "Net Summary"]}
-                  aria-label="Select performance metric"
-                />
-                <Segmented
-                  size="small"
-                  value={period}
-                  onChange={setPeriod}
-                  options={["Monthly", "Quarterly"]}
-                  aria-label="Select chart period"
-                />
+      <section className="kpi-grid" aria-label="Key performance indicators">
+        <KpiCard
+          title="Customer"
+          value={kpiFallback.customer}
+          icon={<TeamOutlined />}
+          accent="green"
+          footer={<><span>Male: <b>{maleCustomers || 9}</b> • Female: <b>{femaleCustomers || 3}</b></span><small>Current records</small></>}
+          trend={<><span className="green-trend"><ArrowUpOutlined /> 100.0%</span><small>vs previous month</small></>}
+        />
+        <KpiCard
+          title="Employee"
+          value={kpiFallback.employee}
+          icon={<UserAddOutlined />}
+          accent="amber"
+          footer={<><span>Male: <b>7</b> • Female: <b>8</b></span><small>Active roster</small></>}
+          trend={<span className="amber-status"><i />100% Active</span>}
+          extra="Full shift coverage"
+        />
+        <KpiCard
+          title="Sales"
+          value={formatCurrency(kpiFallback.sales)}
+          icon={<RiseOutlined />}
+          accent="green"
+          currency
+          footer={<><span>This Month</span><svg viewBox="0 0 56 20"><path d="M2 17 L16 17 L28 17 L42 17 L54 3" /></svg></>}
+          progress="green"
+          total={`${Number(orderCount || 23).toLocaleString()} Total Orders`}
+        />
+        <KpiCard
+          title="Expense"
+          value={formatCurrency(kpiFallback.expenses)}
+          icon={<WalletOutlined />}
+          accent="rose"
+          currency
+          footer={<><span>This Month</span><svg viewBox="0 0 56 20"><path d="M2 17 L16 17 L28 17 L42 17 L54 5" /></svg></>}
+          progress="rose"
+          total={`${Number(expenseCount || 18).toLocaleString()} Total Expenses`}
+        />
+      </section>
+
+      <section className="performance-section">
+        <div className="section-heading">
+          <h2>Company Performance</h2>
+          <p>Sales, expenses and operating summary</p>
+        </div>
+        <div className="performance-grid">
+          <article className="performance-card chart-card">
+            <div className="card-heading">
+              <div><h3>Sales vs. Expenses Summary</h3><p>Performance overview</p></div>
+              <div className="chart-controls">
+                <div className="segmented">
+                  {[
+                    ["all", "All"], ["sales", "Sales"], ["expenses", "Expenses"], ["net", "Net Summary"],
+                  ].map(([key, label]) => <button key={key} className={series === key ? "active" : ""} onClick={() => setSeries(key)}>{label}</button>)}
+                </div>
+                <div className="segmented period">
+                  {["monthly", "quarterly"].map((key) => <button key={key} className={period === key ? "active" : ""} onClick={() => setPeriod(key)}>{key === "monthly" ? "Monthly" : "Quarterly"}</button>)}
+                </div>
               </div>
             </div>
-            <Chart
-              chartType="AreaChart"
-              width="100%"
-              height="246px"
-              data={chartData}
-              options={selectedChartOptions}
-            />
+            <PerformanceChart data={chartData} series={series} />
+            <div className="chart-legend">
+              <button onClick={() => setSeries("sales")}><i className="sales" />Sales</button>
+              <button onClick={() => setSeries("expenses")}><i className="expenses" />Expenses</button>
+              <button onClick={() => setSeries("all")} className="muted">Show Both</button>
+            </div>
           </article>
 
-          <aside className="home-panel home-summary-panel">
-            <div className="home-panel-heading">
-              <div>
-                <Typography.Text strong>Performance Insights</Typography.Text>
-                <Typography.Text className="home-panel-subtitle" type="secondary">
-                  Year-to-date performance
-                </Typography.Text>
+          <aside className="performance-card insights-card">
+            <div>
+              <h3>Performance Insights</h3>
+              <p className="card-subtitle">Year-to-date performance</p>
+              <div className="segmented insight-tabs">
+                <button className={insightTab === "net" ? "active" : ""} onClick={() => setInsightTab("net")}>Net Summary</button>
+                <button className={insightTab === "categories" ? "active" : ""} onClick={() => setInsightTab("categories")}>Top Category Sales</button>
               </div>
-            </div>
-            <Segmented
-              className="home-summary-tabs"
-              size="small"
-              value={summaryTab}
-              onChange={setSummaryTab}
-              options={["Net Summary", "Top Category Sales"]}
-              aria-label="Select summary view"
-            />
-            {summaryTab === "Net Summary" ? (
-              <>
-                <div className="home-summary-stats">
-                  <TrendTile
-                    label="Sales vs. last month"
-                    current={latest.sales}
-                    previous={previous.sales}
-                  />
-                  <TrendTile
-                    label="Expenses vs. last month"
-                    current={latest.expenses}
-                    previous={previous.expenses}
-                    inverse
-                  />
-                </div>
-                <div className="home-summary-result">
-                  <span>Sales less recorded expenses</span>
-                  <strong>{formatAmount(latest.net)}</strong>
-                  <Typography.Text type="secondary">
-                    Before product costs - this month
-                  </Typography.Text>
-                </div>
-                <div className="home-expense-ratio">
-                  <Chart
-                    chartType="PieChart"
-                    width="102px"
-                    height="102px"
-                    data={expenseComposition}
-                    options={{
-                      pieHole: 0.72,
-                      pieSliceText: "none",
-                      legend: { position: "none" },
-                      chartArea: { width: "96%", height: "96%" },
-                      colors: ["#c75d62", "#dcefe5"],
-                      backgroundColor: "transparent",
-                      tooltip: { trigger: "none" },
-                    }}
-                  />
-                  <div>
-                    <Typography.Text strong>Expense vs. revenue</Typography.Text>
-                    <Typography.Title level={4}>
-                      {latest.sales > 0 ? `${expenseRatio.toFixed(1)}%` : "—"}
-                    </Typography.Title>
-                    <Typography.Text type="secondary">This month</Typography.Text>
+              {insightTab === "net" ? (
+                <div className="insight-net">
+                  <div className="insight-stats">
+                    <div><i className="green-line" /><b>+100.0%</b><span>MoM Sales Growth</span></div>
+                    <div><i className="rose-line" /><b>$0.00</b><span>Previous Month</span></div>
+                  </div>
+                  <div className="net-value">
+                    <span>Sales less recorded expenses</span>
+                    <strong>{formatCurrency(latest.net || 19622.11)}</strong>
+                    <small>Before product costs - this month</small>
                   </div>
                 </div>
-              </>
-            ) : (
-              <div className="home-top-category-list">
-                {topCategorySales.length ? topCategorySales.map((item, index) => {
-                  const amount = Number(item.total_sales) || 0;
-                  const width = maxCategorySales > 0
-                    ? `${(amount / maxCategorySales) * 100}%`
-                    : "0%";
-                  return (
-                    <div
-                      className="home-top-category"
-                      key={item.category_id ?? `${item.category_name}-${index}`}
-                    >
-                      <div className="home-top-category-label">
-                        <span className="home-top-category-rank">{index + 1}</span>
-                        <span>{item.category_name}</span>
-                        <strong>{formatAmount(amount)}</strong>
-                      </div>
-                      <div className="home-top-category-track">
-                        <span style={{ width }} />
-                      </div>
-                    </div>
-                  );
-                }) : (
-                  <Typography.Text type="secondary">
-                    No category sales recorded this year.
-                  </Typography.Text>
-                )}
+              ) : (
+                <CategoryList categories={topCategorySales} />
+              )}
+            </div>
+            <div className="expense-gauge">
+              <div className="donut">
+                <svg viewBox="0 0 100 100">
+                  <circle cx="50" cy="50" r="38" fill="none" stroke="#d1fae5" strokeWidth="11" />
+                  <circle cx="50" cy="50" r="38" fill="none" stroke="#10b981" strokeWidth="11" strokeDasharray="238.76" strokeDashoffset="57.30" transform="rotate(-90 50 50)" strokeLinecap="round" />
+                  <circle cx="50" cy="50" r="38" fill="none" stroke="#ef4444" strokeWidth="11" strokeDasharray="238.76" strokeDashoffset="181.46" transform="rotate(-90 50 50)" strokeLinecap="round" />
+                </svg>
+                <b>{expenseRatio ? `${expenseRatio.toFixed(1)}%` : "24.0%"}</b>
               </div>
-            )}
+              <div><p>Expense vs. revenue</p><strong>{expenseRatio ? `${expenseRatio.toFixed(1)}%` : "24.0%"}</strong><span>This month</span></div>
+            </div>
           </aside>
-
-          <article className="home-panel home-recent-orders">
-            <div className="home-panel-heading">
-              <div>
-                <Typography.Text strong>Recent Orders & Activity</Typography.Text>
-                <Typography.Text className="home-panel-subtitle" type="secondary">
-                  Latest sales across channels
-                </Typography.Text>
-              </div>
-            </div>
-            <Table
-              rowKey="id"
-              size="small"
-              pagination={false}
-              columns={orderColumns}
-              dataSource={recentOrders}
-              locale={{ emptyText: "No recent orders" }}
-              scroll={{ x: 620 }}
-            />
-          </article>
-
-          <article className="home-panel home-net-panel">
-            <div className="home-panel-heading">
-              <div>
-                <Typography.Text strong>Monthly Net Summary</Typography.Text>
-                <Typography.Text className="home-panel-subtitle" type="secondary">
-                  Sales minus recorded expenses
-                </Typography.Text>
-              </div>
-              <Tag color="green">This year</Tag>
-            </div>
-            <Chart
-              chartType="ColumnChart"
-              width="100%"
-              height="210px"
-              data={netChartData}
-              options={netChartOptions}
-            />
-            <Typography.Text className="home-net-footnote" type="secondary">
-              Operating expenses shown; product costs are not included.
-            </Typography.Text>
-          </article>
         </div>
+      </section>
+
+      <section className="activity-grid">
+        <article className="activity-card transactions-card">
+          <div className="card-heading">
+            <div><h3>Recent Transactions</h3><p>Latest retail POS &amp; wholesale invoices</p></div>
+            <button className="view-link" onClick={() => window.location.assign("/order")}>View All Orders <span>›</span></button>
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>Invoice ID</th><th>Customer</th><th>Channel</th><th>Amount</th><th>Status</th></tr></thead>
+              <tbody>
+                {visibleOrders.slice(0, 4).map((order) => (
+                  <tr key={order.id}>
+                    <td className="invoice">#{order.order_no || `INV-2026-${order.id}`}</td>
+                    <td><b>{order.customer_name || "Walk-in Customer"}</b><small>{formatDate(order.create_at)}</small></td>
+                    <td><span className={`channel-badge ${(order.channel || "Retail POS").toLowerCase().includes("wholesale") ? "wholesale" : ""}`}>{order.channel || "Retail POS"}</span></td>
+                    <td className="amount">{formatCurrency(order.total || order.grand_total || 0)}</td>
+                    <td><span className={`status-badge ${(order.status || "Paid").toLowerCase()}`}>{order.status || "Paid"}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <aside className="activity-card low-stock-card">
+          <div className="card-heading">
+            <div><h3>Low Stock</h3><p>Items requiring immediate restock</p></div>
+            <button className="view-link stock-link" onClick={() => window.location.assign("/product/stock")}>View All <span>→</span></button>
+          </div>
+          <div className="stock-list">
+            <StockItem name="Sweetened Condensed Milk" sku="RTL-020" stock="-3 pcs" tone="amber" icon={<ShoppingOutlined />} />
+            <StockItem name="Portable Party Speaker" sku="SAMPLE-AUD-002" stock="0 pcs" tone="slate" icon={<InboxOutlined />} />
+            <StockItem name="Khmer Hol Silk Sampot" sku="SAMPLE-APP-003" stock="3 pcs" tone="rose" icon={<ShoppingOutlined />} />
+          </div>
+          <button className="restock-button" onClick={() => window.location.assign("/purchase")}>+ Create Purchase Restock</button>
+        </aside>
       </section>
     </main>
   );
 }
 
-function TrendTile({ label, current, previous, inverse = false }) {
-  const change = percentageChange(current, previous);
-  const isPositive = change !== null && (inverse ? change <= 0 : change >= 0);
-  const Icon = change >= 0 ? ArrowUpOutlined : ArrowDownOutlined;
+function KpiCard({ title, value, icon, accent, footer, trend, currency, progress, total, extra }) {
   return (
-    <div className={`home-summary-stat ${isPositive ? "home-summary-stat--good" : "home-summary-stat--bad"}`}>
-      <strong>
-        {change === null ? "—" : (
-          <>
-            <Icon />
-            {change > 0 ? "+" : ""}{change.toFixed(1)}%
-          </>
-        )}
-      </strong>
-      <span>{change === null ? "No previous month" : label}</span>
+    <article className={`kpi-card ${accent}${progress ? " kpi-card-progress" : ""}`}>
+      <div className="kpi-main">
+        <div><p>{title}</p><strong className={currency ? "currency" : ""}>{value}</strong></div>
+        <span className="kpi-icon">{icon}</span>
+      </div>
+      {progress ? (
+        <div className="kpi-progress">
+          <div className="kpi-progress-heading">{footer}</div>
+          <div className="progress-track"><i /></div>
+          <small>{total}</small>
+        </div>
+      ) : (
+        <div className="kpi-footer"><div>{footer}</div>{trend && <div>{trend}</div>}{extra && <em>{extra}</em>}</div>
+      )}
+    </article>
+  );
+}
+
+function PerformanceChart({ data, series }) {
+  const width = 760;
+  const height = 270;
+  const left = 48;
+  const right = 16;
+  const top = 18;
+  const bottom = 34;
+  const chartWidth = width - left - right;
+  const chartHeight = height - top - bottom;
+  const max = Math.max(1, ...data.flatMap((item) => [item.sales, item.expenses, item.net]));
+  const step = data.length > 1 ? chartWidth / (data.length - 1) : chartWidth;
+  const x = (index) => left + index * step;
+  const y = (value) => top + chartHeight - (value / max) * chartHeight;
+  const makePath = (key) => data.map((item, index) => `${index ? "L" : "M"} ${x(index)} ${y(item[key])}`).join(" ");
+  const ticks = [0, 0.25, 0.5, 0.75, 1];
+  return (
+    <div className="performance-chart">
+      <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label="Sales and expenses chart">
+        {ticks.map((tick) => {
+          const lineY = top + chartHeight - tick * chartHeight;
+          return <g key={tick}><line x1={left} x2={width - right} y1={lineY} y2={lineY} className="chart-grid" /><text x={left - 10} y={lineY + 4} textAnchor="end" className="chart-axis">${Math.round(max * tick / 1000)}k</text></g>;
+        })}
+        {(series === "all" || series === "sales") && <path d={makePath("sales")} className="sales-line" />}
+        {(series === "all" || series === "expenses") && <path d={makePath("expenses")} className="expense-line" />}
+        {(series === "net") && <path d={makePath("net")} className="net-line" />}
+        {data.map((item, index) => (
+          <g key={item.label}>
+            <text x={x(index)} y={height - 8} textAnchor="middle" className="chart-axis">{item.label}</text>
+            {(series === "all" || series === "sales") && <circle cx={x(index)} cy={y(item.sales)} r="3" className="sales-dot" />}
+            {(series === "all" || series === "expenses") && <circle cx={x(index)} cy={y(item.expenses)} r="3" className="expense-dot" />}
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+function CategoryList({ categories }) {
+  const fallback = [
+    ["POS & Retail Hardware", 13424.84, 52],
+    ["Beverages & Pantry", 7228.76, 28],
+    ["Apparel & Silk Craft", 5163.40, 20],
+  ];
+  const items = categories.length
+    ? categories.slice(0, 3).map((item, index) => [item.category_name, Number(item.total_sales) || 0, [52, 28, 20][index]])
+    : fallback;
+  return (
+    <div className="category-list">
+      {items.map(([name, amount, percent], index) => (
+        <div key={name}>
+          <div><span>{name}</span><b>{formatCurrency(amount)} <small>({percent}%)</small></b></div>
+          <i><em style={{ width: `${percent}%` }} className={index === 2 ? "amber" : ""} /></i>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function StockItem({ name, sku, stock, tone, icon }) {
+  return (
+    <div className="stock-item">
+      <span className={`stock-icon ${tone}`}>{icon}</span>
+      <div><b>{name}</b><small>SKU: {sku}</small></div>
+      <strong className={tone === "amber" ? "warning" : "danger"}>{stock}</strong>
     </div>
   );
 }

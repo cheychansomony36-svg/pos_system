@@ -4,37 +4,38 @@ import {
   BarChartOutlined,
   BellOutlined,
   BoxPlotOutlined,
-  CalendarOutlined,
   ClusterOutlined,
   ControlOutlined,
   DownOutlined,
   DoubleLeftOutlined,
   DoubleRightOutlined,
   OrderedListOutlined,
-  PlusOutlined,
   SwapOutlined,
-  DashboardOutlined,
   DollarOutlined,
   DollarCircleOutlined,
+  CalendarOutlined,
   FileTextOutlined,
   GlobalOutlined,
-  KeyOutlined,
+  LockOutlined,
   LogoutOutlined,
   MailOutlined,
+  MoonOutlined,
   PieChartOutlined,
+  PhoneOutlined,
+  PlusOutlined,
   SearchOutlined,
   SettingOutlined,
+  SyncOutlined,
   BranchesOutlined,
   SafetyCertificateOutlined,
+  ShopOutlined,
   ShoppingCartOutlined,
   ShoppingOutlined,
-  ShopOutlined,
   TagsOutlined,
   TeamOutlined,
   TrophyOutlined,
   TruckOutlined,
   UserAddOutlined,
-  UserOutlined,
   WalletOutlined,
 } from '@ant-design/icons';
 import {
@@ -44,7 +45,7 @@ import {
   Empty,
   Input,
   Layout,
-  List,
+  Listy,
   Menu,
   message,
   Popover,
@@ -88,90 +89,108 @@ const preloadIcon = (Icon, pageKey) => (
   />
 );
 
+const preloadMaterialIcon = (name, pageKey) => (
+  <span
+    className="material-symbols-outlined"
+    onMouseEnter={() => preloadPage(pageKey)}
+    onFocus={() => preloadPage(pageKey)}
+  >
+    {name}
+  </span>
+);
+
 const coreItems = [
   {
     key: 'dashboard',
-    icon: preloadIcon(DashboardOutlined, "dashboard"),
+    icon: preloadMaterialIcon("grid_view", "dashboard"),
     children: null,
     label: preloadLabel("Dashboard", "dashboard"),
+    className: 'admin-menu-dashboard',
   },
    {
     key: 'pos',
-     icon: preloadIcon(ShoppingCartOutlined, "pos"),
+     icon: preloadMaterialIcon("shopping_bag", "pos"),
     children: null,
-    label: preloadLabel("POS", "pos"),
+    label: preloadLabel("Point of Sale", "pos"),
+      className: 'admin-menu-core-icon',
   },
    {
      key: 'ecommerce',
-     icon: preloadIcon(GlobalOutlined, "ecommerce"),
+     icon: preloadMaterialIcon("language", "ecommerce"),
      children: null,
      label: preloadLabel("E-Commerce", "ecommerce"),
+     className: 'admin-menu-core-icon',
    },
    {
      key: 'crm',
-     icon: preloadIcon(TeamOutlined, "crm"),
+     icon: preloadMaterialIcon("group", "crm"),
      children: null,
      label: preloadLabel("CRM Pipeline", "crm"),
+     className: 'admin-menu-core-icon',
    },
    {
      key: 'warranty',
-     icon: preloadIcon(SafetyCertificateOutlined, "warranty"),
+     icon: preloadMaterialIcon("verified_user", "warranty"),
      children: null,
      label: preloadLabel("Warranty & Serial", "warranty"),
+     className: 'admin-menu-core-icon',
    },
   {
     key: 'customer',
-    icon: preloadIcon(TeamOutlined, "customer"),
+    icon: preloadMaterialIcon("group", "customer"),
     children: null,
     label: preloadLabel("Customer", "customer"),
+    className: 'admin-menu-core-icon',
   },
   {
     key: 'order',
-    icon: preloadIcon(FileTextOutlined, "order"),
+    icon: preloadMaterialIcon("receipt_long", "order"),
     label: preloadLabel("Order", "order"),
     children: null,
+    className: 'admin-menu-core-icon',
   },
 ];
 
 const managementItems = [
    {
     key: 'product-group',
-    icon: <BoxPlotOutlined />,
+    icon: preloadMaterialIcon("inventory_2", "product"),
     label: "Product",
+     className: 'admin-menu-parent-icon',
     children: [  
       {
         key: 'product',
-        icon: preloadIcon(OrderedListOutlined, "product"),
+        icon: preloadMaterialIcon("inventory_2", "product"),
         children: null,
         label: preloadLabel("Product List", "product"),
       },
        {
         key: 'category',
-          icon: preloadIcon(TagsOutlined, "category"),
+          icon: preloadMaterialIcon("category", "category"),
         children: null,
         label: preloadLabel("Categories", "category"),
       },  
       {
         key: 'product/package',
-        icon: preloadIcon(ClusterOutlined, "product_package"),
+        icon: preloadMaterialIcon("inventory_2", "product_package"),
         children: null,
         label: preloadLabel("Product Packages", "product_package"),
       },
       {
         key: 'product/stock',
-        icon: preloadIcon(BarChartOutlined, "stock_management"),
+        icon: preloadMaterialIcon("inventory", "stock_management"),
         children: null,
         label: preloadLabel("Stock Management", "stock_management"),
       },
       {
         key: 'product/stock-adjustment',
-        icon: preloadIcon(ControlOutlined, "stock_adjustment"),
+        icon: preloadMaterialIcon("tune", "stock_adjustment"),
         children: null,
         label: preloadLabel("Stock Adjustment", "stock_adjustment"),
       },
       {
         key: 'product/stock-transfer',
-        icon: preloadIcon(SwapOutlined, "stock_transfer"),
+        icon: preloadMaterialIcon("swap_horiz", "stock_transfer"),
         children: null,
         label: preloadLabel("Stock Transfer", "stock_transfer"),
       },
@@ -180,30 +199,31 @@ const managementItems = [
 
   {
     key: 'purchase-group',
-    icon: <ShoppingOutlined />,
+    icon: preloadMaterialIcon("shopping_bag", "purchase"),
     label: "Purchase",
+    className: 'admin-menu-parent-icon',
     children: [
       {
         key: 'supplier',
-        icon: preloadIcon(TruckOutlined, "supplier"),
+        icon: preloadMaterialIcon("local_shipping", "supplier"),
         children: null,
         label: preloadLabel("Supplier", "supplier"),
       },  
       {
         key: 'purchase',
-        icon: preloadIcon(FileTextOutlined, "purchase"),
+        icon: preloadMaterialIcon("receipt_long", "purchase"),
         children: null,
         label: preloadLabel("List Purchase", "purchase"),
       }, 
       {
         key: 'purchase_product',
-        icon: preloadIcon(ShoppingCartOutlined, "purchase_product"),
+        icon: preloadMaterialIcon("shopping_bag", "purchase_product"),
         children: null,
         label: preloadLabel("Purchase Product", "purchase_product"),
       },   
       {
         key: 'purchase_return',
-        icon: preloadIcon(FileTextOutlined, "purchase_return"),
+        icon: preloadMaterialIcon("undo", "purchase_return"),
         children: null,
         label: preloadLabel("Purchase Return", "purchase_return"),
       },
@@ -212,18 +232,19 @@ const managementItems = [
 
   {
     key: 'expanse-group',
-    icon: <WalletOutlined />,
+    icon: preloadMaterialIcon("account_balance_wallet", "expanse"),
     label: "Expense",
+    className: 'admin-menu-parent-icon',
     children: [
       {
         key: 'expanse_type',
-        icon: preloadIcon(TagsOutlined, "expanse_type"),
+        icon: preloadMaterialIcon("category", "expanse_type"),
         children: null,
         label: preloadLabel("Expense Type", "expanse_type"),
       },    
       {
         key: 'expanse',
-        icon: preloadIcon(WalletOutlined, "expanse"),
+        icon: preloadMaterialIcon("account_balance_wallet", "expanse"),
         children: null,
         label: preloadLabel("Expense", "expanse"),
       }, 
@@ -232,18 +253,19 @@ const managementItems = [
 
   {
     key: 'employee-group',
-    icon: <TeamOutlined />,
+    icon: preloadMaterialIcon("badge", "employee"),
     label: preloadLabel("Employee", "employee"),
+    className: 'admin-menu-parent-icon',
     children: [
       {
         key: 'employee',
-        icon: <UserOutlined />,
+        icon: preloadMaterialIcon("person", "employee"),
         children: null,
         label: preloadLabel("Employee", "employee"),
       },    
       {
         key: 'payroll',
-        icon: <DollarOutlined />,
+        icon: preloadMaterialIcon("payments", "payroll"),
         children: null,
         label: preloadLabel("Payroll", "payroll"),
       }, 
@@ -254,37 +276,40 @@ const managementItems = [
 const systemItems = [
   {
     key: 'report-group',
-    icon: <BarChartOutlined />,
+    icon: preloadMaterialIcon("bar_chart", "sale_summary"),
     label: "Report",
+    className: 'admin-menu-parent-icon',
     children: [
-      { key: 'sale_summary', icon: <PieChartOutlined />, children: null, label: preloadLabel("Sale Summary", "sale_summary") },
-      { key: 'expense_summary', icon: <DollarCircleOutlined />, children: null, label: preloadLabel("Expense Summary", "expense_summary") },
-      { key: 'purchase_summary', icon: <FileTextOutlined />, children: null, label: preloadLabel("Purchase Summary", "purchase_summary") },
-      { key: 'profit_loss', icon: preloadIcon(DollarCircleOutlined, "profit_loss"), children: null, label: preloadLabel("Profit & Loss", "profit_loss") },
-      { key: 'new_customer_summary', icon: <UserAddOutlined />, children: null, label: preloadLabel("New Customer", "new_customer_summary") },
-      { key: 'top_sale', icon: preloadIcon(TrophyOutlined, "top_sale_summary"), children: null, label: preloadLabel("Top Sale", "top_sale_summary") },
-      { key: 'stock_report', icon: preloadIcon(BarChartOutlined, "stock_report"), children: null, label: preloadLabel("Stock Report", "stock_report") },
+      { key: 'sale_summary', icon: preloadMaterialIcon("bar_chart", "sale_summary"), children: null, label: preloadLabel("Sale Summary", "sale_summary") },
+      { key: 'expense_summary', icon: preloadMaterialIcon("account_balance_wallet", "expense_summary"), children: null, label: preloadLabel("Expense Summary", "expense_summary") },
+      { key: 'purchase_summary', icon: preloadMaterialIcon("receipt_long", "purchase_summary"), children: null, label: preloadLabel("Purchase Summary", "purchase_summary") },
+      { key: 'profit_loss', icon: preloadMaterialIcon("monitoring", "profit_loss"), children: null, label: preloadLabel("Profit & Loss", "profit_loss") },
+      { key: 'new_customer_summary', icon: preloadMaterialIcon("person_add", "new_customer_summary"), children: null, label: preloadLabel("New Customer", "new_customer_summary") },
+      { key: 'top_sale', icon: preloadMaterialIcon("trophy", "top_sale_summary"), children: null, label: preloadLabel("Top Sale", "top_sale_summary") },
+      { key: 'stock_report', icon: preloadMaterialIcon("bar_chart", "stock_report"), children: null, label: preloadLabel("Stock Report", "stock_report") },
     ],
   },
   {
     key: 'user-group',
-    icon: <UserOutlined />,
+    icon: preloadMaterialIcon("group", "user"),
     label: preloadLabel("User", "user"),
+    className: 'admin-menu-parent-icon',
     children: [
-      { key: 'user', icon: preloadIcon(UserOutlined, "user"), children: null, label: preloadLabel("User", "user") },
-      { key: 'role', icon: preloadIcon(SafetyCertificateOutlined, "role"), children: null, label: preloadLabel("Role", "role") },
-      { key: 'role_permission', icon: preloadIcon(SafetyCertificateOutlined, "role_permission"), children: null, label: preloadLabel("Role Permission", "role_permission") },
+      { key: 'user', icon: preloadMaterialIcon("person", "user"), children: null, label: preloadLabel("User", "user") },
+      { key: 'role', icon: preloadMaterialIcon("verified_user", "role"), children: null, label: preloadLabel("Role", "role") },
+      { key: 'role_permission', icon: preloadMaterialIcon("admin_panel_settings", "role_permission"), children: null, label: preloadLabel("Role Permission", "role_permission") },
     ],
   },
   {
     key: 'setting',
-    icon: <SettingOutlined />,
+    icon: preloadMaterialIcon("settings", "general_setting"),
     label: "Setting",
+    className: 'admin-menu-parent-icon',
     children: [
-      { key: 'general_setting', icon: <SettingOutlined />, children: null, label: preloadLabel("General Settings", "general_setting") },
-      { key: 'currency', icon: <DollarOutlined />, children: null, label: "Currency" },
-      { key: 'branch_management', icon: preloadIcon(BranchesOutlined, "branch_management"), children: null, label: preloadLabel("Branch Management", "branch_management") },
-      { key: 'language', icon: <GlobalOutlined />, children: null, label: preloadLabel("Language", "language") },
+      { key: 'general_setting', icon: preloadMaterialIcon("settings", "general_setting"), children: null, label: preloadLabel("General Settings", "general_setting") },
+      { key: 'currency', icon: preloadMaterialIcon("payments", "currency"), children: null, label: "Currency" },
+      { key: 'branch_management', icon: preloadMaterialIcon("account_tree", "branch_management"), children: null, label: preloadLabel("Branch Management", "branch_management") },
+      { key: 'language', icon: preloadMaterialIcon("language", "language"), children: null, label: preloadLabel("Language", "language") },
     ],
   },
 ];
@@ -299,19 +324,19 @@ const items = [
   {
     key: 'core-operations-section',
     type: 'group',
-    label: 'CORE OPERATIONS',
+    label: 'OVERVIEW',
     children: coreOperationsItems,
   },
   {
     key: 'system-section',
     type: 'group',
-    label: 'MANAGEMENT',
+    label: 'SALES',
     children: managementItems,
   },
   {
     key: 'additional-section',
     type: 'group',
-    label: 'REPORTS & SYSTEM',
+    label: 'PURCHASING & STOCK',
     children: systemItems,
   },
 ];
@@ -323,7 +348,7 @@ const menuIconTones = {
   crm: 'teal',
   warranty: 'blue',
   customer: 'teal',
-  order: 'blue',
+  order: 'orange',
   'product-group': 'green',
   product: 'green',
   category: 'teal',
@@ -331,7 +356,7 @@ const menuIconTones = {
   'product/stock': 'green',
   'product/stock-adjustment': 'orange',
   'product/stock-transfer': 'blue',
-  'purchase-group': 'green',
+  'purchase-group': 'blue',
   supplier: 'orange',
   purchase: 'blue',
   purchase_product: 'green',
@@ -506,11 +531,6 @@ const MainLayout = () => {
     systemSettings,
     systemSettingsLoaded
   );
-  const canOpenGeneralSettings = allowedMenuItems.some((section) =>
-    section.children?.some((item) =>
-      item.children?.some((child) => child.key === 'general_setting')
-    )
-  );
   const requiredPermission = routePermissionKeys[normalizePathname(location.pathname)];
   const activeModule = moduleSettingsByPath[normalizePathname(location.pathname)];
   const grantedRoutePermissions = new Set(
@@ -522,7 +542,8 @@ const MainLayout = () => {
     Number(profile?.role_id) === 1 ||
     requiredPermission === undefined ||
     grantedRoutePermissions.has(normalizeRouteKey(requiredPermission));
-  const [collapsed, setCollapsed] = useState(() => window.innerWidth < 900);
+  const [collapsed, setCollapsed] = useState(true);
+  const [collapsedSections, setCollapsedSections] = useState({});
   const [openMenuKeys, setOpenMenuKeys] = useState([]);
   const [generalSettings, setGeneralSettings] = useState(defaultGeneralSettings);
   const [notifications, setNotifications] = useState([]);
@@ -612,12 +633,12 @@ const MainLayout = () => {
       {notificationLoading ? (
         <div className="notification-loading"><Spin size="small" /></div>
       ) : notifications.length ? (
-        <List
+        <Listy
           className="notification-list"
           dataSource={notifications}
           rowKey="id"
           renderItem={(item) => (
-            <List.Item
+            <Listy.Item
               className={`notification-item ${Number(item.is_read) ? "" : "notification-item-unread"}`}
               onClick={() => markNotificationRead(item)}
             >
@@ -628,7 +649,7 @@ const MainLayout = () => {
                   {formatNotificationDate(item.created_at)}
                 </Text>
               </div>
-            </List.Item>
+            </Listy.Item>
           )}
         />
       ) : (
@@ -712,33 +733,45 @@ const MainLayout = () => {
 
   const itemsDropdown = [
     {
-      key: 'profile',
-      icon: <UserOutlined />,
-      label: 'Profile',
-      className: 'user-dropdown-profile',
+      key: 'account-email',
+      label: profile?.email || profile?.username || profile?.name || "Account",
+      disabled: true,
+      className: 'user-dropdown-email',
     },
     {
       key: 'change-password',
-      icon: <KeyOutlined />,
-      label: 'Change Password',
+      icon: <LockOutlined />,
+      label: 'Change my password',
       className: 'user-dropdown-password',
+    },
+    {
+      key: 'settings',
+      icon: <SettingOutlined />,
+      label: 'Settings',
+      className: 'user-dropdown-settings',
+    },
+    {
+      key: 'check-updates',
+      icon: <SyncOutlined />,
+      label: 'Check for updates',
+      className: 'user-dropdown-updates',
     },
     { type: 'divider' },
     {
       key: 'logout',
       icon: <LogoutOutlined />,
-      danger: true,
-      label: 'Logout',
+      label: 'Sign out',
       className: 'user-dropdown-logout',
     },
   ];
 
   return (
-    <Layout className="admin-layout">
+    <Layout className={`admin-layout${location.pathname === "/ecommerce" ? " admin-layout-ecommerce" : ""}`}>
       <Sider
+      //For Edit Size sidebar width, change the width value below
         className="admin-sider"
-        width={256}
-        collapsedWidth={96}
+        width={248}
+        collapsedWidth={76}
         collapsed={collapsed}
         trigger={null}
       >
@@ -747,29 +780,67 @@ const MainLayout = () => {
             <img
               className="admin-sider-brand-mark"
               src={generalSettings.store_logo}
-              alt={`${generalSettings.store_name || "COMPUTER SHOP"} logo`}
+              alt={`${generalSettings.store_name || "NOKOR TECH"} logo`}
             />
           ) : (
-            <span className="admin-sider-brand-mark" aria-hidden="true">
-              <ShopOutlined />
+            <span className="admin-sider-brand-mark admin-sider-brand-letter" aria-hidden="true">
+              <svg viewBox="0 0 36 36" className="admin-sider-brand-svg">
+                <polygon points="10.5,13.5 13.5,11.7 13.5,22.0 10.5,20.3" fill="#ffffff" />
+                <polygon points="13.5,11.7 16.5,13.5 16.5,17.0 13.5,15.2" fill="rgba(255,255,255,0.68)" />
+                <polygon points="16.5,10.2 19.5,8.4 19.5,18.7 16.5,17.0" fill="#ffffff" />
+                <polygon points="19.5,8.4 22.5,10.2 22.5,13.7 19.5,11.9" fill="rgba(255,255,255,0.68)" />
+                <polygon points="22.5,6.9 25.5,5.1 25.5,15.4 22.5,13.7" fill="#ffffff" />
+                <text
+                  x="18"
+                  y="28.0"
+                  textAnchor="middle"
+                  fill="#ffffff"
+                  fontSize="4.6"
+                  fontWeight="700"
+                  letterSpacing="0.55"
+                  fontFamily="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+                >
+                  NACHAK
+                </text>
+                <rect x="11" y="30.2" width="14" height="0.85" rx="0.4" fill="rgba(255,255,255,0.75)" />
+              </svg>
             </span>
           )}
           <span className="admin-sider-brand-copy">
             <span className="admin-sider-brand-name">
-              {generalSettings.store_name || (
-                <>
-                  <span>COMPUTER</span>
-                  <span>SHOP</span>
-                </>
-              )}
+              <span>{generalSettings.store_name || "NACHAK TECH"}</span>
+              <span>POS &amp; ERP</span>
             </span>
           </span>
         </div>
-        <div className="admin-sider-workspace">C|S</div>
+        <div className="admin-sider-workspace">NACHAK TECH</div>
         <Menu
           theme="dark"
           mode="inline"
-          items={addMenuIconTones(allowedMenuItems)}
+          items={addMenuIconTones(allowedMenuItems).map((section) => {
+            if (section.type !== 'group') return section;
+            const isSectionCollapsed = Boolean(collapsedSections[section.key]);
+            return {
+              ...section,
+              label: (
+                <button
+                  type="button"
+                  className={`admin-menu-section-toggle${isSectionCollapsed ? ' is-collapsed' : ''}`}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setCollapsedSections((prev) => ({
+                      ...prev,
+                      [section.key]: !prev[section.key],
+                    }));
+                  }}
+                >
+                  <span>{section.label}</span>
+                  <DownOutlined className="admin-menu-section-arrow" />
+                </button>
+              ),
+              children: !collapsed && isSectionCollapsed ? [] : section.children,
+            };
+          })}
           tooltip={{
             placement: 'right',
             color: '#1F2933',
@@ -784,22 +855,18 @@ const MainLayout = () => {
           onOpenChange={(keys) => {
             if (!collapsed) setOpenMenuKeys(keys);
           }}
-          onClick={({ key }) => navigate(key === 'dashboard' ? '/' : `/${key}`)}
+          onClick={({ key }) => {
+            if (key === "ecommerce") {
+              window.open("/ecommerce", "_blank", "noopener,noreferrer");
+              return;
+            }
+            navigate(key === "dashboard" ? "/" : `/${key}`);
+          }}
         />
         <div className="admin-sider-footer">
-          {canOpenGeneralSettings && (
-            <Button
-              type="text"
-              className="admin-sider-footer-button"
-              aria-label="General settings"
-              title="General settings"
-              onClick={() => navigate('/general_setting')}
-              icon={<SettingOutlined />}
-            />
-          )}
           <Button
             type="text"
-            className="admin-sider-footer-button admin-sider-collapse-button"
+            className={`admin-sider-footer-button admin-sider-collapse-button${collapsed ? ' is-collapsed' : ''}`}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             onClick={() => {
@@ -808,31 +875,78 @@ const MainLayout = () => {
               }
               setCollapsed((value) => !value);
             }}
-            icon={collapsed ? <DoubleRightOutlined /> : <DoubleLeftOutlined />}
-          />
+            icon={<DoubleLeftOutlined className="admin-sider-collapse-icon" />}
+          >
+            <span className="admin-sider-collapse-label">Collapse</span>
+          </Button>
         </div>
       </Sider>
       <Layout className="admin-main-layout">
-        <header className="admin-header">
+        <header className={`admin-header${location.pathname === "/" ? " admin-header-dashboard" : ""}`}>
           <div className="admin-header-context">
-            <div className="admin-page-context">
-              <Typography.Title level={4}>{pageTitle}</Typography.Title>
-              <Typography.Text type="secondary">
-                Home <span className="admin-breadcrumb-divider">/</span> {pageTitle}
-              </Typography.Text>
-            </div>
-            <div className="admin-date-chip">
-              <CalendarOutlined />
-              <span>Today, {formattedDate}</span>
-            </div>
+            <Dropdown
+              menu={{
+                items: [
+                  { key: "main", label: generalSettings.store_name || "POS & ERP" },
+                  { key: "branch", label: "All branches" },
+                ],
+              }}
+              trigger={["click"]}
+              placement="bottomLeft"
+            >
+              <button className="admin-business-switcher" type="button">
+                <span className="admin-business-icon">
+                  {generalSettings.store_logo ? (
+                    <img src={generalSettings.store_logo} alt="" />
+                  ) : (
+                    <ShopOutlined />
+                  )}
+                </span>
+                <span>{generalSettings.store_name || "POS & ERP"}</span>
+                <DownOutlined />
+              </button>
+            </Dropdown>
+            {location.pathname !== "/" && (
+              <div className="admin-page-context">
+                <Typography.Title level={4}>{pageTitle}</Typography.Title>
+                <Typography.Text type="secondary">
+                  Home <span className="admin-breadcrumb-divider">/</span> {pageTitle}
+                </Typography.Text>
+              </div>
+            )}
           </div>
           <div className="admin-header-actions">
-            <Input
-              className="admin-global-search"
-              prefix={<SearchOutlined />}
-              placeholder="Search anything, orders, customers..."
-              aria-label="Search anything"
+            <button className="admin-utility-button" type="button" onClick={() => navigate("/sale_summary")}>
+              <BarChartOutlined />
+              <span>Business Analysis</span>
+              <DownOutlined />
+            </button>
+            <button className="admin-utility-button" type="button">
+              <DollarOutlined />
+              <span>USD</span>
+              <DownOutlined />
+            </button>
+            <button className="admin-utility-button" type="button">
+              <GlobalOutlined />
+              <span>English</span>
+              <DownOutlined />
+            </button>
+            <Button
+              className="topbar-icon-button"
+              type="text"
+              aria-label="Toggle appearance"
+              icon={<MoonOutlined />}
+              onClick={() => message.info("Appearance settings are coming soon.")}
             />
+            {location.pathname !== "/" && (
+              <Button
+                className="topbar-icon-button"
+                type="text"
+                aria-label="Call support"
+                icon={<PhoneOutlined />}
+                onClick={() => message.info("Support is available from your account settings.")}
+              />
+            )}
             <Popover
               trigger="click"
               placement="bottomRight"
@@ -857,30 +971,6 @@ const MainLayout = () => {
                 />
               </Badge>
             </Popover>
-            <Button
-              className="topbar-icon-button"
-              type="text"
-              aria-label="Internal messages"
-              icon={<MailOutlined />}
-              onClick={() => message.info("Internal messages are being prepared.")}
-            />
-            <Dropdown
-              menu={{
-                items: [
-                  { key: "pos", label: "New POS Sale" },
-                  { key: "ecommerce/new", label: "New E-Commerce Order" },
-                ],
-                onClick: ({ key }) => navigate(`/${key}`),
-              }}
-              trigger={["click"]}
-              placement="bottomRight"
-            >
-              <Button
-                className="topbar-icon-button topbar-create-button"
-                aria-label="Create new"
-                icon={<PlusOutlined />}
-              />
-            </Dropdown>
             <Dropdown
               menu={{
                 className: 'admin-user-dropdown',
@@ -888,10 +978,12 @@ const MainLayout = () => {
                 onClick: ({ key }) => {
                   if (key === "logout") {
                     onLogout();
-                  } else if (key === "profile") {
-                    message.info("Profile page is not available yet.");
                   } else if (key === "change-password") {
                     message.info("Change password is not available yet.");
+                  } else if (key === "settings") {
+                    navigate("/general_setting");
+                  } else if (key === "check-updates") {
+                    message.info("Update checking is not available in this build.");
                   }
                 },
               }}
@@ -918,7 +1010,7 @@ const MainLayout = () => {
           </div>
         </header>
         <Content className="admin-content">
-          <div className='admin-body'>
+          <div className={`admin-body${location.pathname === "/" ? " admin-body-dashboard" : ""}`}>
             {!canAccessRoute ? (
               <Result
                 status="403"

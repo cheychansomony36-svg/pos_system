@@ -1,68 +1,59 @@
-.new-customer-summary-content {
-  display: grid;
-  gap: 20px;
+@import "./ReportSaleSummaryPage.css";
+
+.new-customer-summary-theme .sale-summary-filter-button.ant-btn-primary {
+  border-color: #3265d1 !important;
+  background: #3265d1 !important;
 }
 
-.new-customer-summary-filters {
-  display: flex;
+.new-customer-summary-theme .sale-summary-filter-button.ant-btn-primary:hover {
+  border-color: #254fb2 !important;
+  background: #254fb2 !important;
+}
+
+.new-customer-summary-theme .sale-summary-presets button.is-active,
+.new-customer-summary-theme .sale-summary-presets button:hover {
+  border-color: #3265d1;
+  background: #edf3ff;
+  color: #315eb7;
+}
+
+.new-customer-summary-theme .sale-summary-legend i {
+  background: #2b9b79;
+}
+
+.new-customer-summary-theme .sale-summary-point {
+  stroke: #2b9b79;
+}
+
+.new-customer-summary-theme .sale-summary-chart {
+  height: 230px;
+}
+
+.new-customer-summary-theme .sale-summary-metric-bottom > strong {
+  font-size: 16px;
+}
+
+.new-customer-summary-note {
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: #f0f3f8;
+  color: #687385;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.new-customer-summary-status {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #e8f7f1;
+  color: #26815f;
+  font-size: 10px;
 }
 
-.new-customer-summary-filters .ant-input {
-  width: 155px;
-}
-
-.new-customer-summary-filters .ant-input:hover {
-  border-color: #198754;
-}
-
-.new-customer-summary-filters .ant-input:focus,
-.new-customer-summary-filters .ant-input-focused {
-  border-color: #198754 !important;
-  box-shadow: 0 0 0 2px rgba(25, 135, 84, 0.12) !important;
-}
-
-.new-customer-summary-filters .ant-select {
-  width: 150px;
-}
-
-.new-customer-summary-date-separator {
-  color: #667085;
-}
-
-.new-customer-summary-filter-button.ant-btn-primary {
-  color: #fff !important;
-  background: #198754 !important;
-  border-color: #198754 !important;
-}
-
-.new-customer-summary-filter-button.ant-btn-primary:hover,
-.new-customer-summary-filter-button.ant-btn-primary:focus-visible {
-  background: #157347 !important;
-  border-color: #157347 !important;
-}
-
-.new-customer-summary-table {
-  overflow: hidden;
-  border: 1px solid #e6e8ec;
-  border-radius: 8px;
-}
-
-@media (max-width: 600px) {
-  .new-customer-summary-filters {
-    width: 100%;
-    flex-wrap: wrap;
-  }
-
-  .new-customer-summary-filters .ant-input,
-  .new-customer-summary-filters .ant-select {
-    flex: 1 1 130px;
-    width: auto;
-  }
-
-  .new-customer-summary-date-separator {
-    display: none;
+@media (max-width: 560px) {
+  .new-customer-summary-theme .sale-summary-chart {
+    height: 210px;
   }
 }

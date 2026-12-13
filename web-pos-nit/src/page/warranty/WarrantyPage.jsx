@@ -210,7 +210,7 @@ function WarrantyPage() {
       title: "Product",
       key: "product",
       render: (_, record) => (
-        <Space direction="vertical" size={0}>
+        <Space orientation="vertical" size={0}>
           <span>{record.product_name}</span>
           <Typography.Text type="secondary">{record.product_barcode || "—"}</Typography.Text>
         </Space>
@@ -220,7 +220,7 @@ function WarrantyPage() {
       title: "Customer",
       key: "customer",
       render: (_, record) => (
-        <Space direction="vertical" size={0}>
+        <Space orientation="vertical" size={0}>
           <span>{record.customer_name}</span>
           <Typography.Text type="secondary">{record.customer_tel || "—"}</Typography.Text>
         </Space>
@@ -230,7 +230,7 @@ function WarrantyPage() {
       title: "Coverage",
       key: "coverage",
       render: (_, record) => (
-        <Space direction="vertical" size={0}>
+        <Space orientation="vertical" size={0}>
           <span>Hardware: {record.hardware_months} months</span>
           <Typography.Text type="secondary">
             Battery: {record.battery_months} months
@@ -242,7 +242,7 @@ function WarrantyPage() {
       title: "Purchase / expiry",
       key: "dates",
       render: (_, record) => (
-        <Space direction="vertical" size={0}>
+        <Space orientation="vertical" size={0}>
           <span>{formatDate(record.purchase_date)}</span>
           <Typography.Text type="secondary">
             Expires {formatDate(record.expiry_date)}
@@ -254,7 +254,7 @@ function WarrantyPage() {
       title: "Status",
       key: "status",
       render: (_, record) => (
-        <Space direction="vertical" size={0}>
+        <Space orientation="vertical" size={0}>
           <Tag color={statusColor[record.display_status || record.status] || "default"}>
             {record.display_status || record.status}
           </Tag>

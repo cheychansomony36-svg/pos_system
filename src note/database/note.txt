@@ -1,9 +1,0 @@
-+For My db
-- create new db : pos-system
-- category
-
-+ CRUD
-    - create category table in mysql
-    - build getList , create , update delete
-
-    - using in ReactJS

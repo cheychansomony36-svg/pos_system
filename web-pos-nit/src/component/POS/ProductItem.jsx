@@ -1,6 +1,6 @@
 import { Button, Image } from 'antd'
 import style from "./ProductItem.module.css";
-import { MdAddCircle } from 'react-icons/md';
+import { MdAdd } from 'react-icons/md';
 
 function ProductItem({
     name,
@@ -51,52 +51,62 @@ function ProductItem({
       : style.stockAvailable;
   return (
     <div className={style.container}>
-        <div className={style.imageWrap}>
-          {imageUrl ? <Image
+      <div className={style.cardMeta}>
+        <span className={style.barcodeBadge}>{barcode || "No code"}</span>
+        <span className={`${style.stockBadge} ${stockClass}`}>{stockLabel}</span>
+      </div>
+      <div className={style.imageWrap}>
+        {imageUrl ? (
+          <Image
             src={imageUrl}
             alt={name}
             className={style.image}
             preview={{ cover: <span className={style.previewMask}>Preview</span> }}
-          /> : <div className={style.imagePlaceholder}>No image</div>}
-        </div>
-        <div className={style.p_name}>{name} | {barcode}</div>
-        <div className={style.p_des}>{category_name}{brand ? ` | ${brand}` : ""}</div>
-        {typeof Description === "string" && Description.trim() && (
-          <div className={style.p_description}>{Description.trim()}</div>
+          />
+        ) : (
+          <div className={style.imagePlaceholder}>No image</div>
         )}
-        {typeof warranty === "string" && warranty.trim() && (
-          <div className={style.p_warranty}>Warranty: {warranty.trim()}</div>
-        )}
-          {hasValidPrice && hasValidDiscount && hasDiscount ? (
-          <div className={style.p_price_container}>
-           <div className={style.p_price}>${basePrice.toFixed(2)}</div>
-          <div className={style.p_dis}>-{discountValue.toFixed(2)}%</div>
-          <div className={style.p_final_price}>${finalPrice.toFixed(2)}</div>
-          </div>
-          ) : (
-          <div className={style.p_price_container}>
-           <div className={style.p_final_price}>
-             {hasValidPrice && hasValidDiscount ? `$${basePrice.toFixed(2)}` : "Price unavailable"}
-           </div>
-          </div>
+      </div>
+      <div className={style.p_des}>
+        {category_name}{brand ? ` • ${brand}` : ""}
+      </div>
+      <div className={style.p_name}>
+        {name}{barcode ? ` | ${barcode}` : ""}
+      </div>
+      {typeof Description === "string" && Description.trim() && (
+        <div className={style.p_description}>{Description.trim()}</div>
+      )}
+      {typeof warranty === "string" && warranty.trim() && (
+        <div className={style.p_warranty}>Warranty: {warranty.trim()}</div>
+      )}
+      <div className={style.cardDivider} />
+      <div className={style.purchaseRow}>
+        <div className={style.p_price_container}>
+          {hasValidPrice && hasValidDiscount && hasDiscount && (
+            <>
+              <span className={style.p_price}>${basePrice.toFixed(2)}</span>
+              <span className={style.p_dis}>
+                -{discountValue.toLocaleString(undefined, { maximumFractionDigits: 2 })}%
+              </span>
+            </>
           )}
-        <div className={style.stockRow}>
-          <span className={`${style.stockBadge} ${stockClass}`}>
-            {stockLabel}
+          <span className={style.p_final_price}>
+            {hasValidPrice && hasValidDiscount
+              ? `$${(hasDiscount ? finalPrice : basePrice).toFixed(2)}`
+              : "Price unavailable"}
           </span>
         </div>
-        <div className={style.btnAddContainer}>
-            <Button
-              type="primary"
-              className={style.addButton}
-              icon={<MdAddCircle />}
-              onClick={handleAdd}
-              disabled={!hasValidPrice || !hasValidDiscount || isOutOfStock || isAtStockLimit}
-              aria-label={`Add ${name} to cart`}
-            >
-              Add to Cart
-            </Button>
-        </div>
+        <Button
+          type="primary"
+          className={style.addButton}
+          icon={<MdAdd />}
+          onClick={handleAdd}
+          disabled={!hasValidPrice || !hasValidDiscount || isOutOfStock || isAtStockLimit}
+          aria-label={`Add ${name} to cart`}
+        >
+          Add
+        </Button>
+      </div>
     </div>
   )
 }

@@ -23,6 +23,7 @@ import {
   UploadOutlined,
   UserOutlined,
 } from "@ant-design/icons";
+import { Link } from "react-router-dom";
 import MainPage from "../../component/layout/MainPage";
 import { getProfile } from "../../store/profile.store";
 import {
@@ -313,7 +314,12 @@ function GeneralSetting() {
               <div>
                 <Space align="start" style={{ width: "100%", justifyContent: "space-between" }}>
                   <div>
-                    <Typography.Text strong>E-Commerce</Typography.Text>
+                    <div className="general-setting-module-title">
+                      <Typography.Text strong>E-Commerce</Typography.Text>
+                      <Link className="general-setting-module-link" to="/ecommerce/new">
+                        Open E-Commerce
+                      </Link>
+                    </div>
                     <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
                       When disabled, E-Commerce pages, order lookup, and checkout are blocked; existing orders are kept. Role permissions still apply when on.
                     </Typography.Paragraph>
