@@ -2,7 +2,7 @@
   height: 100dvh;
   min-width: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(320px, 23.6vw, 370px);
+  grid-template-columns: minmax(0, 1fr) clamp(346px, 25vw, 396px);
   grid-template-rows: 76px minmax(0, 1fr);
   color: #172033;
   font: 14px/1.4 Inter, "Segoe UI", Arial, sans-serif;
@@ -489,8 +489,12 @@
   grid-row: 2;
   display: flex;
   flex-direction: column;
-  border-left: 1px solid #e3e7ec;
+  margin: 12px 22px 12px 4px;
+  overflow: hidden;
+  border: 1px solid #dde3ea;
+  border-radius: 12px;
   background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
 .cartHeader {
@@ -552,7 +556,7 @@
   grid-template-columns: 36px minmax(0, 1fr) 36px 36px;
   align-items: center;
   gap: 6px;
-  padding: 8px 12px;
+  padding: 8px 14px;
   border-bottom: 1px solid #e3e7ec;
 }
 
@@ -568,7 +572,7 @@
   position: absolute;
   z-index: 4;
   top: 112px;
-  right: 12px;
+  right: 14px;
   left: 56px;
   display: flex;
   flex-direction: column;
@@ -596,7 +600,7 @@
   min-height: 120px;
   flex: 1;
   overflow: auto;
-  padding: 12px;
+  padding: 12px 14px;
 }
 
 .empty {
@@ -664,7 +668,7 @@
   justify-content: flex-start;
   height: 42px;
   flex: 0 0 42px;
-  margin: 0 12px;
+  margin: 0 14px;
   padding: 0 10px;
   border-radius: 0;
   border-width: 1px 0;
@@ -674,7 +678,7 @@
 
 .totals {
   flex: 0 0 auto;
-  padding: 9px 12px 12px;
+  padding: 9px 14px 12px;
 }
 
 .totals > div {
@@ -758,9 +762,26 @@
   font-size: 11px;
 }
 
+.printInvoice {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+}
+
+@media print {
+  .page {
+    display: none !important;
+  }
+
+  .printInvoice {
+    position: static;
+    left: auto;
+  }
+}
+
 @media (max-width: 1180px) {
   .page {
-    grid-template-columns: minmax(0, 1fr) 330px;
+    grid-template-columns: minmax(0, 1fr) 356px;
   }
 
   .grid {
@@ -787,11 +808,11 @@
     position: relative;
     grid-column: 1;
     grid-row: 3;
-    width: 100%;
+    width: auto;
     height: auto;
     min-height: 520px;
-    border-top: 1px solid #e3e7ec;
-    border-left: 0;
+    margin: 0 12px 16px;
+    border: 1px solid #dde3ea;
   }
 
   .grid {

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { message } from "antd";
 import {
   MdAdd,
   MdCalendarToday,
@@ -27,6 +28,9 @@ import {
   MdKeyboardArrowDown,
 } from "react-icons/md";
 import MainPage from "../../component/layout/MainPage";
+import InvoicePrint from "../../component/POS/InvoicePrint";
+import Receipt from "../../component/POS/Receipt";
+import TakePaymentModal from "../../component/POS/TakePaymentModal";
 import { configStore } from "../../store/configStore";
 import { getProfile } from "../../store/profile.store";
 import { request } from "../../util/helper";
@@ -41,10 +45,17 @@ const sampleProducts = [
 
 const categories = ["All", "SSD", "External Hard Drive", "Printer", "Mouse", "Keyboard", "Monitor", "Laptop", "Retail / Wholesale"];
 const money = (amount) => `$${Number(amount || 0).toFixed(2)}`;
+const getEffectiveDiscount = (productDiscount, customerDiscountType, customerDiscountValue) => {
+  const discount = Number(productDiscount ?? 0);
+  return customerDiscountType === "percentage"
+    ? Math.min(100, Math.max(0, discount + customerDiscountValue))
+    : Math.min(100, Math.max(0, discount));
+};
 
 export default function EcommerceOrdersPage() {
   const baseUrl = configStore((state) => state.baseUrl);
   const config = configStore((state) => state.config);
+  const setConfig = configStore((state) => state.setConfig);
   const profile = getProfile();
   const [products, setProducts] = useState([]);
   const [customers, setCustomers] = useState([]);
@@ -55,24 +66,45 @@ export default function EcommerceOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [pricesVisible, setPricesVisible] = useState(true);
   const [customerPicker, setCustomerPicker] = useState(false);
+  const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
+  const [submittingPaymentFormat, setSubmittingPaymentFormat] = useState(null);
+  const [autoPrintInvoice, setAutoPrintInvoice] = useState(null);
+
+  const refreshProducts = useCallback(async () => {
+    const productRes = await request("product", "get");
+    const productList = Array.isArray(productRes?.list) ? productRes.list : null;
+    if (productList?.length) {
+      setProducts(productList);
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
-    Promise.allSettled([request("product", "get"), request("customer", "get")])
-      .then(([productResult, customerResult]) => {
-        if (!active) return;
-        const productList = productResult.status === "fulfilled" && Array.isArray(productResult.value?.list)
-          ? productResult.value.list
-          : null;
-        const customerList = customerResult.status === "fulfilled" && Array.isArray(customerResult.value?.list)
-          ? customerResult.value.list
-          : [];
-        setProducts(productList?.length ? productList : sampleProducts);
-        setCustomers(customerList);
-        setLoading(false);
-      });
+    Promise.allSettled([
+      request("product", "get"),
+      request("customer", "get"),
+      request("config", "get"),
+    ]).then(([productResult, customerResult, configResult]) => {
+      if (!active) return;
+      const productList = productResult.status === "fulfilled" && Array.isArray(productResult.value?.list)
+        ? productResult.value.list
+        : null;
+      const customerList = customerResult.status === "fulfilled" && Array.isArray(customerResult.value?.list)
+        ? customerResult.value.list
+        : [];
+      setProducts(productList?.length ? productList : sampleProducts);
+      setCustomers(customerList);
+      if (
+        configResult.status === "fulfilled" &&
+        configResult.value &&
+        !configResult.value.error
+      ) {
+        setConfig(configResult.value);
+      }
+      setLoading(false);
+    });
     return () => { active = false; };
-  }, []);
+  }, [setConfig]);
 
   const visibleProducts = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -101,10 +133,57 @@ export default function EcommerceOrdersPage() {
       .filter((item) => item.cartQty > 0)
   );
   const itemCount = cart.reduce((sum, item) => sum + item.cartQty, 0);
-  const subtotal = cart.reduce((sum, item) => {
+  const customerDiscountType = String(customer?.discount_type ?? "none").toLowerCase();
+  const customerDiscountValue = Number(customer?.discount_value) || 0;
+  const cartSummary = cart.reduce(
+    (summary, item) => {
+      const quantity = Number(item.cartQty);
+      const price = Number(item.price || 0);
+      const discount = getEffectiveDiscount(
+        item.discount,
+        customerDiscountType,
+        customerDiscountValue
+      );
+      if (Number.isFinite(quantity) && quantity > 0 && Number.isFinite(price) && price >= 0) {
+        const unitPrice = Number((price * (1 - discount / 100)).toFixed(2));
+        const originalCents = Math.round(price * 100);
+        const unitCents = Math.round(unitPrice * 100);
+        summary.grossCents += originalCents * quantity;
+        summary.subtotalCents += unitCents * quantity;
+        summary.savingsCents += (originalCents - unitCents) * quantity;
+      }
+      return summary;
+    },
+    { grossCents: 0, subtotalCents: 0, savingsCents: 0 }
+  );
+  const fixedDiscountCents = customerDiscountType === "fixed"
+    ? Math.round(Math.min(
+        Math.max(0, customerDiscountValue) * 100,
+        Math.max(0, cartSummary.subtotalCents)
+      ))
+    : 0;
+  const finalTotalCents = Math.max(0, cartSummary.subtotalCents - fixedDiscountCents);
+  const subtotal = cartSummary.subtotalCents / 100;
+  const fixedDiscount = fixedDiscountCents / 100;
+  const finalTotal = finalTotalCents / 100;
+  const invoiceItems = cart.map((item) => {
+    const quantity = Number(item.cartQty);
     const price = Number(item.price || 0);
-    return sum + (price - price * Number(item.discount || 0) / 100) * item.cartQty;
-  }, 0);
+    const discount = getEffectiveDiscount(
+      item.discount,
+      customerDiscountType,
+      customerDiscountValue
+    );
+    const unitPrice = Number((price * (1 - discount / 100)).toFixed(2));
+    return {
+      product_id: item.id,
+      name: item.name,
+      quantity,
+      price,
+      discount,
+      total: Number((unitPrice * quantity).toFixed(2)),
+    };
+  });
   const khrCurrency = config.currency.find(
     (currency) =>
       String(currency.code ?? "").toUpperCase() === "KHR" &&
@@ -117,8 +196,157 @@ export default function EcommerceOrdersPage() {
   const riel = (amount) =>
     `${Math.round(Number(amount || 0) * khrExchangeRate).toLocaleString("en-US")} ${khrSymbol}`;
 
+  const handleOpenCheckout = () => {
+    if (!cart.length) {
+      message.warning("Add items to the cart before confirming the order.");
+      return;
+    }
+    setCheckoutModalOpen(true);
+  };
+
+  const handleConfirmPayment = async ({
+    printFormat = "80mm",
+    paymentMethod: chosenPaymentMethod,
+    paidAmountUsd = 0,
+  }) => {
+    if (!cart.length) {
+      message.warning("Add items to the cart before confirming the order.");
+      return;
+    }
+    if (!chosenPaymentMethod) {
+      message.warning("Select a payment method before checkout.");
+      return;
+    }
+
+    const orderProducts = cart.map((item) => ({
+      product_id: item.id,
+      qty: Number(item.cartQty),
+    }));
+    const paidAmountValue = Number(paidAmountUsd) || 0;
+
+    setSubmittingPaymentFormat(printFormat);
+    try {
+      const res = await request("order", "post", {
+        order: {
+          sales_channel: "ecommerce",
+          customer_id: customer?.id ? Number(customer.id) : null,
+          total_amount: finalTotal,
+          paid_amount: paidAmountValue,
+          payment_method: chosenPaymentMethod,
+          remark: "",
+        },
+        order_products: orderProducts,
+      });
+
+      if (!res || res === false || res.error) {
+        message.error(res?.error || "Order was not completed.");
+        return;
+      }
+
+      message.success(res.message || "Order created successfully.");
+      if (res.telegram_status === "sent") {
+        message.success("Telegram order confirmation sent.");
+      } else if (res.telegram_status === "not_linked") {
+        message.info("Order saved. Link this customer to the Telegram bot to send confirmations.");
+      } else if (res.telegram_status === "failed") {
+        message.warning("Order saved, but Telegram could not send the confirmation.");
+      } else if (res.telegram_status === "not_configured") {
+        message.warning("Order saved, but the Telegram bot is not configured.");
+      } else if (res.telegram_status === "cooldown") {
+        message.info("Order saved. Telegram confirmation was skipped by the customer cooldown.");
+      }
+
+      const changeAmount = Math.max(0, paidAmountValue - finalTotal);
+      setCheckoutModalOpen(false);
+      setAutoPrintInvoice({
+        print_format: printFormat,
+        cart_list: invoiceItems,
+        order_no: res.order?.order_no || "INV001",
+        created_at: new Date(),
+        cashier_name: res.order?.create_by || profile?.name || "",
+        customer_name: customer?.name || "",
+        customer_discount_type: customerDiscountType,
+        customer_discount_value: customerDiscountValue,
+        customer_discount_amount: fixedDiscount,
+        discount_amount: Number.isFinite(Number(res.order?.discount_amount))
+          ? Number(res.order.discount_amount)
+          : cartSummary.savingsCents / 100,
+        payment_method: chosenPaymentMethod || "",
+        paid_amount: paidAmountValue,
+        change_amount: changeAmount,
+        remark: "",
+      });
+      setCart([]);
+      setCustomer(null);
+      await refreshProducts();
+    } finally {
+      setSubmittingPaymentFormat(null);
+    }
+  };
+
+  const handlePrintInvoice = useCallback(() => {
+    window.print();
+  }, []);
+
+  useEffect(() => {
+    if (autoPrintInvoice) {
+      handlePrintInvoice();
+    }
+  }, [autoPrintInvoice, handlePrintInvoice]);
+
+  useEffect(() => {
+    const handleAfterPrint = () => setAutoPrintInvoice(null);
+    window.addEventListener("afterprint", handleAfterPrint);
+    return () => window.removeEventListener("afterprint", handleAfterPrint);
+  }, []);
+
   return (
     <MainPage>
+      <div className={style.printInvoice}>
+        {autoPrintInvoice &&
+        (autoPrintInvoice.print_format === "a4" ||
+          autoPrintInvoice.print_format === "a5") ? (
+          <InvoicePrint
+            format={autoPrintInvoice.print_format}
+            cart_list={autoPrintInvoice.cart_list}
+            order_no={autoPrintInvoice.order_no}
+            created_at={autoPrintInvoice.created_at}
+            cashier_name={autoPrintInvoice.cashier_name}
+            customer_name={autoPrintInvoice.customer_name}
+            discount_amount={autoPrintInvoice.discount_amount}
+            payment_method={autoPrintInvoice.payment_method}
+            paid_amount={autoPrintInvoice.paid_amount}
+            change_amount={autoPrintInvoice.change_amount}
+            exchange_rate={khrExchangeRate}
+            khr_symbol={khrSymbol}
+            remark={autoPrintInvoice.remark}
+          />
+        ) : (
+          <Receipt
+            cart_list={autoPrintInvoice?.cart_list ?? invoiceItems}
+            order_no={autoPrintInvoice?.order_no}
+            created_at={autoPrintInvoice?.created_at}
+            cashier_name={autoPrintInvoice?.cashier_name ?? profile?.name}
+            customer_name={autoPrintInvoice?.customer_name || customer?.name || ""}
+            customer_discount_type={
+              autoPrintInvoice?.customer_discount_type ?? customerDiscountType
+            }
+            customer_discount_value={
+              autoPrintInvoice?.customer_discount_value ?? customerDiscountValue
+            }
+            customer_discount_amount={
+              autoPrintInvoice?.customer_discount_amount ?? fixedDiscount
+            }
+            payment_method={autoPrintInvoice?.payment_method ?? ""}
+            discount_amount={
+              autoPrintInvoice?.discount_amount ??
+              (cartSummary.savingsCents + fixedDiscountCents) / 100
+            }
+            paid_amount={autoPrintInvoice?.paid_amount ?? 0}
+            remark={autoPrintInvoice?.remark ?? ""}
+          />
+        )}
+      </div>
       <div className={style.page}>
         <header className={style.topbar}>
           <div className={style.brand}>
@@ -235,14 +463,31 @@ export default function EcommerceOrdersPage() {
           <button type="button" className={style.note}><MdOutlineNoteAdd /> Add order note</button>
           <div className={style.totals}>
             <div><span>Subtotal ({itemCount} items)</span><strong>{money(subtotal)}</strong><small>{riel(subtotal)}</small></div>
-            <div><span>Invoice discount <MdEdit /></span><strong className={style.discountAmount}>-{money(0)}</strong><small className={style.discountAmount}>-{riel(0)}</small></div>
+            <div><span>Invoice discount <MdEdit /></span><strong className={style.discountAmount}>-{money(fixedDiscount)}</strong><small className={style.discountAmount}>-{riel(fixedDiscount)}</small></div>
             <div><span>Tax</span><strong>{money(0)}</strong><small>{riel(0)}</small></div>
-            <div className={style.total}><strong>TOTAL</strong><strong>{money(subtotal)}</strong><small>{riel(subtotal)}</small></div>
-            <button className={style.checkout} type="button" disabled={!itemCount}>Checkout · {money(subtotal)} <MdChevronRight /></button>
-            <div className={style.actions}><button type="button"><MdPrint /> Print receipt</button><button type="button" disabled>Hold</button><button type="button" onClick={() => setCart([])} disabled={!itemCount}><MdDelete /> Clear</button></div>
+            <div className={style.total}><strong>TOTAL</strong><strong>{money(finalTotal)}</strong><small>{riel(finalTotal)}</small></div>
+            <button className={style.checkout} type="button" onClick={handleOpenCheckout} disabled={!itemCount}>Checkout · {money(finalTotal)} <MdChevronRight /></button>
+            <div className={style.actions}><button type="button" onClick={handlePrintInvoice}><MdPrint /> Print receipt</button><button type="button" disabled>Hold</button><button type="button" onClick={() => setCart([])} disabled={!itemCount}><MdDelete /> Clear</button></div>
           </div>
         </aside>
       </div>
+      <TakePaymentModal
+        open={checkoutModalOpen}
+        onCancel={() => setCheckoutModalOpen(false)}
+        onConfirm={handleConfirmPayment}
+        submitting={Boolean(submittingPaymentFormat)}
+        submittingFormat={submittingPaymentFormat}
+        customerName={customer?.name || "Walk-in guest"}
+        items={invoiceItems}
+        totalQuantity={itemCount}
+        subtotalCents={cartSummary.grossCents}
+        discountCents={cartSummary.savingsCents + fixedDiscountCents}
+        taxCents={0}
+        totalCents={finalTotalCents}
+        exchangeRate={khrExchangeRate}
+        khrSymbol={khrSymbol}
+        initialMethod="ABA Bank"
+      />
     </MainPage>
   );
 }

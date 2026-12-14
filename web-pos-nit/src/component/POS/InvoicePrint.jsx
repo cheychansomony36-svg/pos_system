@@ -81,7 +81,7 @@ function InvoicePrint({
       <div className="invoice-sheet">
         <header className="invoice-header">
           <div>
-            <h1 className="invoice-brand">C|S POS</h1>
+            <h1 className="invoice-brand">NACHAK TECH</h1>
             <p className="invoice-subtitle">Official Sales Invoice ({format.toUpperCase()})</p>
           </div>
           <div className="invoice-meta-box">

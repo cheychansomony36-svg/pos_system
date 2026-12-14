@@ -7,15 +7,37 @@ import {
   InputNumber,
   message,
   Modal,
+  Pagination,
   Select,
   Space,
+  Spin,
   Table,
   Tag,
 } from "antd";
 import dayjs from "dayjs";
-import { MdAdd, MdDelete, MdEdit, MdVisibility } from "react-icons/md";
+import * as XLSX from "xlsx";
+import { saveAs } from "file-saver";
+import { jsPDF } from "jspdf";
+import { autoTable } from "jspdf-autotable";
+import {
+  MdAccountBalance,
+  MdAdd,
+  MdCalendarToday,
+  MdCheckCircleOutline,
+  MdDelete,
+  MdDescription,
+  MdDownload,
+  MdEdit,
+  MdInventory2,
+  MdPictureAsPdf,
+  MdSearch,
+  MdStore,
+  MdSync,
+  MdTableChart,
+  MdTrendingUp,
+  MdVisibility,
+} from "react-icons/md";
 import MainPage from "../../component/layout/MainPage";
-import PageListHeading from "../../component/layout/PageListHeading";
 import { request } from "../../util/helper";
 import "./PurchasePage.css";
 import "./PurchaseReturnPage.css";
@@ -27,11 +49,11 @@ const formatAmount = (value) => {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       })}`
-    : "-";
+    : "—";
 };
 
 const formatDate = (value) =>
-  value && dayjs(value).isValid() ? dayjs(value).format("YYYY-MM-DD HH:mm") : "-";
+  value && dayjs(value).isValid() ? dayjs(value).format("YYYY-MM-DD HH:mm") : "—";
 
 const formatReturnNumber = (id) => `PR-${String(id).padStart(6, "0")}`;
 
@@ -47,9 +69,13 @@ function PurchaseReturnPage() {
   const [editEligibleItems, setEditEligibleItems] = useState([]);
   const [selectedPurchaseId, setSelectedPurchaseId] = useState(null);
   const [searchText, setSearchText] = useState("");
+  const [dateFilter, setDateFilter] = useState("all");
+  const [supplierFilter, setSupplierFilter] = useState(null);
+  const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
   const [detailReturn, setDetailReturn] = useState(null);
   const [detailItems, setDetailItems] = useState([]);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [downloadingId, setDownloadingId] = useState(null);
 
   const refreshData = async () => {
     const [returnResponse, eligibleResponse] = await Promise.all([
@@ -130,9 +156,10 @@ function PurchaseReturnPage() {
   }, [modalEligibleItems]);
 
   const selectedPurchaseItems = useMemo(
-    () => modalEligibleItems.filter(
-      (item) => Number(item.purchase_id) === Number(selectedPurchaseId)
-    ),
+    () =>
+      modalEligibleItems.filter(
+        (item) => Number(item.purchase_id) === Number(selectedPurchaseId)
+      ),
     [modalEligibleItems, selectedPurchaseId]
   );
 
@@ -145,16 +172,97 @@ function PurchaseReturnPage() {
     return total + Math.round(amount * 100) / 100;
   }, 0);
 
+  const supplierOptions = useMemo(() => {
+    const seen = new Set();
+    const list = [];
+    for (const item of returns) {
+      const name = String(item.supplier_name ?? "").trim();
+      if (name && !seen.has(name)) {
+        seen.add(name);
+        list.push({ label: `Supplier: ${name}`, value: name });
+      }
+    }
+    return list;
+  }, [returns]);
+
   const search = searchText.trim().toLowerCase();
-  const filteredReturns = returns.filter((item) =>
-    [
-      formatReturnNumber(item.id),
-      item.purchase_ref,
-      item.supplier_name,
-      item.settlement_type,
-      item.reason,
-    ].some((value) => String(value ?? "").toLowerCase().includes(search))
+  const filteredReturns = useMemo(() => {
+    const now = dayjs();
+    return returns.filter((item) => {
+      const matchesSearch =
+        !search ||
+        [
+          formatReturnNumber(item.id),
+          item.purchase_ref,
+          item.supplier_name,
+          item.settlement_type,
+          item.reason,
+        ].some((value) => String(value ?? "").toLowerCase().includes(search));
+
+      const matchesSupplier =
+        !supplierFilter || item.supplier_name === supplierFilter;
+
+      let matchesDate = true;
+      if (dateFilter === "month" && item.returned_at) {
+        matchesDate =
+          dayjs(item.returned_at).format("YYYY-MM") === now.format("YYYY-MM");
+      } else if (dateFilter === "30d" && item.returned_at) {
+        matchesDate = dayjs(item.returned_at).isAfter(now.subtract(30, "day"));
+      }
+
+      return matchesSearch && matchesSupplier && matchesDate;
+    });
+  }, [returns, search, supplierFilter, dateFilter]);
+
+  const summary = useMemo(() => {
+    let totalAmount = 0;
+    let totalLines = 0;
+    let totalQty = 0;
+    let refundCount = 0;
+    let creditCount = 0;
+
+    for (const item of returns) {
+      totalAmount += Number(item.settlement_amount) || 0;
+      totalLines += Number(item.line_count) || 0;
+      totalQty += Number(item.total_qty) || 0;
+      if (item.settlement_type === "credit") {
+        creditCount += 1;
+      } else {
+        refundCount += 1;
+      }
+    }
+
+    const primarySettlement =
+      !returns.length
+        ? "—"
+        : refundCount > 0 && creditCount > 0
+        ? "Refund & Credit"
+        : creditCount > 0
+        ? "Supplier Credit"
+        : "Refunded";
+
+    return {
+      totalCount: returns.length,
+      totalAmount,
+      totalLines,
+      totalQty,
+      refundCount,
+      creditCount,
+      primarySettlement,
+      latestPurchaseRef: returns[0]?.purchase_ref || "—",
+      topSupplier: returns[0]?.supplier_name || "—",
+    };
+  }, [returns]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredReturns.length / pagination.pageSize)
   );
+  const currentPage = Math.min(pagination.current, totalPages);
+  const pagedReturns = useMemo(() => {
+    const start = (currentPage - 1) * pagination.pageSize;
+    return filteredReturns.slice(start, start + pagination.pageSize);
+  }, [filteredReturns, currentPage, pagination.pageSize]);
 
   const closeReturnModal = () => {
     setReturnModalOpen(false);
@@ -191,7 +299,9 @@ function PurchaseReturnPage() {
       return;
     }
     if (!eligibleResponse || eligibleResponse.error) {
-      message.error(eligibleResponse?.error || "Could not load editable return products.");
+      message.error(
+        eligibleResponse?.error || "Could not load editable return products."
+      );
       return;
     }
 
@@ -209,7 +319,8 @@ function PurchaseReturnPage() {
     setSelectedPurchaseId(Number(purchaseReturn.purchase_id));
     setReturnQuantities(
       availableItems.reduce((quantities, item) => {
-        quantities[item.purchase_product_id] = Number(item.current_return_qty) || 0;
+        quantities[item.purchase_product_id] =
+          Number(item.current_return_qty) || 0;
         return quantities;
       }, {})
     );
@@ -289,10 +400,58 @@ function PurchaseReturnPage() {
     }
   };
 
+  const downloadReceipt = async (record) => {
+    setDownloadingId(record.id);
+    try {
+      const response = await request("purchase-return/detail", "GET", {
+        id: record.id,
+      });
+      const ret = response?.purchase_return || record;
+      const items = Array.isArray(response?.list) ? response.list : [];
+      const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
+      const returnNo = formatReturnNumber(ret.id);
+
+      doc.setFontSize(16);
+      doc.text(`Purchase Return Receipt — ${returnNo}`, 40, 42);
+      doc.setFontSize(10);
+      doc.text(`Purchase Ref: ${ret.purchase_ref || "-"}`, 40, 64);
+      doc.text(`Supplier: ${ret.supplier_name || "-"}`, 40, 80);
+      doc.text(`Returned At: ${formatDate(ret.returned_at)}`, 40, 96);
+      doc.text(
+        `Settlement: ${
+          ret.settlement_type === "credit" ? "Supplier Credit" : "Refund"
+        } (${formatAmount(ret.settlement_amount)})`,
+        40,
+        112
+      );
+
+      autoTable(doc, {
+        startY: 132,
+        head: [["Product", "Qty", "Cost", "Discount", "Amount"]],
+        body: items.map((item) => [
+          item.product_name || "Item",
+          item.qty,
+          formatAmount(item.cost),
+          `${Number(item.discount || 0).toFixed(2)}%`,
+          formatAmount(item.amount),
+        ]),
+        styles: { fontSize: 9, cellPadding: 5 },
+        headStyles: { fillColor: [20, 150, 111], textColor: 255 },
+        margin: { left: 40, right: 40 },
+      });
+
+      doc.save(`${returnNo}.pdf`);
+      message.success(`Receipt ${returnNo}.pdf downloaded.`);
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+
   const deleteReturn = (record) => {
     Modal.confirm({
       title: "Delete purchase return?",
-      content: "This permanently removes the return record and restores the returned quantities to product stock.",
+      content:
+        "This permanently removes the return record and restores the returned quantities to product stock.",
       okText: "Delete",
       okButtonProps: { danger: true },
       onOk: async () => {
@@ -300,77 +459,116 @@ function PurchaseReturnPage() {
           Id: record.id,
         });
         if (!response || response.error) {
-          message.error(response?.error || "Could not delete the purchase return.");
+          message.error(
+            response?.error || "Could not delete the purchase return."
+          );
           return;
         }
-        message.success(response.message || "Purchase return deleted successfully.");
+        message.success(
+          response.message || "Purchase return deleted successfully."
+        );
         await refreshData();
       },
     });
   };
 
-  const returnColumns = [
-    {
-      title: "Return No.",
-      dataIndex: "id",
-      key: "id",
-      render: formatReturnNumber,
-    },
-    { title: "Purchase Ref", dataIndex: "purchase_ref", key: "purchase_ref" },
-    { title: "Supplier", dataIndex: "supplier_name", key: "supplier_name" },
-    {
-      title: "Returned At",
-      dataIndex: "returned_at",
-      key: "returned_at",
-      render: formatDate,
-    },
-    { title: "Lines", dataIndex: "line_count", key: "line_count", align: "center" },
-    { title: "Qty", dataIndex: "total_qty", key: "total_qty", align: "center" },
-    {
-      title: "Settlement",
-      dataIndex: "settlement_type",
-      key: "settlement_type",
-      align: "center",
-      render: (value) => (
-        <Tag color={value === "credit" ? "purple" : "blue"}>
-          {value === "credit" ? "Supplier Credit" : "Refund"}
-        </Tag>
-      ),
-    },
-    {
-      title: "Amount",
-      dataIndex: "settlement_amount",
-      key: "settlement_amount",
-      align: "right",
-      render: formatAmount,
-    },
-    {
-      title: "Action",
-      key: "action",
-      align: "center",
-      width: 150,
-      render: (_, record) => (
-        <Space>
-          <Button
-            aria-label={`View ${formatReturnNumber(record.id)}`}
-            icon={<MdVisibility />}
-            onClick={() => showDetail(record)}
-          />
-          <Button
-            aria-label={`Edit ${formatReturnNumber(record.id)}`}
-            icon={<MdEdit />}
-            onClick={() => openEditReturn(record)}
-          />
-          <Button
-            danger
-            aria-label={`Delete ${formatReturnNumber(record.id)}`}
-            icon={<MdDelete />}
-            onClick={() => deleteReturn(record)}
-          />
-        </Space>
-      ),
-    },
-  ];
+  const exportToExcel = () => {
+    if (!filteredReturns.length) {
+      message.warning("No purchase returns to export.");
+      return;
+    }
+
+    const headers = [
+      "Return No.",
+      "Purchase Ref",
+      "Supplier",
+      "Returned At",
+      "Lines",
+      "Qty",
+      "Settlement",
+      "Amount",
+      "Reason",
+    ];
+    const data = filteredReturns.map((item) => ({
+      "Return No.": formatReturnNumber(item.id),
+      "Purchase Ref": item.purchase_ref || "",
+      Supplier: item.supplier_name || "",
+      "Returned At": formatDate(item.returned_at),
+      Lines: Number(item.line_count) || 0,
+      Qty: Number(item.total_qty) || 0,
+      Settlement: item.settlement_type === "credit" ? "Supplier Credit" : "Refund",
+      Amount: Number(item.settlement_amount) || 0,
+      Reason: item.reason || "-",
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(data, { header: headers });
+    ws["!cols"] = [
+      { wch: 14 },
+      { wch: 16 },
+      { wch: 24 },
+      { wch: 20 },
+      { wch: 8 },
+      { wch: 8 },
+      { wch: 16 },
+      { wch: 14 },
+      { wch: 28 },
+    ];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Purchase Returns");
+
+    const excelBuffer = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+    saveAs(
+      new Blob([excelBuffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
+      "PurchaseReturns.xlsx"
+    );
+    message.success("Purchase returns Excel exported successfully.");
+  };
+
+  const exportToPdf = () => {
+    if (!filteredReturns.length) {
+      message.warning("No purchase returns to export.");
+      return;
+    }
+
+    const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+    doc.setFontSize(16);
+    doc.text("Purchase Returns", 40, 40);
+    doc.setFontSize(9);
+    doc.text(`Exported: ${new Date().toLocaleString()}`, 40, 56);
+
+    autoTable(doc, {
+      startY: 72,
+      head: [[
+        "Return No.",
+        "Purchase Ref",
+        "Supplier",
+        "Returned At",
+        "Lines",
+        "Qty",
+        "Settlement",
+        "Amount",
+      ]],
+      body: filteredReturns.map((item) => [
+        formatReturnNumber(item.id),
+        item.purchase_ref || "-",
+        item.supplier_name || "-",
+        formatDate(item.returned_at),
+        item.line_count || 0,
+        item.total_qty || 0,
+        item.settlement_type === "credit" ? "Supplier Credit" : "Refund",
+        formatAmount(item.settlement_amount),
+      ]),
+      styles: { fontSize: 9, cellPadding: 5 },
+      headStyles: { fillColor: [20, 150, 111], textColor: 255 },
+      alternateRowStyles: { fillColor: [245, 247, 249] },
+      margin: { left: 40, right: 40 },
+    });
+
+    doc.save("PurchaseReturns.pdf");
+    message.success("Purchase returns PDF exported successfully.");
+  };
 
   const eligibleColumns = [
     { title: "Product", dataIndex: "product_name", key: "product_name" },
@@ -454,45 +652,362 @@ function PurchaseReturnPage() {
     },
   ];
 
+  const rangeStart = filteredReturns.length
+    ? (currentPage - 1) * pagination.pageSize + 1
+    : 0;
+  const rangeEnd = Math.min(
+    currentPage * pagination.pageSize,
+    filteredReturns.length
+  );
+
   return (
     <MainPage>
-      <div className="page-sticky-toolbar page-list-toolbar">
-        <PageListHeading
-          title="Purchase Return"
-          count={filteredReturns.length}
-          singular="Return"
-          plural="Returns"
-        />
-        <div className="page-list-toolbar-controls">
-          <Space size="small" wrap>
-            <Input.Search
+      <div className="purchase-return-page">
+        <section className="purchase-return-kpi-grid" aria-label="Purchase return overview">
+          <article className="purchase-return-kpi-card is-blue">
+            <div className="purchase-return-kpi-head">
+              <div className="purchase-return-kpi-title-wrap">
+                <span className="purchase-return-kpi-icon is-blue" aria-hidden="true">
+                  <MdSync />
+                </span>
+                <span>Total Returns Amount</span>
+              </div>
+              <span className="purchase-return-kpi-badge is-blue">
+                <MdTrendingUp aria-hidden="true" /> {summary.totalCount}{" "}
+                {summary.totalCount === 1 ? "Return" : "Returns"} logged
+              </span>
+            </div>
+            <div className="purchase-return-kpi-value">
+              {formatAmount(summary.totalAmount)}
+            </div>
+            <div className="purchase-return-kpi-foot">
+              <span>Refunded &amp; credit amount</span>
+              <svg viewBox="0 0 96 34" aria-hidden="true">
+                <path d="M2 28 C14 23 19 13 31 18 S45 29 57 15 S74 22 94 4" />
+              </svg>
+            </div>
+          </article>
+
+          <article className="purchase-return-kpi-card is-green">
+            <div className="purchase-return-kpi-head">
+              <div className="purchase-return-kpi-title-wrap">
+                <span className="purchase-return-kpi-icon is-green" aria-hidden="true">
+                  <MdCheckCircleOutline />
+                </span>
+                <span>Settlement Status</span>
+              </div>
+            </div>
+            <div className="purchase-return-kpi-value">{summary.primarySettlement}</div>
+            <div className="purchase-return-kpi-foot">
+              <span>
+                {summary.refundCount} Refund • {summary.creditCount} Credit
+              </span>
+              <svg className="is-green" viewBox="0 0 96 34" aria-hidden="true">
+                <path d="M2 27 C15 24 22 14 35 18 S54 27 68 13 S82 18 94 5" />
+              </svg>
+            </div>
+          </article>
+
+          <article className="purchase-return-kpi-card is-purple">
+            <div className="purchase-return-kpi-head">
+              <div className="purchase-return-kpi-title-wrap">
+                <span className="purchase-return-kpi-icon is-purple" aria-hidden="true">
+                  <MdInventory2 />
+                </span>
+                <span>Items Returned</span>
+              </div>
+            </div>
+            <div className="purchase-return-kpi-value">
+              {summary.totalLines} {summary.totalLines === 1 ? "Line" : "Lines"} •{" "}
+              {summary.totalQty} Qty
+            </div>
+            <div className="purchase-return-kpi-foot">
+              <span>Latest Ref: {summary.latestPurchaseRef}</span>
+            </div>
+          </article>
+
+          <article className="purchase-return-kpi-card is-amber">
+            <div className="purchase-return-kpi-head">
+              <div className="purchase-return-kpi-title-wrap">
+                <span className="purchase-return-kpi-icon is-amber" aria-hidden="true">
+                  <MdStore />
+                </span>
+                <span>Vendor Partner</span>
+              </div>
+              <span className="purchase-return-kpi-badge is-amber">Completed</span>
+            </div>
+            <div className="purchase-return-kpi-value" title={summary.topSupplier}>
+              {summary.topSupplier}
+            </div>
+            <div className="purchase-return-kpi-foot">
+              <span>Processed via Supplier</span>
+            </div>
+          </article>
+        </section>
+
+        <section className="purchase-return-toolbar" aria-label="Purchase return controls">
+          <div className="purchase-return-filter-controls">
+            <Input
               allowClear
-              placeholder="Search returns"
+              prefix={<MdSearch aria-hidden="true" />}
+              placeholder="Search return reference, PO, supplier..."
               value={searchText}
-              onChange={(event) => setSearchText(event.target.value)}
+              onChange={(event) => {
+                setSearchText(event.target.value);
+                setPagination((prev) => ({ ...prev, current: 1 }));
+              }}
+              className="purchase-return-search"
             />
+            <Select
+              value={dateFilter}
+              onChange={(value) => {
+                setDateFilter(value);
+                setPagination((prev) => ({ ...prev, current: 1 }));
+              }}
+              className="purchase-return-select"
+              aria-label="Filter by date range"
+              options={[
+                { label: "Date Range: All", value: "all" },
+                { label: "Date Range: This Month", value: "month" },
+                { label: "Date Range: Last 30 Days", value: "30d" },
+              ]}
+            />
+            <Select
+              allowClear
+              placeholder="Supplier: All Suppliers"
+              value={supplierFilter ?? undefined}
+              onChange={(value) => {
+                setSupplierFilter(value ?? null);
+                setPagination((prev) => ({ ...prev, current: 1 }));
+              }}
+              className="purchase-return-select"
+              aria-label="Filter by supplier"
+              options={supplierOptions}
+            />
+          </div>
+
+          <div className="purchase-return-action-controls">
             <Button
-              className="purchase-primary-button"
+              className="purchase-return-secondary-button"
+              icon={<MdTableChart className="purchase-return-excel-icon" />}
+              onClick={exportToExcel}
+            >
+              Export Excel
+            </Button>
+            <Button
+              className="purchase-return-secondary-button"
+              icon={<MdPictureAsPdf className="purchase-return-pdf-icon" />}
+              onClick={exportToPdf}
+            >
+              Export PDF
+            </Button>
+            <Button
+              className="purchase-return-primary-button"
               type="primary"
               icon={<MdAdd />}
               onClick={openReturnModal}
             >
               New Return
             </Button>
-          </Space>
+          </div>
+        </section>
+
+        {loading ? (
+          <div className="purchase-return-empty-card">
+            <Spin size="large" />
+            <span>Loading purchase returns...</span>
+          </div>
+        ) : pagedReturns.length ? (
+          <section className="purchase-return-list" aria-label="Purchase return records">
+            {pagedReturns.map((record) => {
+              const returnNo = formatReturnNumber(record.id);
+              const isCredit = record.settlement_type === "credit";
+
+              return (
+                <article className="purchase-return-record-card" key={record.id}>
+                  <div className="purchase-return-record-head">
+                    <div className="purchase-return-record-id-wrap">
+                      <span className="purchase-return-record-icon" aria-hidden="true">
+                        <MdSync />
+                      </span>
+                      <h2 className="purchase-return-record-title">
+                        Return ID: {returnNo}
+                      </h2>
+                    </div>
+
+                    <div className="purchase-return-head-badges">
+                      <span
+                        className={`purchase-return-pill ${
+                          isCredit ? "is-credit" : "is-refund"
+                        }`}
+                      >
+                        {isCredit ? "Supplier Credit" : "Refunded"}
+                      </span>
+                      <span className="purchase-return-pill is-settled">Settled</span>
+                    </div>
+                  </div>
+
+                  <div className="purchase-return-meta-grid">
+                    <div className="purchase-return-meta-box">
+                      <span className="purchase-return-meta-chip">
+                        {record.supplier_name || "Supplier"}
+                      </span>
+                      <strong className="purchase-return-meta-value">
+                        {record.supplier_name || "Supplier"}
+                      </strong>
+                      <span className="purchase-return-meta-sub">Vendor partner</span>
+                    </div>
+
+                    <div className="purchase-return-meta-box">
+                      <span className="purchase-return-meta-label">
+                        <MdDescription aria-hidden="true" />{" "}
+                        {record.purchase_ref || "—"}
+                      </span>
+                      <strong className="purchase-return-meta-value">
+                        Purchase Ref: {record.purchase_ref || "—"}
+                      </strong>
+                      <span className="purchase-return-meta-sub">
+                        Original invoice reference
+                      </span>
+                    </div>
+
+                    <div className="purchase-return-meta-box">
+                      <span className="purchase-return-meta-label">
+                        <MdCalendarToday aria-hidden="true" /> Returned At
+                      </span>
+                      <strong className="purchase-return-meta-value">
+                        {formatDate(record.returned_at)}
+                      </strong>
+                      <span className="purchase-return-meta-sub">
+                        Date &amp; timestamp
+                      </span>
+                    </div>
+
+                    <div className="purchase-return-meta-box">
+                      <span className="purchase-return-meta-label">
+                        <MdAccountBalance aria-hidden="true" /> Settlement Type
+                      </span>
+                      <strong className="purchase-return-meta-value">
+                        {isCredit ? "Supplier Credit" : "Refund / Cash Back"}
+                      </strong>
+                      <span className="purchase-return-meta-sub">
+                        {isCredit
+                          ? "Applied to vendor balance"
+                          : "Paid via refund method"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="purchase-return-summary-strip">
+                    <div className="purchase-return-strip-col">
+                      <span className="purchase-return-strip-label">
+                        Return Reference / Reason
+                      </span>
+                      <span
+                        className="purchase-return-reason-text"
+                        title={record.reason || ""}
+                      >
+                        <span className="purchase-return-reason-icon" aria-hidden="true">
+                          <MdInventory2 />
+                        </span>
+                        {record.reason ||
+                          `Return for ${record.purchase_ref || returnNo}`}
+                      </span>
+                    </div>
+
+                    <div className="purchase-return-strip-col">
+                      <span className="purchase-return-strip-label">Returned Qty</span>
+                      <span className="purchase-return-qty-box">
+                        {record.total_qty ?? 0}
+                      </span>
+                    </div>
+
+                    <div className="purchase-return-strip-col">
+                      <span className="purchase-return-strip-label">Lines</span>
+                      <strong>
+                        {record.line_count ?? 0}{" "}
+                        {Number(record.line_count) === 1 ? "Line" : "Lines"}
+                      </strong>
+                    </div>
+
+                    <div className="purchase-return-strip-col">
+                      <span className="purchase-return-strip-label">Settlement</span>
+                      <Tag
+                        color={isCredit ? "purple" : "blue"}
+                        style={{ alignSelf: "flex-start", marginInlineEnd: 0 }}
+                      >
+                        {isCredit ? "Credit" : "Refund"}
+                      </Tag>
+                    </div>
+
+                    <div className="purchase-return-strip-col">
+                      <span className="purchase-return-strip-label">Return Amount</span>
+                      <strong className="purchase-return-amount-value">
+                        {formatAmount(record.settlement_amount)}
+                      </strong>
+                    </div>
+
+                    <div className="purchase-return-strip-col">
+                      <span className="purchase-return-strip-label">Actions</span>
+                      <div className="purchase-return-row-actions">
+                        <Button
+                          className="purchase-return-icon-btn is-view"
+                          aria-label={`View ${returnNo}`}
+                          icon={<MdVisibility />}
+                          onClick={() => showDetail(record)}
+                        />
+                        <Button
+                          className="purchase-return-icon-btn is-edit"
+                          aria-label={`Edit ${returnNo}`}
+                          icon={<MdEdit />}
+                          onClick={() => openEditReturn(record)}
+                        />
+                        <Button
+                          className="purchase-return-icon-btn is-delete"
+                          aria-label={`Delete ${returnNo}`}
+                          icon={<MdDelete />}
+                          onClick={() => deleteReturn(record)}
+                        />
+                        <Button
+                          className="purchase-return-download-btn"
+                          icon={<MdDownload />}
+                          loading={downloadingId === record.id}
+                          onClick={() => downloadReceipt(record)}
+                        >
+                          Download Receipt
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+        ) : (
+          <div className="purchase-return-empty-card">
+            <strong>No purchase returns found</strong>
+            <span>Try clearing filters or record a new purchase return.</span>
+          </div>
+        )}
+
+        <div className="purchase-return-pagination-bar">
+          <span>
+            {filteredReturns.length
+              ? `Showing ${rangeStart}–${rangeEnd} of ${filteredReturns.length} return ${
+                  filteredReturns.length === 1 ? "record" : "records"
+                }`
+              : "0 return records"}
+          </span>
+          <Pagination
+            current={currentPage}
+            pageSize={pagination.pageSize}
+            total={filteredReturns.length}
+            showSizeChanger
+            pageSizeOptions={["5", "10", "20"]}
+            onChange={(page, pageSize) => setPagination({ current: page, pageSize })}
+          />
         </div>
       </div>
-
-      <Table
-        className="purchase-table"
-        rowKey="id"
-        loading={loading}
-        dataSource={filteredReturns}
-        columns={returnColumns}
-        scroll={{ x: 1100 }}
-        pagination={{ pageSize: 10, showSizeChanger: true }}
-        locale={{ emptyText: loading ? " " : "No purchase returns found" }}
-      />
 
       <Modal
         title={editingReturnId ? "Edit Purchase Return" : "Record Purchase Return"}
@@ -541,7 +1056,11 @@ function PurchaseReturnPage() {
           </div>
 
           <Form.Item name="reason" label="Reason">
-            <Input.TextArea maxLength={500} rows={2} placeholder="Optional reason for return" />
+            <Input.TextArea
+              maxLength={500}
+              rows={2}
+              placeholder="Optional reason for return"
+            />
           </Form.Item>
 
           <Table
@@ -569,7 +1088,7 @@ function PurchaseReturnPage() {
             <Space>
               <Button onClick={closeReturnModal}>Cancel</Button>
               <Button
-                className="purchase-primary-button"
+                className="purchase-return-primary-button"
                 type="primary"
                 htmlType="submit"
                 loading={saving}
