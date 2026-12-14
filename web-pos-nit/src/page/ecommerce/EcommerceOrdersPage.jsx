@@ -1,10 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   MdAdd,
+  MdCalendarToday,
   MdChevronRight,
+  MdDarkMode,
   MdDelete,
+  MdEdit,
+  MdHeadsetMic,
   MdLaptopMac,
+  MdLanguage,
+  MdLightMode,
+  MdLocalShipping,
+  MdNotificationsNone,
   MdOutlineNoteAdd,
+  MdPerson,
   MdPersonAddAlt1,
   MdPersonOutline,
   MdPrint,
@@ -13,13 +22,13 @@ import {
   MdShoppingBag,
   MdShoppingCart,
   MdStore,
+  MdTune,
   MdVisibility,
-  MdVolumeOff,
-  MdVolumeUp,
   MdKeyboardArrowDown,
 } from "react-icons/md";
 import MainPage from "../../component/layout/MainPage";
 import { configStore } from "../../store/configStore";
+import { getProfile } from "../../store/profile.store";
 import { request } from "../../util/helper";
 import style from "./EcommerceOrdersPage.module.css";
 
@@ -35,6 +44,8 @@ const money = (amount) => `$${Number(amount || 0).toFixed(2)}`;
 
 export default function EcommerceOrdersPage() {
   const baseUrl = configStore((state) => state.baseUrl);
+  const config = configStore((state) => state.config);
+  const profile = getProfile();
   const [products, setProducts] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [customer, setCustomer] = useState(null);
@@ -43,7 +54,6 @@ export default function EcommerceOrdersPage() {
   const [category, setCategory] = useState("All");
   const [loading, setLoading] = useState(true);
   const [pricesVisible, setPricesVisible] = useState(true);
-  const [soundEnabled, setSoundEnabled] = useState(true);
   const [customerPicker, setCustomerPicker] = useState(false);
 
   useEffect(() => {
@@ -95,50 +105,78 @@ export default function EcommerceOrdersPage() {
     const price = Number(item.price || 0);
     return sum + (price - price * Number(item.discount || 0) / 100) * item.cartQty;
   }, 0);
+  const khrCurrency = config.currency.find(
+    (currency) =>
+      String(currency.code ?? "").toUpperCase() === "KHR" &&
+      Number(currency.status) !== 0
+  );
+  const configuredRate = Number(khrCurrency?.exchange_rate);
+  const khrExchangeRate =
+    Number.isFinite(configuredRate) && configuredRate > 0 ? configuredRate : 4100;
+  const khrSymbol = khrCurrency?.symbol || "៛";
+  const riel = (amount) =>
+    `${Math.round(Number(amount || 0) * khrExchangeRate).toLocaleString("en-US")} ${khrSymbol}`;
 
   return (
     <MainPage>
       <div className={style.page}>
-        <main className={style.catalog}>
-          <header className={style.topbar}>
-            <div className={style.brand}>
-              <span className={style.logo} aria-hidden="true">
-                <svg viewBox="0 0 36 36">
-                  <polygon points="10.5,13.5 13.5,11.7 13.5,22 10.5,20.3" fill="#ffffff" />
-                  <polygon points="13.5,11.7 16.5,13.5 16.5,17 13.5,15.2" fill="rgba(255,255,255,0.68)" />
-                  <polygon points="16.5,10.2 19.5,8.4 19.5,18.7 16.5,17" fill="#ffffff" />
-                  <polygon points="19.5,8.4 22.5,10.2 22.5,13.7 19.5,11.9" fill="rgba(255,255,255,0.68)" />
-                  <polygon points="22.5,6.9 25.5,5.1 25.5,15.4 22.5,13.7" fill="#ffffff" />
-                  <text x="18" y="28" textAnchor="middle" fill="#fff" fontSize="4.6" fontWeight="700" letterSpacing=".55" fontFamily="Inter, 'Segoe UI', sans-serif">
-                    NACHAK
-                  </text>
-                  <rect x="11" y="30.2" width="14" height=".85" rx=".4" fill="rgba(255,255,255,.75)" />
-                </svg>
-              </span>
-              <span><strong>NACHAK TECH</strong><small><MdShoppingCart /> 0999　<MdStore /> St 123</small></span>
+        <header className={style.topbar}>
+          <div className={style.brand}>
+            <span className={style.logo} aria-hidden="true">
+              <svg viewBox="0 0 36 36">
+                <polygon points="10.5,13.5 13.5,11.7 13.5,22 10.5,20.3" fill="#ffffff" />
+                <polygon points="13.5,11.7 16.5,13.5 16.5,17 13.5,15.2" fill="rgba(255,255,255,0.68)" />
+                <polygon points="16.5,10.2 19.5,8.4 19.5,18.7 16.5,17" fill="#ffffff" />
+                <polygon points="19.5,8.4 22.5,10.2 22.5,13.7 19.5,11.9" fill="rgba(255,255,255,0.68)" />
+                <polygon points="22.5,6.9 25.5,5.1 25.5,15.4 22.5,13.7" fill="#ffffff" />
+                <text x="18" y="28" textAnchor="middle" fill="#fff" fontSize="4.6" fontWeight="700" letterSpacing=".55" fontFamily="Inter, 'Segoe UI', sans-serif">
+                  NACHAK
+                </text>
+                <rect x="11" y="30.2" width="14" height=".85" rx=".4" fill="rgba(255,255,255,.75)" />
+              </svg>
+            </span>
+            <span><strong>NACHAK TECH</strong><small><MdShoppingCart /> 0999　<MdStore /> St 123</small></span>
+          </div>
+          <div className={style.headerActions}>
+            <button type="button" className={style.outline}><MdLanguage /> English <MdKeyboardArrowDown /></button>
+            <div className={style.appearance} aria-label="Appearance">
+              <button type="button" aria-label="Light appearance"><MdLightMode /></button>
+              <button type="button" aria-label="Dark appearance"><MdDarkMode /></button>
             </div>
-            <button type="button" className={style.outline}>English <MdKeyboardArrowDown /></button>
-          </header>
+            <button type="button" className={style.headerIcon} aria-label="Support"><MdHeadsetMic /></button>
+            <button type="button" className={`${style.headerIcon} ${style.notification}`} aria-label="Notifications"><MdNotificationsNone /></button>
+            <div className={style.profile}>
+              <span className={style.avatar}><MdPerson /></span>
+              <span><strong>{profile?.name || "MONY"}</strong><small>{profile?.role_name || "Admin"}</small></span>
+            </div>
+          </div>
+        </header>
+        <main className={style.catalog}>
           <section className={style.filters}>
             <div className={style.searchRow}>
-              <label className={style.search}><MdSearch /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ស្វែងរកផលិតផល ឬ SKU..." /></label>
-              <button type="button" className={style.iconButton} aria-label="Scan barcode"><MdQrCodeScanner /></button>
+              <div className={style.search}>
+                <MdSearch />
+                <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ស្វែងរកផលិតផល ឬ SKU..." />
+                <button type="button" aria-label="Scan barcode"><MdQrCodeScanner /></button>
+              </div>
+              <button type="button" className={style.iconButton} aria-label="More filters"><MdTune /></button>
             </div>
             <nav className={style.categories}>
               {categories.map((name) => (
-                <button key={name} type="button" className={`${style.category} ${category === name ? style.selected : ""}`} onClick={() => setCategory(name)}>{name}</button>
+                <button key={name} type="button" className={`${style.category} ${category === name ? style.selected : ""}`} onClick={() => setCategory(name)}>{name === "All" ? "All / ទាំងអស់" : name}</button>
               ))}
             </nav>
           </section>
           <section className={style.products}>
             <p className={style.count}>{loading ? "Loading products..." : `${visibleProducts.length} products`}</p>
-            <div className={style.grid}>
+            {visibleProducts.length ? <div className={style.grid}>
               {visibleProducts.map((product) => {
                 const price = Number(product.price || 0);
                 const discount = Number(product.discount || 0);
+                const stock = Number(product.qty ?? 0);
                 return (
                   <article className={style.card} key={product.id}>
-                    <div className={style.meta}><span>{product.barcode || product.id}</span><span>Stock: {product.qty ?? 0}</span></div>
+                    <div className={style.meta}><span>{product.barcode || product.id}</span><span className={stock === 0 ? style.stockOut : stock <= 6 ? style.stockLow : style.stockOk}>Stock: {stock}</span></div>
                     <div className={style.image}>
                       {imageUrl(product.image) ? <img src={imageUrl(product.image)} alt={product.name} /> : <MdLaptopMac />}
                     </div>
@@ -156,19 +194,28 @@ export default function EcommerceOrdersPage() {
                   </article>
                 );
               })}
-            </div>
+            </div> : !loading && (
+              <div className={style.emptyProducts}>
+                <MdSearch />
+                <strong>No products found</strong>
+                <span>Try another search or choose a different category.</span>
+                <button type="button" onClick={() => { setSearch(""); setCategory("All"); }}>Clear filters</button>
+              </div>
+            )}
           </section>
         </main>
         <aside className={style.cart}>
           <header className={style.cartHeader}>
             <strong>Cart <small>({itemCount} items)</small></strong>
+            <button type="button" className={style.visibilityButton} aria-label="Toggle prices" onClick={() => setPricesVisible((visible) => !visible)}><MdVisibility /></button>
+            <span className={style.exchangeRate}>($1 = {khrExchangeRate.toLocaleString("en-US")}{khrSymbol})</span>
             <button type="button" className={style.outline}>Walk-in <MdKeyboardArrowDown /></button>
           </header>
           <div className={style.cartTools}>
-            <button type="button" className={style.iconButton} onClick={() => setPricesVisible((visible) => !visible)}><MdVisibility /></button>
+            <button type="button" className={style.iconButton} aria-label="Order date"><MdCalendarToday /></button>
             <button type="button" className={style.customerButton} onClick={() => setCustomerPicker((open) => !open)}><MdPersonOutline />{customer?.name || "Select customer"}<MdKeyboardArrowDown /></button>
             <button type="button" className={style.iconButton} aria-label="Add customer"><MdPersonAddAlt1 /></button>
-            <button type="button" className={style.iconButton} onClick={() => setSoundEnabled((enabled) => !enabled)}>{soundEnabled ? <MdVolumeUp /> : <MdVolumeOff />}</button>
+            <button type="button" className={style.iconButton} aria-label="Delivery options"><MdLocalShipping /></button>
           </div>
           {customerPicker && (
             <div className={style.customerPicker}>
@@ -187,10 +234,10 @@ export default function EcommerceOrdersPage() {
           </div>
           <button type="button" className={style.note}><MdOutlineNoteAdd /> Add order note</button>
           <div className={style.totals}>
-            <div><span>Subtotal ({itemCount} items)</span><span>{money(subtotal)}</span></div>
-            <div><span>Invoice discount</span><span>-{money(0)}</span></div>
-            <div><span>Tax</span><span>{money(0)}</span></div>
-            <div className={style.total}><strong>TOTAL</strong><strong>{money(subtotal)}</strong></div>
+            <div><span>Subtotal ({itemCount} items)</span><strong>{money(subtotal)}</strong><small>{riel(subtotal)}</small></div>
+            <div><span>Invoice discount <MdEdit /></span><strong className={style.discountAmount}>-{money(0)}</strong><small className={style.discountAmount}>-{riel(0)}</small></div>
+            <div><span>Tax</span><strong>{money(0)}</strong><small>{riel(0)}</small></div>
+            <div className={style.total}><strong>TOTAL</strong><strong>{money(subtotal)}</strong><small>{riel(subtotal)}</small></div>
             <button className={style.checkout} type="button" disabled={!itemCount}>Checkout · {money(subtotal)} <MdChevronRight /></button>
             <div className={style.actions}><button type="button"><MdPrint /> Print receipt</button><button type="button" disabled>Hold</button><button type="button" onClick={() => setCart([])} disabled={!itemCount}><MdDelete /> Clear</button></div>
           </div>

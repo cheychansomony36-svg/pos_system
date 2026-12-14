@@ -41,6 +41,8 @@ const ensureCustomerDiscountSchema = async () => {
     }
 };
 
+exports.ensureCustomerDiscountSchema = ensureCustomerDiscountSchema;
+
 const customerFields = (body) => ({
     name: typeof body.name === "string" ? body.name.trim() : "",
     tel: typeof body.tel === "string" ? body.tel.trim() : "",

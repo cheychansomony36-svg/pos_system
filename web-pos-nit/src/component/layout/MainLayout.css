@@ -30,6 +30,28 @@
     background: #fff;
 }
 
+.admin-layout-crm > .admin-sider,
+.admin-layout-crm .admin-header {
+    display: none !important;
+}
+
+.admin-layout-crm > .admin-main-layout {
+    width: 100%;
+    min-width: 0;
+}
+
+.admin-layout-crm .admin-content {
+    overflow: hidden;
+    background: #f8fafc;
+}
+
+.admin-layout-crm .admin-body {
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    background: #f8fafc;
+}
+
 .admin-sider.ant-layout-sider {
     background: #212830;
     overflow: hidden;

@@ -141,7 +141,7 @@ exports.getList = async (req, res) => {
 
         const [rows] = await db.query(
             `SELECT
-                o.id, o.order_no, o.sales_channel, o.total_amount, o.discount_amount,
+                o.id, o.customer_id, o.order_no, o.sales_channel, o.total_amount, o.discount_amount,
                 o.customer_discount_type, o.customer_discount_value,
                 o.customer_discount_amount,
                 o.manual_discount_amount,
@@ -150,7 +150,8 @@ exports.getList = async (req, res) => {
                 c.discount_type AS current_customer_discount_type,
                 c.discount_value AS current_customer_discount_value,
                 od.product_id AS detail_product_id, p.name AS product_name,
-                p.category_id AS product_category_id, p.brand AS product_brand,
+                p.category_id AS product_category_id, pc.name AS product_category_name,
+                p.brand AS product_brand,
                 COALESCE(
                     NULLIF(p.image, ''),
                     (
@@ -161,12 +162,23 @@ exports.getList = async (req, res) => {
                         LIMIT 1
                     )
                 ) AS product_image,
+                (
+                    SELECT ROUND(pp.cost * (1 - COALESCE(pp.discount, 0) / 100), 2)
+                    FROM purchase_product pp
+                    INNER JOIN purchase pu ON pu.id = pp.purchase_id
+                    WHERE pp.product_id = od.product_id
+                      AND UPPER(pu.status) = 'RECEIVED'
+                      AND pu.create_at <= o.create_at
+                    ORDER BY pu.create_at DESC, pu.id DESC, pp.id DESC
+                    LIMIT 1
+                ) AS detail_unit_cost,
                 od.qty, od.price, od.discount, od.manual_discount,
                 od.total AS item_total
              FROM \`order\` o
              LEFT JOIN customer c ON c.id = o.customer_id
              LEFT JOIN order_detail od ON od.order_id = o.id
              LEFT JOIN product p ON p.id = od.product_id
+             LEFT JOIN category pc ON pc.id = p.category_id
              ${dateWhere}
              ORDER BY o.id DESC, od.product_id ASC`,
             queryParams
@@ -178,6 +190,7 @@ exports.getList = async (req, res) => {
             if (!order) {
                 order = {
                     id: row.id,
+                    customer_id: row.customer_id,
                     order_no: row.order_no,
                     sales_channel: row.sales_channel,
                     total_amount: row.total_amount,
@@ -206,8 +219,10 @@ exports.getList = async (req, res) => {
                     product_id: row.detail_product_id,
                     name: row.product_name || "Item",
                     category_id: row.product_category_id,
+                    category_name: row.product_category_name,
                     brand: row.product_brand,
                     image: row.product_image,
+                    cost: row.detail_unit_cost,
                     quantity: row.qty,
                     price: row.price,
                     discount: row.discount,

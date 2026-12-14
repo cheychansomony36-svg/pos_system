@@ -26,11 +26,11 @@
   justify-content: space-between;
   gap: 18px;
   padding: 14px 20px;
-  border-color: #6d28d9;
+  border-color: #2563EB;
   border-radius: 6px;
-  background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+  background: linear-gradient(135deg, #8b5cf6 0%, #2563EB 100%);
   color: #fff;
-  box-shadow: 0 8px 20px rgba(109, 40, 217, 0.18);
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.18);
   box-sizing: border-box;
 }
 
@@ -126,7 +126,7 @@
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 .dashboard-hero .channel-switcher button.active {
-  color: #6d28d9;
+  color: #2563EB;
 }
 .dashboard-action-divider { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.28); margin: 0 2px; }
 .primary-action,
@@ -141,7 +141,7 @@
   font-size: 12px;
   font-weight: 700;
 }
-.primary-action { border: 1px solid #fff; background: #fff; color: #6d28d9; }
+.primary-action { border: 1px solid #fff; background: #fff; color: #2563EB; }
 .primary-action span { font-size: 18px; line-height: 1; }
 .secondary-action { border: 1px solid rgba(255, 255, 255, 0.34); background: rgba(255, 255, 255, 0.14); color: #fff; }
 

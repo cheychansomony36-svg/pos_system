@@ -343,7 +343,7 @@ function GeneralSetting() {
               <div>
                 <Space align="start" style={{ width: "100%", justifyContent: "space-between" }}>
                   <div>
-                    <Typography.Text strong>CRM Pipeline</Typography.Text>
+                    <Typography.Text strong>CRM</Typography.Text>
                     <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
                       When disabled, CRM pages and actions are blocked; customer and pipeline data are kept. Role permissions still apply when on.
                     </Typography.Paragraph>
@@ -359,7 +359,7 @@ function GeneralSetting() {
                     disabled={!systemSettingsLoaded || systemSettingsLoading}
                     checkedChildren="On"
                     unCheckedChildren="Off"
-                    aria-label="Enable CRM Pipeline"
+                    aria-label="Enable CRM "
                   />
                 </Space>
               </div>

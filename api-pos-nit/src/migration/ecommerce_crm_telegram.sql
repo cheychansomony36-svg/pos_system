@@ -81,3 +81,54 @@ CREATE TABLE IF NOT EXISTS crm_telegram_link (
     KEY idx_crm_telegram_link_customer (customer_id),
     KEY idx_crm_telegram_link_expiry (expires_at)
 );
+
+CREATE TABLE IF NOT EXISTS crm_deal (
+    id INT NOT NULL PRIMARY KEY AUTO_INCREMENT,
+    customer_id INT NOT NULL,
+    title VARCHAR(180) NOT NULL,
+    deal_value DECIMAL(12,2) NOT NULL DEFAULT 0,
+    stage VARCHAR(24) NOT NULL DEFAULT 'lead',
+    probability TINYINT UNSIGNED NOT NULL DEFAULT 20,
+    close_date DATE DEFAULT NULL,
+    won_at DATETIME DEFAULT NULL,
+    tag VARCHAR(80) DEFAULT NULL,
+    create_by VARCHAR(120) DEFAULT NULL,
+    create_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+    KEY idx_crm_deal_customer (customer_id),
+    KEY idx_crm_deal_stage (stage),
+    KEY idx_crm_deal_won_at (won_at),
+    KEY idx_crm_deal_create_at (create_at)
+);
+
+CREATE TABLE IF NOT EXISTS crm_followup (
+    id INT NOT NULL PRIMARY KEY AUTO_INCREMENT,
+    customer_id INT NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    channel VARCHAR(16) NOT NULL DEFAULT 'call',
+    priority VARCHAR(16) NOT NULL DEFAULT 'Medium',
+    due_at DATETIME NOT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'pending',
+    create_by VARCHAR(120) DEFAULT NULL,
+    create_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+    completed_at DATETIME DEFAULT NULL,
+    KEY idx_crm_followup_customer (customer_id),
+    KEY idx_crm_followup_status_due (status, due_at),
+    KEY idx_crm_followup_create_at (create_at)
+);
+
+CREATE TABLE IF NOT EXISTS crm_activity (
+    id INT NOT NULL PRIMARY KEY AUTO_INCREMENT,
+    event_type VARCHAR(32) NOT NULL,
+    summary VARCHAR(255) NOT NULL,
+    customer_id INT DEFAULT NULL,
+    deal_id INT DEFAULT NULL,
+    followup_id INT DEFAULT NULL,
+    create_by VARCHAR(120) DEFAULT NULL,
+    create_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_crm_activity_create_at (create_at),
+    KEY idx_crm_activity_customer (customer_id)
+);

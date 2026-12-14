@@ -125,7 +125,7 @@ const coreItems = [
      key: 'crm',
      icon: preloadMaterialIcon("group", "crm"),
      children: null,
-     label: preloadLabel("CRM Pipeline", "crm"),
+     label: preloadLabel("CRM", "crm"),
      className: 'admin-menu-core-icon',
    },
    {
@@ -766,7 +766,7 @@ const MainLayout = () => {
   ];
 
   return (
-    <Layout className={`admin-layout${location.pathname === "/ecommerce" ? " admin-layout-ecommerce" : ""}`}>
+    <Layout className={`admin-layout${location.pathname === "/ecommerce" ? " admin-layout-ecommerce" : ""}${location.pathname === "/crm" ? " admin-layout-crm" : ""}`}>
       <Sider
       //For Edit Size sidebar width, change the width value below
         className="admin-sider"
@@ -858,6 +858,10 @@ const MainLayout = () => {
           onClick={({ key }) => {
             if (key === "ecommerce") {
               window.open("/ecommerce", "_blank", "noopener,noreferrer");
+              return;
+            }
+            if (key === "crm") {
+              window.open("/crm", "_blank", "noopener,noreferrer");
               return;
             }
             navigate(key === "dashboard" ? "/" : `/${key}`);

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  Avatar,
   Alert,
   Button,
   Col,
@@ -15,12 +16,19 @@ import {
   Table,
   Tag,
 } from "antd";
+import {
+  FileExcelOutlined,
+  FilePdfOutlined,
+} from "@ant-design/icons";
 import dayjs from "dayjs";
 import { MdAdd, MdDelete, MdEdit } from "react-icons/md";
 import MainPage from "../../component/layout/MainPage";
-import PageListHeading from "../../component/layout/PageListHeading";
 import { request } from "../../util/helper";
 import "./PayrollPage.css";
+import * as XLSX from "xlsx";
+import { saveAs } from "file-saver";
+import { jsPDF } from "jspdf";
+import { autoTable } from "jspdf-autotable";
 
 const fetchPayroll = async () => {
   const res = await request("payroll", "get");
@@ -73,11 +81,11 @@ function PayrollPage() {
   const [visible, setVisible] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [searchText, setSearchText] = useState("");
-  const [selectedMonth, setSelectedMonth] = useState(null);
-  const [appliedFilters, setAppliedFilters] = useState({
+  const [selectedMonth, setSelectedMonth] = useState(() => dayjs());
+  const [appliedFilters, setAppliedFilters] = useState(() => ({
     searchText: "",
-    month: null,
-  });
+    month: dayjs().format("YYYY-MM"),
+  }));
 
   useEffect(() => {
     let active = true;
@@ -253,6 +261,160 @@ function PayrollPage() {
     );
     return matchesMonth && matchesSearch;
   });
+  const summaryPayroll = appliedFilters.month
+    ? payroll.filter((record) =>
+        String(getPayrollMonth(record)).startsWith(appliedFilters.month)
+      )
+    : payroll;
+  const totalBaseSalary = summaryPayroll.reduce(
+    (total, record) => total + numberValue(record.base_salary),
+    0
+  );
+  const totalAllowances = summaryPayroll.reduce(
+    (total, record) => total + numberValue(record.allowance),
+    0
+  );
+  const totalDeductions = summaryPayroll.reduce(
+    (total, record) => total + numberValue(record.deduction),
+    0
+  );
+  const totalNetSalary = summaryPayroll.reduce(
+    (total, record) =>
+      total +
+      numberValue(
+        record.net_salary ??
+          numberValue(record.base_salary) +
+            numberValue(record.allowance) -
+            numberValue(record.deduction)
+      ),
+    0
+  );
+  const paidPayrollCount = summaryPayroll.filter(
+    (record) => Number(record.status) === 1
+  ).length;
+  const approvedPayrollCount = summaryPayroll.filter(
+    (record) => Number(record.status) === 2
+  ).length;
+  const employeeCount = new Set(
+    summaryPayroll
+      .map((record) => record.employee_id ?? record.employee?.id)
+      .filter((id) => id !== null && id !== undefined)
+  ).size;
+
+  const exportToExcel = () => {
+    if (!filteredPayroll.length) {
+      message.warning("No payroll records to export.");
+      return;
+    }
+
+    const data = filteredPayroll.map((record, index) => {
+      const employee =
+        record.employee ||
+        employees.find((item) => Number(item.id) === Number(record.employee_id)) ||
+        {};
+      return {
+        No: index + 1,
+        Employee: record.employee_name || employeeName(employee),
+        Month: formatMonth(getPayrollMonth(record)),
+        "Base Salary": numberValue(record.base_salary),
+        Allowance: numberValue(record.allowance),
+        Deduction: numberValue(record.deduction),
+        "Net Salary": numberValue(
+          record.net_salary ??
+            numberValue(record.base_salary) +
+              numberValue(record.allowance) -
+              numberValue(record.deduction)
+        ),
+        Status:
+          Number(record.status) === 1
+            ? "Paid"
+            : Number(record.status) === 2
+              ? "Approved"
+              : "Pending",
+        Remark: record.remark || record.note || "",
+      };
+    });
+    const worksheet = XLSX.utils.json_to_sheet(data);
+    worksheet["!cols"] = [
+      { wch: 6 },
+      { wch: 24 },
+      { wch: 14 },
+      { wch: 14 },
+      { wch: 12 },
+      { wch: 12 },
+      { wch: 14 },
+      { wch: 12 },
+      { wch: 30 },
+    ];
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Payroll");
+    const buffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+    saveAs(
+      new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
+      "Payroll.xlsx"
+    );
+  };
+
+  const exportToPdf = () => {
+    if (!filteredPayroll.length) {
+      message.warning("No payroll records to export.");
+      return;
+    }
+
+    const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+    doc.setFontSize(16);
+    doc.text("Payroll Records", 40, 40);
+    doc.setFontSize(9);
+    doc.text(`Exported: ${new Date().toLocaleString()}`, 40, 56);
+    autoTable(doc, {
+      startY: 72,
+      head: [[
+        "No",
+        "Employee",
+        "Month",
+        "Base Salary",
+        "Allowance",
+        "Deduction",
+        "Net Salary",
+        "Status",
+        "Remark",
+      ]],
+      body: filteredPayroll.map((record, index) => {
+        const employee =
+          record.employee ||
+          employees.find((item) => Number(item.id) === Number(record.employee_id)) ||
+          {};
+        return [
+          index + 1,
+          record.employee_name || employeeName(employee),
+          formatMonth(getPayrollMonth(record)),
+          formatMoney(record.base_salary),
+          formatMoney(record.allowance),
+          formatMoney(record.deduction),
+          formatMoney(
+            record.net_salary ??
+              numberValue(record.base_salary) +
+                numberValue(record.allowance) -
+                numberValue(record.deduction)
+          ),
+          Number(record.status) === 1
+            ? "Paid"
+            : Number(record.status) === 2
+              ? "Approved"
+              : "Pending",
+          record.remark || record.note || "",
+        ];
+      }),
+      styles: { fontSize: 8, cellPadding: 5, overflow: "linebreak" },
+      headStyles: { fillColor: [25, 135, 84], textColor: 255 },
+      alternateRowStyles: { fillColor: [245, 247, 249] },
+      margin: { left: 40, right: 40 },
+    });
+    doc.save("Payroll.pdf");
+    message.success("Payroll PDF exported successfully.");
+  };
 
   const employeeOptions = employees.map((employee) => ({
     label: `${employeeName(employee)}${employee.card_id ? ` (${employee.card_id})` : ""}`,
@@ -264,36 +426,108 @@ function PayrollPage() {
 
   return (
     <MainPage>
-      <div className="page-sticky-toolbar page-list-toolbar">
-        <PageListHeading title="Payroll" count={payroll.length} singular="Payroll" plural="Payroll records" />
-        <div className="page-list-toolbar-controls">
-          <Space size={12} wrap>
+      <div className="payroll-page">
+        <section className="payroll-summary-grid" aria-label="Payroll overview">
+          <article className="payroll-summary-card">
+            <div className="payroll-summary-label">Total Payroll</div>
+            <div className="payroll-summary-value">{formatMoney(totalNetSalary)}</div>
+            <div className="payroll-summary-footer">
+              <span>Net salary for {appliedFilters.month ? formatMonth(appliedFilters.month) : "all months"}</span>
+              <svg viewBox="0 0 96 34" aria-hidden="true">
+                <path d="M2 28 C14 24 18 13 29 18 S43 30 55 15 S72 24 94 4" />
+                <circle cx="94" cy="4" r="3" />
+              </svg>
+            </div>
+            <span className="payroll-summary-pill payroll-summary-pill-blue">
+              {paidPayrollCount} paid
+            </span>
+          </article>
+          <article className="payroll-summary-card">
+            <div className="payroll-summary-label">Total Base Salaries</div>
+            <div className="payroll-summary-value">{formatMoney(totalBaseSalary)}</div>
+            <div className="payroll-summary-footer">
+              <span>Across {employeeCount} employees</span>
+              <svg className="payroll-sparkline-green" viewBox="0 0 96 34" aria-hidden="true">
+                <path d="M2 25 C14 22 17 13 29 17 S44 24 55 14 S73 25 94 6" />
+                <circle cx="94" cy="6" r="3" />
+              </svg>
+            </div>
+            <span className="payroll-summary-pill payroll-summary-pill-green">
+              {summaryPayroll.length ? "Processed" : "No records"}
+            </span>
+          </article>
+          <article className="payroll-summary-card">
+            <div className="payroll-summary-label">Total Allowances</div>
+            <div className="payroll-summary-value">{formatMoney(totalAllowances)}</div>
+            <div className="payroll-summary-footer">
+              <span>Bonus &amp; benefits</span>
+              <svg className="payroll-sparkline-gold" viewBox="0 0 96 34" aria-hidden="true">
+                <path d="M2 28 H28 C38 28 38 4 50 4 S62 28 72 28 H94" />
+                <circle cx="94" cy="28" r="3" />
+              </svg>
+            </div>
+            <span className="payroll-summary-pill payroll-summary-pill-gold">
+              {approvedPayrollCount} approved
+            </span>
+          </article>
+          <article className="payroll-summary-card">
+            <div className="payroll-summary-label">Total Deductions</div>
+            <div className="payroll-summary-value">{formatMoney(totalDeductions)}</div>
+            <div className="payroll-summary-footer">
+              <span>Taxes &amp; withholding</span>
+              <svg className="payroll-sparkline-gray" viewBox="0 0 96 34" aria-hidden="true">
+                <path d="M2 27 H94" />
+              </svg>
+            </div>
+            <span className="payroll-summary-pill payroll-summary-pill-gray">
+              {totalDeductions ? "Withheld" : "Zero deductions"}
+            </span>
+          </article>
+        </section>
+
+        <section className="payroll-toolbar" aria-label="Payroll controls">
+          <div className="payroll-filter-controls">
             <Input.Search
               allowClear
-              placeholder="Search payroll"
+              placeholder="Search payroll by employee name, ID, or month..."
               value={searchText}
               onChange={(event) => setSearchText(event.target.value)}
               onSearch={applyFilters}
-              style={{ width: 260 }}
+              className="payroll-search"
             />
             <DatePicker
               picker="month"
               allowClear
               format="MMM YYYY"
-              placeholder="Month"
+              placeholder="All months"
               value={selectedMonth}
               onChange={(value) => setSelectedMonth(value)}
-              style={{ width: 180 }}
+              className="payroll-month-picker"
             />
-            <Button className="payroll-primary-button" type="primary" onClick={applyFilters}>
+            <Button className="payroll-filter-button" type="primary" onClick={applyFilters}>
               Filter
             </Button>
-          </Space>
-          <Button className="payroll-primary-button" type="primary" icon={<MdAdd />} onClick={openNewModal}>
-            New
-          </Button>
-        </div>
-      </div>
+          </div>
+          <div className="payroll-action-controls">
+            <Button
+              className="payroll-export-excel-button"
+              icon={<FileExcelOutlined />}
+              onClick={exportToExcel}
+            >
+              Export Excel
+            </Button>
+            <Button
+              className="payroll-export-pdf-button"
+              icon={<FilePdfOutlined />}
+              onClick={exportToPdf}
+            >
+              Export PDF
+            </Button>
+            <Button className="payroll-new-button" type="primary" icon={<MdAdd />} onClick={openNewModal}>
+              New Payroll
+            </Button>
+          </div>
+        </section>
 
       <Modal
         title={editingId === null ? "New Payroll" : "Edit Payroll"}
@@ -391,39 +625,92 @@ function PayrollPage() {
         dataSource={filteredPayroll}
         loading={loading}
         rowKey="id"
-        scroll={{ x: 1200 }}
-        bordered
-        pagination={{ pageSize: 10, showSizeChanger: false, showTotal: (total) => `Total ${total} payroll records` }}
+        scroll={{ x: 1260 }}
+        pagination={{
+          pageSize: 10,
+          showSizeChanger: false,
+          showTotal: (total) => `Total ${total} payroll records`,
+        }}
         columns={[
-          { key: "no", title: "No", width: 70, align: "center", render: (_, __, index) => index + 1 },
+          {
+            key: "no",
+            title: "No.",
+            width: 60,
+            align: "center",
+            render: (_, __, index) => index + 1,
+          },
           {
             key: "employee",
-            title: "Employee",
-            width: 220,
+            title: "Employee Name",
+            width: 210,
+            sorter: (a, b) =>
+              (a.employee_name || employeeName(a.employee || {})).localeCompare(
+                b.employee_name || employeeName(b.employee || {})
+              ),
             render: (_, record) => {
               const employee =
                 record.employee ||
                 employees.find((item) => Number(item.id) === Number(record.employee_id)) ||
                 {};
-              return record.employee_name || employeeName(employee) || "-";
+              const name = record.employee_name || employeeName(employee) || "-";
+              const initials = name
+                .split(/\s+/)
+                .map((part) => part[0] || "")
+                .join("")
+                .slice(0, 2)
+                .toUpperCase();
+              return (
+                <div className="payroll-employee-cell">
+                  <Avatar className="payroll-avatar">{initials || "?"}</Avatar>
+                  <span>{name}</span>
+                </div>
+              );
             },
           },
-          { key: "month", title: "Month", width: 120, render: (_, record) => formatMonth(getPayrollMonth(record)) },
-          { key: "base_salary", title: "Base Salary", width: 130, align: "right", render: (_, record) => formatMoney(record.base_salary) },
-          { key: "allowance", title: "Allowance", width: 130, align: "right", render: (_, record) => formatMoney(record.allowance) },
-          { key: "deduction", title: "Deduction", width: 130, align: "right", render: (_, record) => formatMoney(record.deduction) },
+          {
+            key: "month",
+            title: "Month",
+            width: 105,
+            sorter: (a, b) =>
+              String(getPayrollMonth(a)).localeCompare(String(getPayrollMonth(b))),
+            render: (_, record) => formatMonth(getPayrollMonth(record)),
+          },
+          {
+            key: "base_salary",
+            title: "Base Salary",
+            width: 125,
+            align: "right",
+            sorter: (a, b) => numberValue(a.base_salary) - numberValue(b.base_salary),
+            render: (_, record) => formatMoney(record.base_salary),
+          },
+          {
+            key: "allowance",
+            title: "Allowance",
+            width: 115,
+            align: "right",
+            render: (_, record) => formatMoney(record.allowance),
+          },
+          {
+            key: "deduction",
+            title: "Deduction",
+            width: 115,
+            align: "right",
+            render: (_, record) => formatMoney(record.deduction),
+          },
           {
             key: "net_salary",
             title: "Net Salary",
-            width: 130,
+            width: 125,
             align: "right",
+            sorter: (a, b) =>
+              numberValue(a.net_salary) - numberValue(b.net_salary),
             render: (_, record) =>
-              formatMoney(
+              <span className="payroll-net-salary">{formatMoney(
                 record.net_salary ??
                   numberValue(record.base_salary) +
                     numberValue(record.allowance) -
                     numberValue(record.deduction)
-              ),
+              )}</span>,
           },
           {
             key: "status",
@@ -433,27 +720,39 @@ function PayrollPage() {
             render: (_, record) => {
               const status = Number(record.status);
               const labels = {
-                0: { label: "Pending", color: "gold" },
-                1: { label: "Paid", color: "green" },
-                2: { label: "Approved", color: "blue" },
+                0: { label: "Pending", className: "is-pending" },
+                1: { label: "Paid", className: "is-paid" },
+                2: { label: "Approved", className: "is-approved" },
               };
               const current = labels[status] || labels[0];
-              return <Tag color={current.color}>{current.label}</Tag>;
+              return (
+                <Tag className={`payroll-status-tag ${current.className}`}>
+                  {status === 1 && <span className="payroll-status-check">✓</span>}
+                  {current.label}
+                </Tag>
+              );
             },
           },
-          { key: "remark", title: "Remark", width: 180, render: (_, record) => record.remark || record.note || "-" },
+          {
+            key: "remark",
+            title: "Remark",
+            width: 150,
+            ellipsis: true,
+            render: (_, record) => record.remark || record.note || "—",
+          },
           {
             key: "action",
             title: "Action",
             align: "center",
             fixed: "right",
-            width: 190,
+            width: 160,
             render: (_, record) => (
-              <Space>
+              <Space size={6}>
                 {Number(record.status) !== 1 && (
                   <Button
                     className="payroll-pay-button"
                     type="primary"
+                    size="small"
                     loading={payingId === record.id}
                     disabled={payingId !== null && payingId !== record.id}
                     onClick={() => markPayrollAsPaid(record)}
@@ -464,6 +763,7 @@ function PayrollPage() {
                 <Button
                   className="payroll-edit-button"
                   type="primary"
+                  size="small"
                   icon={<MdEdit />}
                   aria-label="Edit payroll"
                   onClick={() => editPayroll(record)}
@@ -471,6 +771,7 @@ function PayrollPage() {
                 <Button
                   type="primary"
                   danger
+                  size="small"
                   icon={<MdDelete />}
                   aria-label="Delete payroll"
                   onClick={() => deletePayroll(record)}
@@ -480,6 +781,7 @@ function PayrollPage() {
           },
         ]}
       />
+      </div>
     </MainPage>
   );
 }
