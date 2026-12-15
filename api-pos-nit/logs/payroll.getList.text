@@ -1,0 +1,154 @@
+[2026-12-07T12:51:05.817Z] Error: Table 'pos-system.payroll' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\payroll.controller.js:53:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-07T12:51:05.876Z] Error: Table 'pos-system.payroll' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\payroll.controller.js:53:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-07T12:51:24.796Z] Error: Table 'pos-system.payroll' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\payroll.controller.js:53:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-07T12:51:24.826Z] Error: Table 'pos-system.payroll' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\payroll.controller.js:53:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-07T12:51:36.611Z] Error: Table 'pos-system.payroll' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\payroll.controller.js:53:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-07T12:51:36.638Z] Error: Table 'pos-system.payroll' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\payroll.controller.js:53:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-07T12:51:40.365Z] Error: Table 'pos-system.payroll' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\payroll.controller.js:53:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-07T12:51:40.397Z] Error: Table 'pos-system.payroll' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\payroll.controller.js:53:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-07T12:52:19.391Z] Error: Table 'pos-system.payroll' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\payroll.controller.js:53:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-07T12:52:19.420Z] Error: Table 'pos-system.payroll' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\payroll.controller.js:53:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-07T12:52:20.652Z] Error: Table 'pos-system.payroll' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\payroll.controller.js:53:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-07T12:52:20.702Z] Error: Table 'pos-system.payroll' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\payroll.controller.js:53:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-07T12:52:26.383Z] Error: Table 'pos-system.payroll' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\payroll.controller.js:53:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-07T12:52:26.411Z] Error: Table 'pos-system.payroll' doesn't exist
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\payroll.controller.js:53:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)

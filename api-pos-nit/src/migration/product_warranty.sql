@@ -1,0 +1,2 @@
+ALTER TABLE product
+ADD COLUMN warranty VARCHAR(255) NOT NULL DEFAULT '' AFTER Description;

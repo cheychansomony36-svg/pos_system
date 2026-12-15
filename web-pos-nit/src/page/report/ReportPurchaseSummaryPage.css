@@ -1,0 +1,82 @@
+@import "./ReportSaleSummaryPage.css";
+
+.purchase-summary-theme .sale-summary-filter-button.ant-btn-primary {
+  border-color: #3265d1 !important;
+  background: #3265d1 !important;
+}
+
+.purchase-summary-theme .sale-summary-filter-button.ant-btn-primary:hover {
+  border-color: #254fb2 !important;
+  background: #254fb2 !important;
+}
+
+.purchase-summary-theme .sale-summary-presets button.is-active,
+.purchase-summary-theme .sale-summary-presets button:hover {
+  border-color: #3265d1;
+  background: #3265d1;
+}
+
+.purchase-summary-theme .sale-summary-legend i {
+  background: #2b9b79;
+}
+
+.purchase-summary-theme .sale-summary-point {
+  stroke: #2b9b79;
+}
+
+.purchase-summary-theme .sale-summary-chart {
+  height: 230px;
+}
+
+.purchase-summary-theme .sale-summary-metric-bottom > strong {
+  font-size: 17px;
+}
+
+.purchase-summary-theme .sale-summary-metric:last-child .sale-summary-metric-bottom > strong {
+  font-size: 14px;
+}
+
+.purchase-summary-note {
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: #fff5dc;
+  color: #94701e;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.purchase-summary-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f0f2f5;
+  color: #667085;
+  font-size: 10px;
+}
+
+.purchase-summary-status-received {
+  background: #e8f7f1;
+  color: #26815f;
+}
+
+.purchase-summary-status-approved {
+  background: #edf2ff;
+  color: #4567bd;
+}
+
+.purchase-summary-status-shiped {
+  background: #fff5dc;
+  color: #94701e;
+}
+
+.purchase-summary-status-peding {
+  background: #f0f2f5;
+  color: #667085;
+}
+
+@media (max-width: 560px) {
+  .purchase-summary-theme .sale-summary-chart {
+    height: 210px;
+  }
+}

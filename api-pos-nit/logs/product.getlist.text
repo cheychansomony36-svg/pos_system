@@ -1,0 +1,110 @@
+[2026-11-28T08:41:45.739Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\product.controller.js:40:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-28T08:41:45.764Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\product.controller.js:40:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-28T08:41:49.626Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\product.controller.js:40:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-28T08:41:49.684Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\product.controller.js:40:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-28T08:42:03.142Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\product.controller.js:40:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-28T08:42:03.182Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\product.controller.js:40:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-28T08:42:05.847Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\product.controller.js:40:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-28T08:42:05.861Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\product.controller.js:40:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-07T09:25:35.934Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\product.controller.js:41:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-12-07T09:25:35.984Z] AggregateError: 
+    at exports.getList (C:\POS SYSTEM\api-pos-nit\src\controller\product.controller.js:41:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)

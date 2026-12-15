@@ -1,0 +1,25 @@
+{
+  "scripts": {
+    "dev": "vite"
+  },
+  "dependencies": {
+    "@ant-design/icons": "^6.3.4",
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.3.1",
+    "antd": "^6.7.3",
+    "axios": "^1.22.0",
+    "dayjs": "^1.11.23",
+    "file-saver": "^2.0.5",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
+    "material-symbols": "^0.50.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-google-charts": "^5.2.1",
+    "react-icons": "^5.7.0",
+    "react-router-dom": "^7.18.7",
+    "vite": "^8.4.2",
+    "xlsx": "^0.18.5",
+    "zustand": "^5.1.0"
+  }
+}

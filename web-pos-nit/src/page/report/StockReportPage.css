@@ -1,0 +1,441 @@
+.stock-report-page {
+  display: grid;
+  gap: 14px;
+  color: #172033;
+}
+
+.stock-report-heading {
+  display: grid;
+  gap: 3px;
+}
+
+.stock-report-heading h1 {
+  margin: 0;
+  color: #18202d;
+  font-size: 20px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+
+.stock-report-heading p {
+  margin: 0;
+  color: #7c8695;
+  font-size: 11px;
+}
+
+.stock-report-filter-panel,
+.stock-report-table-panel {
+  overflow: hidden;
+  border: 1px solid #e1e5eb;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(20, 32, 54, .025);
+}
+
+.stock-report-filter-panel {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.stock-report-filter-fields {
+  display: grid;
+  grid-template-columns: minmax(155px, 1.25fr) minmax(130px, 1fr) minmax(125px, .9fr) minmax(120px, .9fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.stock-report-filter-fields > label {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  color: #4c5666;
+  font-size: 10px;
+}
+
+.stock-report-filter-fields .ant-input,
+.stock-report-filter-fields .ant-select-selector {
+  height: 33px !important;
+  border-color: #dfe4ea !important;
+  border-radius: 6px !important;
+  font-size: 11px;
+}
+
+.stock-report-filter-fields .ant-input {
+  padding: 4px 9px;
+}
+
+.stock-report-filter-fields .ant-input-prefix {
+  color: #8c96a5;
+  font-size: 14px;
+}
+
+.stock-report-filter-fields .ant-select-selection-item,
+.stock-report-filter-fields .ant-select-selection-placeholder {
+  line-height: 31px !important;
+}
+
+.stock-report-filter-buttons {
+  display: flex;
+  gap: 7px;
+}
+
+.stock-report-filter-buttons .ant-btn,
+.stock-report-quick-actions > .ant-dropdown,
+.stock-report-quick-actions > .ant-dropdown .ant-btn {
+  height: 33px;
+  border-radius: 6px;
+  font-size: 10px;
+}
+
+.stock-report-filter-button.ant-btn-primary {
+  border-color: #239a73 !important;
+  background: #239a73 !important;
+  box-shadow: none !important;
+}
+
+.stock-report-filter-button.ant-btn-primary:hover {
+  border-color: #187b5a !important;
+  background: #187b5a !important;
+}
+
+.stock-report-quick-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.stock-report-quick-filters {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #e4e8ee;
+  border-radius: 7px;
+  background: #f7f8fa;
+}
+
+.stock-report-quick-filters button {
+  min-height: 25px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #596372;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.stock-report-quick-filters button:hover {
+  color: #23845f;
+}
+
+.stock-report-quick-filters button.is-active {
+  background: #fff;
+  color: #263345;
+  font-weight: 650;
+  box-shadow: 0 1px 3px rgba(25, 38, 58, .12);
+}
+
+.stock-report-quick-actions .ant-btn {
+  padding: 0 10px;
+  border-color: #dfe4ea;
+  color: #303b4b;
+}
+
+.stock-report-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.stock-report-metric {
+  --stock-green: #2b9b79;
+  --stock-amber: #ca8b2f;
+  --stock-red: #c34848;
+  --stock-purple: #7653b8;
+  min-width: 0;
+  min-height: 112px;
+  padding: 14px 16px 11px;
+  border: 1px solid #e4e7ed;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(20, 32, 54, .025);
+}
+
+.stock-report-metric-green {
+  --stock-tint: #e7f7f0;
+  border-color: #d7eee4;
+  background: linear-gradient(115deg, #fff 60%, #f5fcf8);
+}
+
+.stock-report-metric-amber {
+  --stock-tint: #fff1d7;
+  border-color: #f0e2c7;
+  background: linear-gradient(115deg, #fff 60%, #fffbf3);
+}
+
+.stock-report-metric-red {
+  --stock-tint: #ffe8e8;
+  border-color: #f0dada;
+  background: linear-gradient(115deg, #fff 60%, #fff7f7);
+}
+
+.stock-report-metric-purple {
+  --stock-tint: #efebff;
+  border-color: #e2def3;
+  background: linear-gradient(115deg, #fff 60%, #faf9ff);
+}
+
+.stock-report-metric-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #596372;
+  font-size: 11px;
+}
+
+.stock-report-metric-icon {
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--stock-tint);
+  color: var(--stock-green);
+  font-size: 14px;
+}
+
+.stock-report-metric-amber .stock-report-metric-icon {
+  color: var(--stock-amber);
+}
+
+.stock-report-metric-red .stock-report-metric-icon {
+  color: var(--stock-red);
+}
+
+.stock-report-metric-purple .stock-report-metric-icon {
+  color: var(--stock-purple);
+}
+
+.stock-report-metric-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 5px;
+}
+
+.stock-report-metric-main strong {
+  overflow: hidden;
+  color: #172033;
+  font-size: 21px;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stock-report-metric-purple .stock-report-metric-main strong {
+  font-size: 20px;
+}
+
+.stock-report-sparkline {
+  width: 88px;
+  height: 35px;
+  flex: 0 0 88px;
+}
+
+.stock-report-metric p {
+  margin: 3px 0 0;
+  color: #7c8695;
+  font-size: 10px;
+}
+
+.stock-report-metric p.has-status-note {
+  margin-top: 5px;
+}
+
+.stock-note-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fff1d7;
+  color: #98651a;
+  font-size: 9px;
+}
+
+.stock-report-metric-red .stock-note-pill {
+  background: #ffe8e8;
+  color: #a53d3d;
+}
+
+.stock-report-table-heading {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid #e8ebf0;
+}
+
+.stock-report-table-heading h2 {
+  margin: 0;
+  color: #18202d;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.stock-report-table-heading > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stock-report-table-heading > div > span {
+  color: #7c8695;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.stock-report-table-heading .ant-btn {
+  height: 27px;
+  padding: 0 9px;
+  border-color: #dfe4ea;
+  border-radius: 6px;
+  font-size: 10px;
+}
+
+.stock-report-table-panel .ant-table {
+  font-size: 11px;
+}
+
+.stock-report-table-panel .ant-table-thead > tr > th {
+  padding: 10px 14px;
+  background: #fbfcfd;
+  color: #596372;
+  font-size: 10px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.stock-report-table-panel .ant-table-tbody > tr > td {
+  padding: 10px 14px;
+  color: #303b4b;
+  white-space: nowrap;
+}
+
+.stock-report-table-panel .ant-pagination {
+  margin: 9px 14px;
+}
+
+.stock-status-tag {
+  margin: 0;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 9px;
+  line-height: 17px;
+  white-space: nowrap;
+}
+
+.stock-status-available {
+  background: #e7f7f0;
+  color: #28785c;
+}
+
+.stock-status-low {
+  background: #fff1d7;
+  color: #9c691d;
+}
+
+.stock-status-out {
+  background: #ffe8e8;
+  color: #a53d3d;
+}
+
+@media (max-width: 1150px) {
+  .stock-report-filter-fields {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .stock-report-filter-buttons {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 850px) {
+  .stock-report-filter-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stock-report-filter-buttons {
+    grid-column: auto;
+  }
+
+  .stock-report-quick-actions {
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 600px) {
+  .stock-report-page {
+    gap: 11px;
+  }
+
+  .stock-report-filter-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .stock-report-filter-buttons {
+    grid-column: auto;
+    justify-content: flex-end;
+  }
+
+  .stock-report-quick-actions {
+    align-items: flex-start;
+  }
+
+  .stock-report-quick-filters {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .stock-report-quick-filters button {
+    padding: 0 5px;
+    font-size: 9px;
+  }
+
+  .stock-report-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .stock-report-metric {
+    min-height: 98px;
+    padding: 10px;
+  }
+
+  .stock-report-metric-main strong {
+    font-size: 18px;
+  }
+
+  .stock-report-sparkline {
+    width: 55px;
+    flex-basis: 55px;
+  }
+
+  .stock-report-table-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .stock-report-table-heading > div {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

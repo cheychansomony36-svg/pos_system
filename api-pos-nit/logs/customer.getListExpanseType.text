@@ -1,0 +1,154 @@
+[2026-11-29T07:53:30.386Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getListExpanseType (C:\POS SYSTEM\api-pos-nit\src\controller\expanse.controller.js:31:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-29T07:53:30.568Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getListExpanseType (C:\POS SYSTEM\api-pos-nit\src\controller\expanse.controller.js:31:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-29T07:53:39.594Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getListExpanseType (C:\POS SYSTEM\api-pos-nit\src\controller\expanse.controller.js:31:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-29T07:53:39.711Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getListExpanseType (C:\POS SYSTEM\api-pos-nit\src\controller\expanse.controller.js:31:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-29T07:53:56.241Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getListExpanseType (C:\POS SYSTEM\api-pos-nit\src\controller\expanse.controller.js:31:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-29T07:53:56.265Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getListExpanseType (C:\POS SYSTEM\api-pos-nit\src\controller\expanse.controller.js:31:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-29T07:54:37.892Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getListExpanseType (C:\POS SYSTEM\api-pos-nit\src\controller\expanse.controller.js:31:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-29T07:54:38.289Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getListExpanseType (C:\POS SYSTEM\api-pos-nit\src\controller\expanse.controller.js:31:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-29T07:55:16.387Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getListExpanseType (C:\POS SYSTEM\api-pos-nit\src\controller\expanse.controller.js:31:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-29T07:55:16.463Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getListExpanseType (C:\POS SYSTEM\api-pos-nit\src\controller\expanse.controller.js:31:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-29T07:55:35.072Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getListExpanseType (C:\POS SYSTEM\api-pos-nit\src\controller\expanse.controller.js:31:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-29T07:55:35.089Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getListExpanseType (C:\POS SYSTEM\api-pos-nit\src\controller\expanse.controller.js:31:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-29T07:55:39.426Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getListExpanseType (C:\POS SYSTEM\api-pos-nit\src\controller\expanse.controller.js:31:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+[2026-11-29T07:55:39.450Z] Error: Table 'pos-system.expanse_type' doesn't exist
+    at exports.getListExpanseType (C:\POS SYSTEM\api-pos-nit\src\controller\expanse.controller.js:31:33)
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:261:13
+    at C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:261:12
+    at getSecret (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:97:14)
+    at module.exports [as verify] (C:\POS SYSTEM\api-pos-nit\node_modules\jsonwebtoken\verify.js:101:10)
+    at C:\POS SYSTEM\api-pos-nit\src\controller\auth.controller.js:251:13
+    at Layer.handleRequest (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\layer.js:152:17)
+    at next (C:\POS SYSTEM\api-pos-nit\node_modules\router\lib\route.js:157:13)

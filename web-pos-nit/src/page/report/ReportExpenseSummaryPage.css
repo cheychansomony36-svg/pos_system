@@ -1,0 +1,62 @@
+@import "./ReportSaleSummaryPage.css";
+
+.expense-summary-theme .sale-summary-filter-button.ant-btn-primary {
+  border-color: #239a73 !important;
+  background: #239a73 !important;
+}
+
+.expense-summary-theme .sale-summary-filter-button.ant-btn-primary:hover {
+  border-color: #187b5a !important;
+  background: #187b5a !important;
+}
+
+.expense-summary-theme .sale-summary-presets button.is-active,
+.expense-summary-theme .sale-summary-presets button:hover {
+  border-color: #239a73;
+  background: #239a73;
+}
+
+.expense-summary-theme .sale-summary-legend i {
+  background: #2b9b79;
+}
+
+.expense-summary-theme .sale-summary-point {
+  stroke: #2b9b79;
+}
+
+.expense-summary-theme .sale-summary-chart {
+  height: 230px;
+}
+
+.expense-summary-theme .sale-summary-metric-bottom > strong {
+  font-size: 17px;
+}
+
+.expense-summary-theme .sale-summary-metric:last-child .sale-summary-metric-bottom > strong {
+  font-size: 15px;
+}
+
+.expense-summary-share {
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: #fff5dc;
+  color: #94701e;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.expense-summary-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #e8f7f1;
+  color: #26815f;
+  font-size: 10px;
+}
+
+@media (max-width: 560px) {
+  .expense-summary-theme .sale-summary-chart {
+    height: 210px;
+  }
+}

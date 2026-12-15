@@ -1,0 +1,59 @@
+@import "./ReportSaleSummaryPage.css";
+
+.new-customer-summary-theme .sale-summary-filter-button.ant-btn-primary {
+  border-color: #3265d1 !important;
+  background: #3265d1 !important;
+}
+
+.new-customer-summary-theme .sale-summary-filter-button.ant-btn-primary:hover {
+  border-color: #254fb2 !important;
+  background: #254fb2 !important;
+}
+
+.new-customer-summary-theme .sale-summary-presets button.is-active,
+.new-customer-summary-theme .sale-summary-presets button:hover {
+  border-color: #3265d1;
+  background: #edf3ff;
+  color: #315eb7;
+}
+
+.new-customer-summary-theme .sale-summary-legend i {
+  background: #2b9b79;
+}
+
+.new-customer-summary-theme .sale-summary-point {
+  stroke: #2b9b79;
+}
+
+.new-customer-summary-theme .sale-summary-chart {
+  height: 230px;
+}
+
+.new-customer-summary-theme .sale-summary-metric-bottom > strong {
+  font-size: 16px;
+}
+
+.new-customer-summary-note {
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: #f0f3f8;
+  color: #687385;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.new-customer-summary-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #e8f7f1;
+  color: #26815f;
+  font-size: 10px;
+}
+
+@media (max-width: 560px) {
+  .new-customer-summary-theme .sale-summary-chart {
+    height: 210px;
+  }
+}

@@ -1,0 +1,2 @@
+ALTER TABLE customer
+    ADD COLUMN gender TINYINT(1) DEFAULT NULL AFTER address;
