@@ -65,14 +65,14 @@
   align-items: center;
   gap: 6px;
   border-color: #14966f;
-  background: #14966f;
+  background: linear-gradient(110deg, #5b52db, #168e80);
   box-shadow: 0 3px 8px rgba(20, 150, 111, 0.2);
 }
 
 .purchase-product-primary-button:hover,
 .purchase-product-primary-button:focus {
   border-color: #0e7e5d !important;
-  background: #0e7e5d !important;
+  background: linear-gradient(110deg, #5b52db, #168e80);
 }
 
 .purchase-product-info-banner {

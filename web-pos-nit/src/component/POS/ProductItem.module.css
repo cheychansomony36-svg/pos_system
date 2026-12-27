@@ -5,7 +5,7 @@
     min-height: 325px;
     flex-direction: column;
     padding: 13px;
-    border: 1px solid #e2e8f0;
+    border: 5px;
     border-radius: 14px;
     background: #ffffff;
     box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
@@ -22,24 +22,26 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 5px;
     margin-bottom: 10px;
+    min-width: 0;
 }
 
 .barcodeBadge,
 .stockBadge {
     display: inline-flex;
     align-items: center;
-    padding: 3px 9px;
+    padding: 2.5px 7px;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
     line-height: 1.25;
     white-space: nowrap;
 }
 
 .barcodeBadge {
-    max-width: 48%;
+    min-width: 0;
+    flex: 0 1 auto;
     overflow: hidden;
     background: #eff6ff;
     border: 1px solid #dbeafe;
@@ -48,9 +50,7 @@
 }
 
 .stockBadge {
-    max-width: 56%;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    flex: 0 0 auto;
 }
 
 .stockAvailable {
@@ -178,16 +178,20 @@
 }
 
 .p_price_container {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 6px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    column-gap: 8px;
+    row-gap: 3px;
+    min-width: 0;
 }
 
 .p_price_left {
     display: inline-flex;
     align-items: baseline;
-    gap: 5px;
+    flex-wrap: wrap;
+    column-gap: 5px;
+    row-gap: 2px;
     min-width: 0;
 }
 
@@ -207,8 +211,8 @@
 
 .p_final_price {
     color: #059669;
-    font-size: 17px;
-    font-weight: 800;
+    font-size: 14px;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     margin-left: auto;
@@ -216,36 +220,47 @@
 
 .addButton:global(.ant-btn) {
     width: 100%;
-    height: 36px;
-    border-radius: 9px;
-    border: 1px solid #e2e8f0;
-    background: #ffffff;
-    color: #0f172a;
-    font-size: 13px;
-    font-weight: 600;
+    height: 31px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: linear-gradient(135deg, #2563eb 0%, #3b5bdb 55%, #4f46e5 100%);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 650;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    transition: all 0.16s ease;
+    gap: 5px;
+    box-shadow: 0 3px 9px rgba(37, 99, 235, 0.24);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.addButton:global(.ant-btn) svg {
+    font-size: 14px;
 }
 
 .addButton:global(.ant-btn:hover:not(:disabled)) {
-    background: #eff6ff !important;
-    border-color: #2563eb !important;
-    color: #2563eb !important;
+    background: linear-gradient(135deg, #1d4ed8 0%, #3b5bdb 55%, #4338ca 100%) !important;
+    border-color: rgba(255, 255, 255, 0.24) !important;
+    color: #ffffff !important;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.36);
 }
 
 .addButtonActive:global(.ant-btn) {
-    background: #ecfdf5;
-    border-color: #a7f3d0;
-    color: #059669;
+    background: linear-gradient(135deg, #1d4ed8 0%, #4338ca 100%);
+    border-color: rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+    box-shadow: 0 5px 14px rgba(67, 56, 202, 0.32);
 }
 
 .addButton:global(.ant-btn:disabled),
 .addButton:global(.ant-btn:disabled:hover) {
     color: #94a3b8 !important;
-    background: #f8fafc !important;
+    background: #f1f5f9 !important;
     border-color: #e2e8f0 !important;
+    box-shadow: none !important;
+    transform: none;
     cursor: not-allowed;
 }

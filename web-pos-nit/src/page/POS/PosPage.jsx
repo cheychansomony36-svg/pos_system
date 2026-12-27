@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Button,
   Input,
   message,
   Modal,
   Row,
-  Select,
   Col,
   Empty,
 } from "antd";
@@ -15,6 +15,7 @@ import {
   MdCable,
   MdCalendarToday,
   MdCategory,
+  MdCheckCircle,
   MdBarChart,
   MdDelete,
   MdDesktopWindows,
@@ -29,12 +30,12 @@ import {
   MdMemory,
   MdMonitor,
   MdMouse,
+  MdOpenInNew,
   MdOutlineNoteAdd,
   MdPauseCircle,
   MdPersonOutline,
   MdPersonAddAlt1,
   MdPhotoCamera,
-  MdPointOfSale,
   MdPrint,
   MdQrCodeScanner,
   MdRouter,
@@ -46,6 +47,7 @@ import {
   MdSpeaker,
   MdStorage,
   MdStore,
+  MdStorefront,
   MdTabletMac,
   MdUsb,
   MdVisibility,
@@ -62,6 +64,7 @@ import BillItem from "./BillItem";
 import style from "./PosPage.module.css";
 import Receipt from "../../component/POS/Receipt";
 import InvoicePrint from "../../component/POS/InvoicePrint";
+import InvoicePreviewModal from "../../component/POS/InvoicePreviewModal";
 import TakePaymentModal from "../../component/POS/TakePaymentModal";
 import { getProfile } from "../../store/profile.store";
 
@@ -84,41 +87,233 @@ const fetchCustomers = async () => {
 };
 
 const CATEGORY_ICON_RULES = [
-  [/external|hdd|hard\s*drive/i, MdStorage, "#2563eb", "#dbeafe"],
-  [/ssd|nvme|m\.2/i, MdSdStorage, "#d97706", "#fef3c7"],
-  [/printer|print|scanner/i, MdPrint, "#7c3aed", "#ede9fe"],
-  [/mouse/i, MdMouse, "#db2777", "#fce7f3"],
-  [/keyboard/i, MdKeyboard, "#0891b2", "#cffafe"],
-  [/monitor|display|screen/i, MdMonitor, "#4f46e5", "#e0e7ff"],
-  [/laptop|notebook|macbook/i, MdLaptopMac, "#059669", "#d1fae5"],
-  [/computer|desktop|pc/i, MdDesktopWindows, "#ea580c", "#ffedd5"],
-  [/ram|memory|cpu|processor/i, MdMemory, "#dc2626", "#fee2e2"],
-  [/phone|mobile/i, MdSmartphone, "#0284c7", "#e0f2fe"],
-  [/tablet|ipad/i, MdTabletMac, "#9333ea", "#f3e8ff"],
-  [/headphone|earphone|audio|headset/i, MdHeadphones, "#e11d48", "#ffe4e6"],
-  [/speaker/i, MdSpeaker, "#ca8a04", "#fef9c3"],
-  [/camera|webcam/i, MdPhotoCamera, "#0d9488", "#ccfbf1"],
-  [/router|network|wifi/i, MdRouter, "#4338ca", "#e0e7ff"],
-  [/usb|flash/i, MdUsb, "#16a34a", "#dcfce7"],
-  [/cable|adapter|charger/i, MdCable, "#65a30d", "#ecfccb"],
-  [/watch/i, MdWatch, "#c026d3", "#fae8ff"],
-  [/game|gaming|console/i, MdGamepad, "#7c3aed", "#ede9fe"],
+  [/external|hdd|hard\s*drive/i, MdStorage, "#60a5fa", "#2563eb", "items", "rgba(37, 99, 235, 0.28)"],
+  [/ssd|nvme|m\.2/i, MdSdStorage, "#fbbf24", "#d97706", "items", "rgba(217, 119, 6, 0.28)"],
+  [/printer|print|scanner/i, MdPrint, "#a855f7", "#7c3aed", "models", "rgba(124, 58, 237, 0.28)"],
+  [/mouse/i, MdMouse, "#f43f5e", "#db2777", "types", "rgba(219, 39, 119, 0.28)"],
+  [/keyboard/i, MdKeyboard, "#22d3ee", "#0891b2", "types", "rgba(8, 145, 178, 0.28)"],
+  [/monitor|display|screen/i, MdMonitor, "#818cf8", "#4f46e5", "displays", "rgba(79, 70, 229, 0.28)"],
+  [/laptop|notebook|macbook/i, MdLaptopMac, "#34d399", "#059669", "models", "rgba(5, 150, 105, 0.28)"],
+  [/computer|desktop|pc/i, MdDesktopWindows, "#fb923c", "#ea580c", "systems", "rgba(234, 88, 12, 0.28)"],
+  [/ram|memory|cpu|processor/i, MdMemory, "#f87171", "#dc2626", "types", "rgba(220, 38, 38, 0.28)"],
+  [/phone|mobile/i, MdSmartphone, "#38bdf8", "#0284c7", "models", "rgba(2, 132, 199, 0.28)"],
+  [/tablet|ipad/i, MdTabletMac, "#c084fc", "#9333ea", "models", "rgba(147, 51, 234, 0.28)"],
+  [/headphone|earphone|audio|headset/i, MdHeadphones, "#fb7185", "#e11d48", "items", "rgba(225, 29, 72, 0.28)"],
+  [/speaker/i, MdSpeaker, "#facc15", "#ca8a04", "items", "rgba(202, 138, 4, 0.28)"],
+  [/camera|webcam/i, MdPhotoCamera, "#2dd4bf", "#0d9488", "models", "rgba(13, 148, 136, 0.28)"],
+  [/router|network|wifi/i, MdRouter, "#818cf8", "#4338ca", "devices", "rgba(67, 56, 202, 0.28)"],
+  [/usb|flash/i, MdUsb, "#4ade80", "#16a34a", "items", "rgba(22, 163, 74, 0.28)"],
+  [/cable|adapter|charger/i, MdCable, "#a3e635", "#65a30d", "items", "rgba(101, 163, 13, 0.28)"],
+  [/watch/i, MdWatch, "#e879f9", "#c026d3", "models", "rgba(192, 38, 211, 0.28)"],
+  [/game|gaming|console/i, MdGamepad, "#a78bfa", "#7c3aed", "items", "rgba(124, 58, 237, 0.28)"],
 ];
 
 const getCategoryVisual = (name) => {
   const label = String(name ?? "").trim();
   const match = CATEGORY_ICON_RULES.find(([pattern]) => pattern.test(label));
-  const [, IconComponent, color, background] = match || [
+  const [, IconComponent, c1, c2, unit, shadow] = match || [
     null,
     MdCategory,
-    "#0f766e",
-    "#ccfbf1",
+    "#2dd4bf",
+    "#0d9488",
+    "items",
+    "rgba(13, 148, 136, 0.25)",
   ];
   return {
     icon: <IconComponent aria-hidden="true" />,
-    style: { color, backgroundColor: background },
+    unit,
+    style: {
+      color: "#ffffff",
+      background: `linear-gradient(135deg, ${c1} 0%, ${c2} 100%)`,
+      boxShadow: `0 4px 10px ${shadow}`,
+    },
   };
 };
+
+const BRAND_PROFILES = [
+  {
+    match: /samsung/i,
+    subtitle: "Electronics & Tech",
+    bg: "#1428a0",
+    color: "#ffffff",
+    badgeType: "word",
+    short: "SAMSUNG",
+    fontSize: 7.2,
+  },
+  {
+    match: /dell/i,
+    subtitle: "Laptops & Desktops",
+    bg: "#007db8",
+    color: "#ffffff",
+    badgeType: "dell",
+    short: "DELL",
+  },
+  {
+    match: /\bhp\b/i,
+    subtitle: "Computers & Printers",
+    bg: "#0096d6",
+    color: "#ffffff",
+    badgeType: "hp",
+    short: "hp",
+  },
+  {
+    match: /lenovo/i,
+    subtitle: "ThinkPad & Yoga",
+    bg: "#e2231a",
+    color: "#ffffff",
+    badgeType: "word",
+    short: "Lenovo",
+    fontSize: 8.5,
+  },
+  {
+    match: /asus/i,
+    subtitle: "ROG & ZenBook",
+    bg: "#0b2559",
+    color: "#ffffff",
+    badgeType: "word",
+    short: "ASUS",
+    fontSize: 8.8,
+  },
+  {
+    match: /acer/i,
+    subtitle: "Aspire & Predator",
+    bg: "#83b81a",
+    color: "#ffffff",
+    badgeType: "word",
+    short: "acer",
+    fontSize: 9.8,
+    italic: true,
+  },
+  {
+    match: /microsoft/i,
+    subtitle: "Surface & Windows",
+    bg: "#ffffff",
+    color: "#0f172a",
+    badgeType: "microsoft",
+    border: "#e2e8f0",
+  },
+  {
+    match: /apple/i,
+    subtitle: "MacBook & iPhone",
+    bg: "#18181b",
+    color: "#ffffff",
+    badgeType: "word",
+    short: "Apple",
+    fontSize: 9,
+  },
+  {
+    match: /sony/i,
+    subtitle: "Audio & Electronics",
+    bg: "#0f172a",
+    color: "#ffffff",
+    badgeType: "word",
+    short: "SONY",
+    fontSize: 8.8,
+  },
+  {
+    match: /\blg\b/i,
+    subtitle: "Displays & Tech",
+    bg: "#a50034",
+    color: "#ffffff",
+    badgeType: "word",
+    short: "LG",
+    fontSize: 11,
+  },
+  {
+    match: /logitech/i,
+    subtitle: "Peripherals & Gear",
+    bg: "#0284c7",
+    color: "#ffffff",
+    badgeType: "word",
+    short: "logi",
+    fontSize: 10,
+  },
+  {
+    match: /\bmsi\b/i,
+    subtitle: "Gaming & Hardware",
+    bg: "#b91c1c",
+    color: "#ffffff",
+    badgeType: "word",
+    short: "MSI",
+    fontSize: 10.5,
+  },
+];
+
+const FALLBACK_BRAND_COLORS = [
+  ["#2563eb", "#ffffff"],
+  ["#0d9488", "#ffffff"],
+  ["#7c3aed", "#ffffff"],
+  ["#ea580c", "#ffffff"],
+  ["#db2777", "#ffffff"],
+  ["#0891b2", "#ffffff"],
+];
+
+const getBrandVisual = (name) => {
+  const label = String(name ?? "").trim();
+  const profile = BRAND_PROFILES.find((item) => item.match.test(label));
+  if (profile) return profile;
+  let hash = 0;
+  for (let i = 0; i < label.length; i += 1) {
+    hash = (hash * 31 + label.charCodeAt(i)) >>> 0;
+  }
+  const [bg, color] = FALLBACK_BRAND_COLORS[hash % FALLBACK_BRAND_COLORS.length];
+  const letters = label
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+  return {
+    subtitle: "Products & Hardware",
+    bg,
+    color,
+    badgeType: "word",
+    short: letters || "BR",
+    fontSize: 11,
+  };
+};
+
+function BrandLogoBadge({ name, size = "md" }) {
+  const visual = getBrandVisual(name);
+  const isSm = size === "sm";
+  return (
+    <span
+      className={`${style.brandBadge} ${isSm ? style.brandBadgeSm : ""}`}
+      style={{
+        backgroundColor: visual.bg,
+        color: visual.color,
+        borderColor: visual.border || "transparent",
+      }}
+      aria-hidden="true"
+    >
+      {visual.badgeType === "microsoft" ? (
+        <span className={style.brandMsGrid}>
+          <i style={{ backgroundColor: "#f25022" }} />
+          <i style={{ backgroundColor: "#7fba00" }} />
+          <i style={{ backgroundColor: "#00a4ef" }} />
+          <i style={{ backgroundColor: "#ffb900" }} />
+        </span>
+      ) : visual.badgeType === "dell" ? (
+        <span className={style.brandDellRing}>DELL</span>
+      ) : visual.badgeType === "hp" ? (
+        <span className={style.brandHpCircle}>hp</span>
+      ) : (
+        <span
+          className={style.brandWordText}
+          style={{
+            fontSize: isSm
+              ? `${Math.max((visual.fontSize || 10) * 0.72, 6.2)}px`
+              : `${visual.fontSize || 10}px`,
+            fontStyle: visual.italic ? "italic" : "normal",
+          }}
+        >
+          {visual.short}
+        </span>
+      )}
+    </span>
+  );
+}
 
 const getEffectiveDiscount = (productDiscount, customerDiscountType, customerDiscountValue) => {
   const discount = Number(productDiscount ?? 0);
@@ -128,7 +323,9 @@ const getEffectiveDiscount = (productDiscount, customerDiscountType, customerDis
 };
 
 function PosPage({ salesChannel = "pos" }) {
+  const navigate = useNavigate();
   const searchInputRef = useRef(null);
+  const brandPickerRef = useRef(null);
   const config = configStore((state) => state.config);
   const baseUrl = configStore((state) => state.baseUrl);
   const setConfig = configStore((state) => state.setConfig);
@@ -152,6 +349,7 @@ function PosPage({ salesChannel = "pos" }) {
   });
   const [paidAmount, setPaidAmount] = useState(0);
   const [autoPrintInvoice, setAutoPrintInvoice] = useState(null);
+  const [invoicePreview, setInvoicePreview] = useState(null);
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
   const [submittingPaymentFormat, setSubmittingPaymentFormat] = useState(null);
   const [remarkOpen, setRemarkOpen] = useState(false);
@@ -159,6 +357,8 @@ function PosPage({ salesChannel = "pos" }) {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
   const [customerSearchText, setCustomerSearchText] = useState("");
+  const [brandPickerOpen, setBrandPickerOpen] = useState(false);
+  const [brandSearchText, setBrandSearchText] = useState("");
   const customerPickerRef = useRef(null);
   useEffect(() => {
     let active = true;
@@ -205,6 +405,96 @@ function PosPage({ salesChannel = "pos" }) {
     document.addEventListener("mousedown", closeCustomerPicker);
     return () => document.removeEventListener("mousedown", closeCustomerPicker);
   }, [customerPickerOpen]);
+
+  useEffect(() => {
+    if (!brandPickerOpen) return undefined;
+
+    const closeBrandPicker = (event) => {
+      if (
+        brandPickerRef.current &&
+        !brandPickerRef.current.contains(event.target)
+      ) {
+        setBrandPickerOpen(false);
+      }
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setBrandPickerOpen(false);
+    };
+
+    document.addEventListener("mousedown", closeBrandPicker);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeBrandPicker);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [brandPickerOpen]);
+
+  const brandItems = useMemo(() => {
+    const counts = new Map();
+    list.forEach((product) => {
+      const name = String(product.brand ?? "").trim();
+      if (!name) return;
+      const key = name.toLowerCase();
+      counts.set(key, {
+        name,
+        count: (counts.get(key)?.count || 0) + 1,
+      });
+    });
+
+    const seen = new Map();
+    (config.brand || []).forEach((item) => {
+      const name = String(item?.name ?? "").trim();
+      if (!name) return;
+      const key = name.toLowerCase();
+      if (!seen.has(key)) {
+        seen.set(key, {
+          name,
+          count: counts.get(key)?.count || 0,
+        });
+      }
+    });
+
+    counts.forEach((entry, key) => {
+      if (!seen.has(key)) {
+        seen.set(key, entry);
+      }
+    });
+
+    return [...seen.values()];
+  }, [config.brand, list]);
+
+  const filteredBrands = useMemo(() => {
+    const query = brandSearchText.trim().toLowerCase();
+    if (!query) return brandItems;
+    return brandItems.filter((item) => {
+      const visual = getBrandVisual(item.name);
+      return (
+        item.name.toLowerCase().includes(query) ||
+        visual.subtitle.toLowerCase().includes(query)
+      );
+    });
+  }, [brandItems, brandSearchText]);
+
+  const selectedBrandItem = useMemo(
+    () =>
+      selectedBrand
+        ? brandItems.find(
+            (item) => item.name.toLowerCase() === selectedBrand.toLowerCase()
+          ) || { name: selectedBrand, count: 0 }
+        : null,
+    [brandItems, selectedBrand]
+  );
+
+  const categoryCounts = useMemo(() => {
+    const counts = new Map();
+    list.forEach((product) => {
+      const catId = Number(product.category_id);
+      if (!Number.isFinite(catId)) return;
+      counts.set(catId, (counts.get(catId) || 0) + 1);
+    });
+    return counts;
+  }, [list]);
 
   const term = appliedFilters.searchText.trim().toLowerCase();
   const filteredProducts = list.filter((product) => {
@@ -471,7 +761,7 @@ function PosPage({ salesChannel = "pos" }) {
 
       const changeAmount = Math.max(0, paidAmountValue - totalAmount);
       setCheckoutModalOpen(false);
-      setAutoPrintInvoice({
+      const completedInvoice = {
         print_format: printFormat,
         cart_list: invoiceItems,
         total_qty: cartSummary.quantity,
@@ -492,7 +782,12 @@ function PosPage({ salesChannel = "pos" }) {
         paid_amount: paidAmountValue,
         change_amount: changeAmount,
         remark,
-      });
+      };
+      if (printFormat === "a5") {
+        setInvoicePreview(completedInvoice);
+      } else {
+        setAutoPrintInvoice(completedInvoice);
+      }
       setState((pre) => ({ ...pre, cart_list: [] }));
       setPaidAmount(0);
       const walkInCustomer = customers.find((customer) =>
@@ -511,6 +806,10 @@ function PosPage({ salesChannel = "pos" }) {
   const handlePrintInvoice = useCallback(() => {
     window.print();
   }, []);
+  const handlePrintPreview = () => {
+    if (!invoicePreview) return;
+    setAutoPrintInvoice(invoicePreview);
+  };
 
   useEffect(() => {
     if (autoPrintInvoice) {
@@ -624,21 +923,126 @@ function PosPage({ salesChannel = "pos" }) {
             </div>
             <span className={style.priceTierLabel}>Price tier: Retail</span>
             <div className={style.priceToolbarRight}>
-              <Select
-                allowClear
-                placeholder="All Brands"
-                value={selectedBrand}
-                onChange={(brand) => {
-                  const nextBrand = brand ?? null;
-                  setSelectedBrand(nextBrand);
-                  setAppliedFilters((filters) => ({ ...filters, brand: nextBrand }));
-                }}
-                className={style.filterSelect}
-                options={(config.brand || []).map((item) => ({
-                  label: item.name,
-                  value: item.name,
-                }))}
-              />
+              <div className={style.brandPickerWrap} ref={brandPickerRef}>
+                <button
+                  type="button"
+                  className={`${style.brandTrigger} ${brandPickerOpen ? style.brandTriggerOpen : ""}`}
+                  aria-haspopup="listbox"
+                  aria-expanded={brandPickerOpen}
+                  onClick={() => setBrandPickerOpen((open) => !open)}
+                >
+                  {selectedBrandItem ? (
+                    <BrandLogoBadge name={selectedBrandItem.name} size="sm" />
+                  ) : brandItems.length ? (
+                    <BrandLogoBadge name={brandItems[0].name} size="sm" />
+                  ) : (
+                    <span className={`${style.brandBadge} ${style.brandBadgeSm} ${style.brandBadgeAll}`}>
+                      <MdStorefront aria-hidden="true" />
+                    </span>
+                  )}
+                  <span className={style.brandTriggerLabel}>
+                    <strong>{selectedBrandItem ? selectedBrandItem.name : "All Brands"}</strong>
+                    <span>({selectedBrandItem ? selectedBrandItem.count : brandItems.length})</span>
+                  </span>
+                  <MdKeyboardArrowDown
+                    className={`${style.brandTriggerArrow} ${brandPickerOpen ? style.brandTriggerArrowOpen : ""}`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {brandPickerOpen && (
+                  <div className={style.brandDropdown} role="dialog" aria-label="Select brand">
+                    <div className={style.brandSearchWrap}>
+                      <MdSearch className={style.brandSearchIcon} aria-hidden="true" />
+                      <input
+                        type="text"
+                        className={style.brandSearchInput}
+                        placeholder="Search brands..."
+                        aria-label="Search brands"
+                        value={brandSearchText}
+                        onChange={(event) => setBrandSearchText(event.target.value)}
+                        autoFocus
+                      />
+                    </div>
+
+                    <div className={style.brandSectionHeader}>
+                      <span>POPULAR BRANDS</span>
+                      {selectedBrand && (
+                        <button
+                          type="button"
+                          className={style.brandClearBtn}
+                          onClick={() => {
+                            setSelectedBrand(null);
+                            setAppliedFilters((filters) => ({ ...filters, brand: null }));
+                            setBrandPickerOpen(false);
+                          }}
+                        >
+                          All Brands
+                        </button>
+                      )}
+                    </div>
+
+                    <div className={style.brandList} role="listbox">
+                      {filteredBrands.map((brandItem) => {
+                        const visual = getBrandVisual(brandItem.name);
+                        const isActive =
+                          selectedBrand &&
+                          selectedBrand.toLowerCase() === brandItem.name.toLowerCase();
+                        return (
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={Boolean(isActive)}
+                            key={brandItem.name}
+                            className={`${style.brandOption} ${isActive ? style.brandOptionActive : ""}`}
+                            onClick={() => {
+                              const nextBrand = isActive ? null : brandItem.name;
+                              setSelectedBrand(nextBrand);
+                              setAppliedFilters((filters) => ({ ...filters, brand: nextBrand }));
+                              setBrandPickerOpen(false);
+                            }}
+                          >
+                            <BrandLogoBadge name={brandItem.name} />
+                            <span className={style.brandOptionText}>
+                              <strong>{brandItem.name}</strong>
+                              <small>{visual.subtitle}</small>
+                            </span>
+                            {isActive ? (
+                              <span className={style.brandActivePill}>
+                                <MdCheckCircle aria-hidden="true" />
+                                Active
+                              </span>
+                            ) : (
+                              <span className={style.brandItemCount}>
+                                +{brandItem.count} items
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                      {!filteredBrands.length && (
+                        <div className={style.brandEmpty}>No matching brands found</div>
+                      )}
+                    </div>
+
+                    <div className={style.brandDropdownFooter}>
+                      <span>Showing {filteredBrands.length} brands</span>
+                      <i>•</i>
+                      <button
+                        type="button"
+                        className={style.brandManageLink}
+                        onClick={() => {
+                          setBrandPickerOpen(false);
+                          navigate("/product");
+                        }}
+                      >
+                        Manage Brands
+                        <MdOpenInNew aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
               <Button
                 className={style.quickAddButton}
                 icon={<MdAdd />}
@@ -689,26 +1093,34 @@ function PosPage({ salesChannel = "pos" }) {
 
           <div className={style.catalogWorkspace}>
             <nav className={style.categoryPanel} aria-label="Product categories">
+              <div className={style.categoryPanelHeader}>
+                <span>CATEGORIES</span>
+                <span className={style.categoryTotalBadge}>
+                  {list.length} {list.length === 1 ? "Item" : "Items"}
+                </span>
+              </div>
               <button
                 type="button"
-                className={`${style.categoryButton} ${selectedCategoryId === null ? style.categoryButtonActive : ""}`}
+                className={`${style.categoryButton} ${style.categoryAllButton} ${selectedCategoryId === null ? style.categoryButtonActive : ""}`}
                 onClick={() => {
                   setSelectedCategoryId(null);
                   setAppliedFilters((filters) => ({ ...filters, categoryId: null }));
                 }}
               >
-                <span
-                  className={style.categoryIcon}
-                  style={{ color: "#0284c7", backgroundColor: "#e0f2fe" }}
-                >
+                <span className={`${style.categoryIcon} ${style.categoryIconAll}`}>
                   <MdApps aria-hidden="true" />
                 </span>
-                All Categories
+                <span className={style.categoryButtonText}>
+                  <strong>All Categories</strong>
+                </span>
+                <span className={style.categoryCountPill}>{list.length}</span>
               </button>
               {(config.category || []).map((category) => {
                 const categoryId = Number(category.id);
                 const isSelected = selectedCategoryId === categoryId;
                 const categoryVisual = getCategoryVisual(category.name);
+                const count = categoryCounts.get(categoryId) || 0;
+                const unitLabel = count === 1 ? categoryVisual.unit.replace(/s$/, "") : categoryVisual.unit;
                 return (
                   <button
                     type="button"
@@ -725,7 +1137,15 @@ function PosPage({ salesChannel = "pos" }) {
                     <span className={style.categoryIcon} style={categoryVisual.style}>
                       {categoryVisual.icon}
                     </span>
-                    {category.name}
+                    <span className={style.categoryButtonText}>
+                      <strong title={category.name}>{category.name}</strong>
+                      <small>{count} {unitLabel}</small>
+                    </span>
+                    {isSelected ? (
+                      <span className={style.categoryCountPill}>{count}</span>
+                    ) : (
+                      <MdChevronRight className={style.categoryArrow} aria-hidden="true" />
+                    )}
                   </button>
                 );
               })}
@@ -746,7 +1166,7 @@ function PosPage({ salesChannel = "pos" }) {
               {filteredProducts.length ? (
                 <Row gutter={[12, 12]} className={style.productGrid}>
                   {filteredProducts.map((item) => (
-                    <Col key={item.id} xs={12} sm={8} xl={6}>
+                    <Col key={item.id} xs={24} sm={12} md={8} xl={6}>
                       <ProductItem
                         {...item}
                         discount={getEffectiveDiscount(
@@ -902,6 +1322,7 @@ function PosPage({ salesChannel = "pos" }) {
               <BillItem
                 key={item.id}
                 {...item}
+                baseUrl={baseUrl}
                 quantity={item.cart_qty}
                 canIncrease={Number(item.cart_qty) < Number(item.qty)}
                 pricesVisible={pricesVisible}
@@ -1066,6 +1487,14 @@ function PosPage({ salesChannel = "pos" }) {
         exchangeRate={effectiveKhrRate}
         khrSymbol={khrSymbol}
         initialMethod={paymentMethod || "ABA Bank"}
+      />
+      <InvoicePreviewModal
+        open={Boolean(invoicePreview)}
+        invoice={invoicePreview}
+        onClose={() => setInvoicePreview(null)}
+        onPrint={handlePrintPreview}
+        exchangeRate={effectiveKhrRate}
+        khrSymbol={khrSymbol}
       />
     </MainPage>
   );

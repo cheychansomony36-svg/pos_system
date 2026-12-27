@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   InboxOutlined,
+  PlusCircleOutlined,
   TeamOutlined,
   UserAddOutlined,
   WalletOutlined,
@@ -310,7 +311,7 @@ function HomePage() {
             className="secondary-action"
             onClick={() => window.location.assign("/order")}
           >
-            <InboxOutlined />New Wholesale Order
+            <PlusCircleOutlined />New Wholesale Order
           </button>
         </div>
       </section>
@@ -337,7 +338,7 @@ function HomePage() {
                 Male: {maleCustomers || 9} • Female: {femaleCustomers || 14}
               </span>
             </div>
-            <KpiSparkline values={[4, 7, 6, 11, 16, kpiValues.customer]} />
+            {/* <KpiSparkline values={[4, 7, 6, 11, 16, kpiValues.customer]} /> */}
           </div>
         </article>
 
@@ -362,7 +363,7 @@ function HomePage() {
                 Male: {maleEmployees || 7} • Female: {femaleEmployees || 8}
               </span>
             </div>
-            <KpiSparkline values={[8, 10, 9, 13, 12, kpiValues.employee]} />
+            {/* <KpiSparkline values={[8, 10, 9, 13, 12, kpiValues.employee]} /> */}
           </div>
         </article>
 
@@ -383,13 +384,13 @@ function HomePage() {
                 {Number(orderCount || 29).toLocaleString()} Total Orders
               </span>
             </div>
-            <KpiSparkline
+            {/* <KpiSparkline
               values={
                 salesSpark.some((v) => v > 0)
                   ? salesSpark
                   : [6000, 12000, 11000, 21000, 24000, kpiValues.sales]
               }
-            />
+            /> */}
           </div>
         </article>
 
@@ -410,13 +411,13 @@ function HomePage() {
                 {Number(expenseCount || 18).toLocaleString()} Total Expenses
               </span>
             </div>
-            <KpiSparkline
+            {/* <KpiSparkline
               values={
                 expenseSpark.some((v) => v > 0)
                   ? expenseSpark
                   : [2000, 3100, 2700, 4200, 4800, kpiValues.expenses]
               }
-            />
+            /> */}
           </div>
         </article>
       </section>
@@ -686,11 +687,12 @@ function HomePage() {
 }
 
 function PerformanceChart({ data, series, peakCallout }) {
+  const [hoveredIdx, setHoveredIdx] = useState(null);
   const width = 760;
   const height = 250;
   const left = 52;
   const right = 26;
-  const top = 34;
+  const top = 36;
   const bottom = 30;
   const chartWidth = width - left - right;
   const chartHeight = height - top - bottom;
@@ -718,8 +720,16 @@ function PerformanceChart({ data, series, peakCallout }) {
 
   const ticks = [0, 0.25, 0.5, 0.75, 1];
   const primaryKey = series === "expenses" ? "expenses" : series === "net" ? "net" : "sales";
-  const lastIndex = data.length - 1;
-  const lastValY = lastIndex >= 0 ? y(data[lastIndex][primaryKey]) : top;
+  const activeIdx = hoveredIdx !== null ? hoveredIdx : data.length - 1;
+  const activeItem = activeIdx >= 0 ? data[activeIdx] : null;
+  const activeText =
+    hoveredIdx !== null && activeItem
+      ? formatCurrency(activeItem[primaryKey])
+      : peakCallout;
+  const calloutWidth = Math.max(98, activeText.length * 7.2 + 22);
+  const activeValY = activeItem ? y(activeItem[primaryKey]) : top;
+  const calloutX = Math.max(left, Math.min(width - calloutWidth - 10, x(activeIdx) - calloutWidth - 8));
+  const calloutY = Math.max(4, activeValY - 26);
 
   return (
     <div className="performance-chart">
@@ -737,6 +747,9 @@ function PerformanceChart({ data, series, peakCallout }) {
             <stop offset="0%" stopColor="#2563eb" stopOpacity="0.2" />
             <stop offset="100%" stopColor="#2563eb" stopOpacity="0.01" />
           </linearGradient>
+          <filter id="calloutShadow" x="-15%" y="-20%" width="130%" height="150%">
+            <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#0f172a" floodOpacity="0.1" />
+          </filter>
         </defs>
 
         {ticks.map((tick) => {
@@ -772,41 +785,53 @@ function PerformanceChart({ data, series, peakCallout }) {
         )}
 
         {data.map((item, index) => (
-          <g key={item.label}>
+          <g
+            key={item.label}
+            className="chart-point-group"
+            onMouseEnter={() => setHoveredIdx(index)}
+            onMouseLeave={() => setHoveredIdx(null)}
+          >
+            <rect
+              x={x(index) - step / 2}
+              y={top}
+              width={step}
+              height={chartHeight + bottom}
+              fill="transparent"
+            />
             <text x={x(index)} y={height - 8} textAnchor="middle" className="chart-axis">
               {item.label}
             </text>
             {(series === "all" || series === "sales") && (
-              <circle cx={x(index)} cy={y(item.sales)} r="4.2" className="sales-dot" />
+              <circle cx={x(index)} cy={y(item.sales)} r={hoveredIdx === index ? "5.2" : "4.2"} className="sales-dot" />
             )}
             {(series === "all" || series === "expenses") && (
-              <circle cx={x(index)} cy={y(item.expenses)} r="4.2" className="expense-dot" />
+              <circle cx={x(index)} cy={y(item.expenses)} r={hoveredIdx === index ? "5.2" : "4.2"} className="expense-dot" />
             )}
             {series === "net" && (
-              <circle cx={x(index)} cy={y(item.net)} r="4.2" className="net-dot" />
+              <circle cx={x(index)} cy={y(item.net)} r={hoveredIdx === index ? "5.2" : "4.2"} className="net-dot" />
             )}
           </g>
         ))}
 
-        {lastIndex >= 0 && (
-          <g transform={`translate(${Math.min(width - 134, x(lastIndex) - 106)}, ${Math.max(4, lastValY - 28)})`}>
+        {activeItem && (
+          <g transform={`translate(${calloutX}, ${calloutY})`} filter="url(#calloutShadow)">
             <rect
-              width="98"
-              height="24"
-              rx="7"
+              width={calloutWidth}
+              height="26"
+              rx="8"
               fill="#ffffff"
               stroke="#e2e8f0"
               strokeWidth="1"
             />
             <text
-              x="49"
-              y="15.5"
+              x={calloutWidth / 2}
+              y="16.5"
               textAnchor="middle"
               fill="#0f172a"
-              fontSize="11"
+              fontSize="11.5"
               fontWeight="700"
             >
-              {peakCallout}
+              {activeText}
             </text>
           </g>
         )}

@@ -14,17 +14,22 @@ import {
   SearchOutlined,
   PlusOutlined,
   MinusOutlined,
+  CheckOutlined,
+  DownloadOutlined,
+  DownOutlined,
 } from "@ant-design/icons";
 import {
+  MdAdjust,
   MdBolt,
   MdCheck,
+  MdFormatListBulleted,
   MdInventory2,
   MdLogin,
   MdLogout,
   MdPictureAsPdf,
   MdReplay,
   MdSwapHoriz,
-  MdTableChart,
+  MdTableView,
   MdVisibility,
 } from "react-icons/md";
 import * as XLSX from "xlsx";
@@ -85,6 +90,8 @@ function StockAdjustmentPage() {
 
   const formCardRef = useRef(null);
   const productSelectRef = useRef(null);
+  const typePickerRef = useRef(null);
+  const exportMenuRef = useRef(null);
 
   const [products, setProducts] = useState([]);
   const [history, setHistory] = useState([]);
@@ -93,6 +100,8 @@ function StockAdjustmentPage() {
   const [selectedProductId, setSelectedProductId] = useState(null);
   const [searchText, setSearchText] = useState("");
   const [typeFilter, setTypeFilter] = useState(null);
+  const [typePickerOpen, setTypePickerOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [viewingRecord, setViewingRecord] = useState(null);
 
@@ -133,6 +142,30 @@ function StockAdjustmentPage() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!typePickerOpen && !exportMenuOpen) return undefined;
+    const handleOutside = (event) => {
+      if (typePickerRef.current && !typePickerRef.current.contains(event.target)) {
+        setTypePickerOpen(false);
+      }
+      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const handleKey = (event) => {
+      if (event.key === "Escape") {
+        setTypePickerOpen(false);
+        setExportMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [typePickerOpen, exportMenuOpen]);
 
   const productMap = useMemo(() => {
     const map = new Map();
@@ -185,6 +218,9 @@ function StockAdjustmentPage() {
     const stockOut = history
       .filter((item) => String(item.adjustment_type).toUpperCase() === "OUT")
       .reduce((total, item) => total + (Number(item.quantity) || 0), 0);
+    const setCount = history.filter(
+      (item) => String(item.adjustment_type).toUpperCase() === "SET"
+    ).length;
 
     const recent = history.slice(0, 6).reverse();
     const totalCurve = recent.map((_, idx) => idx + 1);
@@ -204,12 +240,56 @@ function StockAdjustmentPage() {
       total: history.length,
       stockIn,
       stockOut,
+      setCount,
       inPct,
       totalCurve,
       inCurve,
       outCurve,
     };
   }, [history]);
+
+  const typeFilterOptions = useMemo(
+    () => [
+      {
+        value: null,
+        label: "All Types",
+        triggerLabel: "Type: All",
+        badge: `${adjustmentSummary.total} Records`,
+        tone: "all",
+        icon: <MdFormatListBulleted size={15} />,
+      },
+      {
+        value: "IN",
+        label: "Stock In (+)",
+        triggerLabel: "Type: Stock In (+)",
+        badge: `${adjustmentSummary.stockIn} Units`,
+        tone: "in",
+        icon: <MdLogin size={15} />,
+      },
+      {
+        value: "OUT",
+        label: "Stock Out (-)",
+        triggerLabel: "Type: Stock Out (-)",
+        badge: `${adjustmentSummary.stockOut} Units`,
+        tone: "out",
+        icon: <MdLogout size={15} />,
+      },
+      {
+        value: "SET",
+        label: "Set Exact (=)",
+        triggerLabel: "Type: Set Exact (=)",
+        badge: `${adjustmentSummary.setCount} Set`,
+        tone: "set",
+        icon: <MdAdjust size={15} />,
+      },
+    ],
+    [adjustmentSummary]
+  );
+
+  const selectedTypeOption = useMemo(
+    () => typeFilterOptions.find((opt) => opt.value === typeFilter) || typeFilterOptions[0],
+    [typeFilterOptions, typeFilter]
+  );
 
   const resetForm = () => {
     form.resetFields();
@@ -615,35 +695,130 @@ function StockAdjustmentPage() {
                     setCurrentPage(1);
                   }}
                 />
-                <Select
-                  allowClear
-                  className="stock-adj-filter-select"
-                  placeholder="Type: All"
-                  value={typeFilter}
-                  onChange={(val) => {
-                    setTypeFilter(val ?? null);
-                    setCurrentPage(1);
-                  }}
-                  options={[
-                    { label: "Stock In", value: "IN" },
-                    { label: "Stock Out", value: "OUT" },
-                    { label: "Set Exact", value: "SET" },
-                  ]}
-                />
-                <Button
-                  className="stock-adj-export-btn"
-                  icon={<MdTableChart color="#10b981" size={16} />}
-                  onClick={exportToExcel}
-                >
-                  Export Excel
-                </Button>
-                <Button
-                  className="stock-adj-export-btn"
-                  icon={<MdPictureAsPdf color="#ef4444" size={16} />}
-                  onClick={exportToPdf}
-                >
-                  Export PDF
-                </Button>
+                <div className="stock-adj-type-filter-wrap" ref={typePickerRef}>
+                  <button
+                    type="button"
+                    className={`stock-adj-type-trigger ${typePickerOpen ? "is-open" : ""}`}
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      setTypePickerOpen((prev) => !prev);
+                    }}
+                    aria-haspopup="listbox"
+                    aria-expanded={typePickerOpen}
+                  >
+                    <span className="stock-adj-type-trigger-text">
+                      {selectedTypeOption.triggerLabel}
+                    </span>
+                    <DownOutlined className="stock-adj-type-arrow" />
+                  </button>
+
+                  {typePickerOpen && (
+                    <div
+                      className="stock-adj-type-dropdown"
+                      role="listbox"
+                      aria-label="Filter by adjustment type"
+                    >
+                      <div className="stock-adj-type-kicker">
+                        FILTER BY ADJUSTMENT TYPE
+                      </div>
+                      <div className="stock-adj-type-list">
+                        {typeFilterOptions.map((opt) => {
+                          const isActive = opt.value === typeFilter;
+                          return (
+                            <button
+                              key={opt.value ?? "ALL"}
+                              type="button"
+                              role="option"
+                              aria-selected={isActive}
+                              className={`stock-adj-type-option ${
+                                isActive ? "is-active" : ""
+                              }`}
+                              onClick={() => {
+                                setTypeFilter(opt.value);
+                                setCurrentPage(1);
+                                setTypePickerOpen(false);
+                              }}
+                            >
+                              <span className={`stock-adj-type-ico tone-${opt.tone}`}>
+                                {opt.icon}
+                              </span>
+                              <span className="stock-adj-type-name">{opt.label}</span>
+                              <span className={`stock-adj-type-pill tone-${opt.tone}`}>
+                                {opt.badge}
+                              </span>
+                              {isActive && (
+                                <CheckOutlined className="stock-adj-type-check" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <div className="stock-adj-export-wrap" ref={exportMenuRef}>
+                  <button
+                    type="button"
+                    className={`stock-adj-export-trigger ${exportMenuOpen ? "is-open" : ""}`}
+                    aria-haspopup="menu"
+                    aria-expanded={exportMenuOpen}
+                    onClick={() => {
+                      setTypePickerOpen(false);
+                      setExportMenuOpen((open) => !open);
+                    }}
+                  >
+                    <DownloadOutlined style={{ fontSize: 15 }} aria-hidden="true" />
+                    <span>Export Data</span>
+                    <DownOutlined
+                      style={{ fontSize: 11 }}
+                      className={`stock-adj-export-chevron ${exportMenuOpen ? "is-open" : ""}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  {exportMenuOpen && (
+                    <div
+                      className="stock-adj-export-menu"
+                      role="menu"
+                      aria-label="Export stock adjustments"
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="stock-adj-export-option"
+                        onClick={() => {
+                          setExportMenuOpen(false);
+                          exportToExcel();
+                        }}
+                      >
+                        <span className="stock-adj-export-ico is-excel" aria-hidden="true">
+                          <MdTableView />
+                        </span>
+                        <span className="stock-adj-export-option-text">
+                          <strong>Export as Excel</strong>
+                          <small>Spreadsheet format (.xlsx)</small>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="stock-adj-export-option"
+                        onClick={() => {
+                          setExportMenuOpen(false);
+                          exportToPdf();
+                        }}
+                      >
+                        <span className="stock-adj-export-ico is-pdf" aria-hidden="true">
+                          <MdPictureAsPdf />
+                        </span>
+                        <span className="stock-adj-export-option-text">
+                          <strong>Export as PDF</strong>
+                          <small>Printable document (.pdf)</small>
+                        </span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 

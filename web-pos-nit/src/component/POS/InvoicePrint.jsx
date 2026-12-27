@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import { MdQrCode2 } from "react-icons/md";
+import paymentQr from "../../assets/payment-qr.png";
 import "./InvoicePrint.css";
 
 const formatAmount = (value) => {
@@ -81,13 +83,16 @@ function InvoicePrint({
       <div className="invoice-sheet">
         <header className="invoice-header">
           <div>
-            <h1 className="invoice-brand">NACHAK TECH</h1>
+            <h1 className="invoice-brand">
+              <span className="invoice-brand-green">NACHAK</span>{" "}
+              <span className="invoice-brand-blue">TECH</span>
+            </h1>
             <p className="invoice-subtitle">Official Sales Invoice ({format.toUpperCase()})</p>
           </div>
           <div className="invoice-meta-box">
             <div>
               <span>Invoice No:</span>
-              <strong>{order_no || "—"}</strong>
+              <strong className="invoice-no-badge">{order_no || "—"}</strong>
             </div>
             <div>
               <span>Date:</span>
@@ -139,18 +144,40 @@ function InvoicePrint({
         </table>
 
         <div className="invoice-footer-grid">
-          <div className="invoice-notes">
-            <div>
-              <strong>Payment Method:</strong> {payment_method || "—"}
-            </div>
-            <div>
-              <strong>Exchange Rate:</strong> 1 USD = {safeRate.toLocaleString("en-US")} KHR
-            </div>
-            {remark && (
-              <div>
-                <strong>Note:</strong> {remark}
+          <div className="invoice-left-col">
+            <div className="invoice-notes">
+              <div className="invoice-note-line">
+                <strong>Payment Method:</strong>
+                <span>{payment_method || "—"}</span>
               </div>
-            )}
+              <div className="invoice-note-line">
+                <strong>Exchange Rate:</strong>
+                <span className="invoice-rate-pill">
+                  1 USD = {safeRate.toLocaleString("en-US")} KHR
+                </span>
+              </div>
+              {remark && (
+                <div className="invoice-note-line">
+                  <strong>Note:</strong>
+                  <span>{remark}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="invoice-payment-qrs" aria-label="Payment QR codes">
+              {["Scan Code", "Scan Share"].map((label, index) => (
+                <div className="invoice-qr-card" key={label}>
+                  <img
+                    src={paymentQr}
+                    alt={`Payment QR code ${index + 1}`}
+                  />
+                  <span className="invoice-qr-label">
+                    <MdQrCode2 aria-hidden="true" />
+                    {label}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
 
           <div className="invoice-summary">
@@ -158,12 +185,12 @@ function InvoicePrint({
               <span>Subtotal ({totals.qty} items)</span>
               <strong>{formatAmount(subtotal)}</strong>
             </div>
-            <div>
-              <span>Discount</span>
+            <div className="invoice-discount-row">
+              <span>Discount:</span>
               <strong>-{formatAmount(discount)}</strong>
             </div>
             <div>
-              <span>Tax</span>
+              <span>Tax:</span>
               <strong>{formatAmount(tax)}</strong>
             </div>
             <div className="invoice-grand-total">
@@ -187,7 +214,23 @@ function InvoicePrint({
           </div>
         </div>
 
-        <footer className="invoice-thankyou">Thank you for your purchase!</footer>
+        <div className="invoice-signatures">
+          <div className="invoice-signature">
+            <div className="invoice-signature-line" />
+            <div className="invoice-signature-khmer">អតិថិជន និងហត្ថលេខា</div>
+            <div>Customer&apos;s signature &amp; name</div>
+          </div>
+          <div className="invoice-signature">
+            <div className="invoice-signature-line" />
+            <div className="invoice-signature-khmer">អ្នកលក់ និងហត្ថលេខា</div>
+            <div>Seller&apos;s signature &amp; name</div>
+            <strong>{cashier_name || "—"}</strong>
+          </div>
+        </div>
+
+        <footer className="invoice-thankyou">
+          សូមអរគុណចំពោះការគាំទ្រ / Goods sold are not returnable. — Thank you for your visit!
+        </footer>
       </div>
     </section>
   );

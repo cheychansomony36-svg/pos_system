@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { DownloadOutlined, DownOutlined } from "@ant-design/icons";
 import {
   Button,
   Col,
@@ -19,15 +20,22 @@ import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import {
   MdAdd,
+  MdBusiness,
+  MdClose,
   MdDelete,
+  MdDescription,
   MdEdit,
+  MdLabelOutline,
   MdLanguage,
+  MdLink,
+  MdLocalShipping,
   MdLocationOn,
   MdMailOutline,
   MdPhone,
   MdPictureAsPdf,
   MdSearch,
   MdTableChart,
+  MdTableView,
   MdTrendingUp,
 } from "react-icons/md";
 import { isGmailAddress, request } from "../../util/helper";
@@ -117,6 +125,26 @@ function SupplierPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [sortBy, setSortBy] = useState("latest");
   const [pagination, setPagination] = useState({ current: 1, pageSize: 6 });
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const exportMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return undefined;
+    const handleOutside = (event) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setExportMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [exportMenuOpen]);
 
   useEffect(() => {
     let active = true;
@@ -665,20 +693,62 @@ function SupplierPage() {
           </div>
 
           <div className="supplier-action-controls">
-            <Button
-              className="supplier-secondary-button"
-              icon={<MdTableChart className="supplier-excel-icon" />}
-              onClick={exportToExcel}
-            >
-              Export Excel
-            </Button>
-            <Button
-              className="supplier-secondary-button"
-              icon={<MdPictureAsPdf className="supplier-pdf-icon" />}
-              onClick={exportToPdf}
-            >
-              Export PDF
-            </Button>
+            <div className="supplier-export-wrap" ref={exportMenuRef}>
+              <button
+                type="button"
+                className={`supplier-export-trigger ${exportMenuOpen ? "is-open" : ""}`}
+                aria-haspopup="menu"
+                aria-expanded={exportMenuOpen}
+                onClick={() => setExportMenuOpen((open) => !open)}
+              >
+                <DownloadOutlined style={{ fontSize: 15 }} aria-hidden="true" />
+                <span>Export Data</span>
+                <DownOutlined
+                  style={{ fontSize: 11 }}
+                  className={`supplier-export-chevron ${exportMenuOpen ? "is-open" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {exportMenuOpen && (
+                <div className="supplier-export-menu" role="menu" aria-label="Export suppliers">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="supplier-export-option"
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      exportToExcel();
+                    }}
+                  >
+                    <span className="supplier-export-ico is-excel" aria-hidden="true">
+                      <MdTableView />
+                    </span>
+                    <span className="supplier-export-option-text">
+                      <strong>Export as Excel</strong>
+                      <small>Spreadsheet format (.xlsx)</small>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="supplier-export-option"
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      exportToPdf();
+                    }}
+                  >
+                    <span className="supplier-export-ico is-pdf" aria-hidden="true">
+                      <MdPictureAsPdf />
+                    </span>
+                    <span className="supplier-export-option-text">
+                      <strong>Export as PDF</strong>
+                      <small>Printable document (.pdf)</small>
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
             <Button
               className="supplier-add-button"
               type="primary"
@@ -850,38 +920,66 @@ function SupplierPage() {
       </div>
 
       <Modal
-        title={editingSupplierId === null ? "New Supplier" : "Edit Supplier"}
+        className="supplier-form-modal"
+        title={null}
         open={state.visible}
         onCancel={closeModal}
         footer={null}
-        width={720}
+        width={660}
+        centered
+        closeIcon={<MdClose />}
         forceRender
       >
-        <Form form={form} layout="vertical" onFinish={saveSupplier}>
-          <Row gutter={16}>
+        <div className="supplier-modal-head">
+          <div className="supplier-modal-badge">
+            <MdLocalShipping />
+          </div>
+          <div className="supplier-modal-title-wrap">
+            <h3>{editingSupplierId === null ? "New Supplier" : "Edit Supplier"}</h3>
+            <p>Add a new vendor or supplier to manage supply chain, contracts, and contact details.</p>
+          </div>
+        </div>
+
+        <Form form={form} layout="vertical" onFinish={saveSupplier} className="supplier-modal-form">
+          <Row gutter={[16, 4]}>
             <Col xs={24} md={12}>
+              <div className="supplier-label-wrap">
+                <span className="supplier-required-hint">Required</span>
+              </div>
               <Form.Item
                 name="name"
                 label="Supplier Name"
                 rules={[{ required: true, message: "Please enter a supplier name." }]}
               >
-                <Input placeholder="Supplier name" maxLength={120} />
+                <Input
+                  prefix={<MdBusiness className="supplier-input-ico" />}
+                  placeholder="Enter supplier name (e.g., Vietnam Tech Supply)"
+                  maxLength={120}
+                />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
-              <Form.Item name="code" label="Code">
-                <Input placeholder="Supplier code" maxLength={18} />
+              <Form.Item name="code" label="Supplier Code">
+                <Input
+                  prefix={<MdLabelOutline className="supplier-input-ico" />}
+                  placeholder="Enter supplier code (e.g., VN-105)"
+                  maxLength={18}
+                />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
-              <Form.Item name="tel" label="Tel">
-                <Input placeholder="Telephone number" maxLength={18} />
+              <Form.Item name="tel" label="Tel / Phone Number">
+                <Input
+                  prefix={<MdPhone className="supplier-input-ico" />}
+                  placeholder="Enter phone number (e.g., +855 96 240 3955)"
+                  maxLength={18}
+                />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
               <Form.Item
                 name="email"
-                label="Email"
+                label="Email Address"
                 rules={[
                   { type: "email", message: "Please enter a valid Gmail address." },
                   {
@@ -892,38 +990,59 @@ function SupplierPage() {
                   },
                 ]}
               >
-                <Input placeholder="supplier@gmail.com" maxLength={120} />
+                <Input
+                  prefix={<MdMailOutline className="supplier-input-ico" />}
+                  placeholder="supplier@gmail.com"
+                  maxLength={120}
+                />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
-              <Form.Item name="website" label="Website">
-                <Input placeholder="https://example.com" maxLength={120} />
+              <Form.Item name="website" label="Website URL">
+                <Input
+                  prefix={<MdLink className="supplier-input-ico" />}
+                  placeholder="https://vietnamtechsupply.com"
+                  maxLength={120}
+                />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
-              <Form.Item name="address" label="Address">
-                <Input placeholder="Supplier address" />
+              <Form.Item name="address" label="Supplier Address">
+                <Input
+                  prefix={<MdLocationOn className="supplier-input-ico" />}
+                  placeholder="Enter supplier address (e.g., #24 St. 25, Hanoi)"
+                />
               </Form.Item>
             </Col>
             <Col span={24}>
-              <Form.Item name="note" label="Note">
-                <Input.TextArea placeholder="Additional notes" rows={3} />
+              <Form.Item name="note" label="Additional Notes">
+                <div className="supplier-textarea-wrap">
+                  <MdDescription className="supplier-textarea-ico" />
+                  <Input.TextArea
+                    placeholder="Enter any additional notes, payment terms, or contract details..."
+                    rows={3}
+                    maxLength={250}
+                    showCount
+                  />
+                </div>
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item>
-            <Space>
-              <Button onClick={closeModal}>Cancel</Button>
-              <Button
-                className="supplier-primary-button"
-                type="primary"
-                htmlType="submit"
-                loading={state.loading}
-              >
-                {editingSupplierId === null ? "Save" : "Update"}
-              </Button>
-            </Space>
-          </Form.Item>
+
+          <div className="supplier-modal-footer">
+            <Button className="supplier-modal-cancel" onClick={closeModal}>
+              Cancel
+            </Button>
+            <Button
+              className="supplier-modal-submit"
+              type="primary"
+              htmlType="submit"
+              icon={<MdAdd />}
+              loading={state.loading}
+            >
+              {editingSupplierId === null ? "Save Supplier" : "Update Supplier"}
+            </Button>
+          </div>
         </Form>
       </Modal>
 

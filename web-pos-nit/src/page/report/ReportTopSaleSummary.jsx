@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
-import { Chart } from "react-google-charts";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, Dropdown, Image, Input, message, Select, Table } from "antd";
 import {
   MdAttachMoney,
+  MdCalendarToday,
   MdDownload,
   MdInventory2,
   MdReceiptLong,
@@ -18,11 +18,12 @@ import "./ReportTopSaleSummary.css";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const toDateKey = (date) => [
-  date.getFullYear(),
-  String(date.getMonth() + 1).padStart(2, "0"),
-  String(date.getDate()).padStart(2, "0"),
-].join("-");
+const toDateKey = (date) =>
+  [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
 
 const parseDateKey = (value) => {
   const [year, month, day] = value.split("-").map(Number);
@@ -47,17 +48,11 @@ const formatDate = (
   options = { month: "2-digit", day: "2-digit", year: "numeric" }
 ) => parseDateKey(value).toLocaleDateString("en-US", options);
 
-const formatMoney = (value) => `$${Number(value || 0).toLocaleString("en-US", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-})}`;
-
-const getImageUrl = (image) => {
-  if (!image) return "";
-  if (/^https?:\/\//i.test(image)) return image;
-  const baseUrl = configStore.getState().baseUrl;
-  return `${String(baseUrl || "").replace(/\/api\/?$/, "")}${image}`;
-};
+const formatMoney = (value) =>
+  `$${Number(value || 0).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 
 const getRange = (preset) => {
   const today = toDateKey(new Date());
@@ -71,9 +66,8 @@ const getRange = (preset) => {
 };
 
 const getPreviousRange = (startDate, endDate) => {
-  const days = Math.round(
-    (parseDateKey(endDate) - parseDateKey(startDate)) / DAY_MS
-  ) + 1;
+  const days =
+    Math.round((parseDateKey(endDate) - parseDateKey(startDate)) / DAY_MS) + 1;
   return {
     startDate: shiftDate(startDate, -days),
     endDate: shiftDate(endDate, -days),
@@ -83,31 +77,36 @@ const getPreviousRange = (startDate, endDate) => {
 const getChange = (current, previous) =>
   previous > 0 ? ((current - previous) / previous) * 100 : null;
 
-const loadOrders = async (range, notify = true) => {
-  const response = await request("order", "GET", {
-    start_date: range.startDate,
-    end_date: range.endDate,
-  });
-  if (!response || response.error || !Array.isArray(response.list)) {
-    if (notify) message.error(response?.error || "Could not load top sales.");
-    return null;
-  }
-  return response.list;
+const getImageUrl = (image) => {
+  if (!image) return "";
+  if (/^https?:\/\//i.test(image)) return image;
+  const baseUrl = configStore.getState().baseUrl;
+  return `${String(baseUrl || "").replace(/\/api\/?$/, "")}${image}`;
 };
 
-const loadProducts = async () => {
-  const response = await request("product", "GET");
-  if (!response || response.error || !Array.isArray(response.list)) {
-    message.error(response?.error || "Could not load products.");
+const loadOrders = async (range, notify = true) => {
+  try {
+    const response = await request("order", "GET", {
+      start_date: range.startDate,
+      end_date: range.endDate,
+    });
+    if (!response || response.error || !Array.isArray(response.list)) {
+      if (notify) message.error(response?.error || "Could not load top sales.");
+      return null;
+    }
+    return response.list;
+  } catch (error) {
+    if (notify) message.error(error?.message || "Could not load top sales.");
     return null;
   }
-  return response.list;
 };
 
 const getProductKey = (item, product) =>
   item.product_id !== undefined && item.product_id !== null
     ? `id:${item.product_id}`
-    : `name:${String(item.name || product?.name || "Unnamed Product").trim().toLowerCase()}`;
+    : `name:${String(item.name || product?.name || "Unnamed Product")
+        .trim()
+        .toLowerCase()}`;
 
 const matchesFilters = (item, product, categoryId, brand) => {
   const itemCategoryId = item.category_id ?? product?.category_id ?? null;
@@ -120,7 +119,9 @@ const matchesFilters = (item, product, categoryId, brand) => {
 
 const getItemSales = (item, quantity) => {
   const total = Number(item.total);
-  return item.total !== null && item.total !== undefined && Number.isFinite(total)
+  return item.total !== null &&
+    item.total !== undefined &&
+    Number.isFinite(total)
     ? total
     : quantity * (Number(item.price) || 0);
 };
@@ -129,7 +130,7 @@ const summarizeProducts = (orders, productMap, categoryId, brand) => {
   const grouped = new Map();
   const matchingOrderIds = new Set();
 
-  orders.forEach((order) => {
+  orders.forEach((order, index) => {
     (Array.isArray(order.items) ? order.items : []).forEach((item) => {
       const product = productMap.get(String(item.product_id));
       if (!matchesFilters(item, product, categoryId, brand)) return;
@@ -150,7 +151,9 @@ const summarizeProducts = (orders, productMap, categoryId, brand) => {
       current.quantity += quantity;
       current.sales += getItemSales(item, quantity);
       grouped.set(key, current);
-      matchingOrderIds.add(String(order.id ?? order.order_no ?? order.create_at));
+      matchingOrderIds.add(
+        String(order.id ?? order.order_no ?? `${getDateKey(order.create_at)}:${index}`)
+      );
     });
   });
 
@@ -174,7 +177,14 @@ const summarizeProducts = (orders, productMap, categoryId, brand) => {
   };
 };
 
-const summarizeDaily = (orders, productMap, range, categoryId, brand, productKey = null) => {
+const summarizeDaily = (
+  orders,
+  productMap,
+  range,
+  categoryId,
+  brand,
+  productKey = null
+) => {
   const daily = new Map();
   for (
     let date = range.startDate;
@@ -185,8 +195,7 @@ const summarizeDaily = (orders, productMap, range, categoryId, brand, productKey
   }
 
   orders.forEach((order) => {
-    const date = getDateKey(order.create_at);
-    const row = daily.get(date);
+    const row = daily.get(getDateKey(order.create_at));
     if (!row) return;
     (Array.isArray(order.items) ? order.items : []).forEach((item) => {
       const product = productMap.get(String(item.product_id));
@@ -199,50 +208,274 @@ const summarizeDaily = (orders, productMap, range, categoryId, brand, productKey
     });
   });
 
-  return [...daily.values()];
+  return [...daily.entries()].map(([date, values]) => ({ date, ...values }));
 };
 
-function Sparkline({ values, color }) {
-  const points = values.length ? values : [0, 0];
+const DONUT_COLORS = [
+  "#f97316",
+  "#14b8a6",
+  "#3b82f6",
+  "#8b5cf6",
+  "#06b6d4",
+  "#f59e0b",
+  "#ec4899",
+];
+
+const getNiceAxisMax = (maxValue) => {
+  if (!maxValue || maxValue <= 0) return { step: 250, maxTick: 1000 };
+  const roughStep = maxValue / 7;
+  const magnitude = Math.pow(10, Math.floor(Math.log10(roughStep)));
+  const fraction = roughStep / magnitude;
+  const niceFraction =
+    fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10;
+  const step = niceFraction * magnitude;
+  const maxTick = Math.ceil(maxValue / step) * step;
+  return { step, maxTick: Math.max(maxTick, step * 4) };
+};
+
+function Sparkline({ values, id }) {
+  const raw =
+    values.length > 1
+      ? values
+      : [0.15, 0.4, 0.2, 0.75, ...(values.length ? values : [0.3]), 0.5];
+  const points = raw.slice(-14);
+  const max = Math.max(...points, 1);
   const min = Math.min(...points, 0);
-  const max = Math.max(...points, 0);
   const spread = max - min || 1;
-  const path = points.map((value, index) => {
-    const x = points.length === 1 ? 2 : 2 + (index / (points.length - 1)) * 54;
-    const y = 24 - ((value - min) / spread) * 20;
-    return `${index ? "L" : "M"}${x},${y}`;
-  }).join(" ");
+  const coordinates = points.map((value, index) => ({
+    x: 2 + (index / Math.max(points.length - 1, 1)) * 74,
+    y: 26 - ((value - min) / spread) * 20,
+  }));
+  const line = coordinates
+    .map(({ x, y }, index) => `${index ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`)
+    .join(" ");
+  const last = coordinates[coordinates.length - 1];
+
   return (
-    <svg className="sale-summary-sparkline" viewBox="0 0 58 28" aria-hidden="true">
-      <path d={path} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" />
+    <svg className="sale-summary-sparkline" viewBox="0 0 78 32" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="rgba(255,255,255,0.32)" />
+          <stop offset="100%" stopColor="rgba(255,255,255,0.02)" />
+        </linearGradient>
+      </defs>
+      <path d={`${line} L ${last.x.toFixed(1)} 30 L ${coordinates[0].x.toFixed(1)} 30 Z`} fill={`url(#${id})`} />
+      <path
+        d={line}
+        fill="none"
+        stroke="#ffffff"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx={last.x} cy={last.y} r="2.3" fill="#ffffff" />
     </svg>
   );
 }
 
-function MetricCard({ title, value, detail, change, color, tint, icon: Icon, sparkValues }) {
+function MetricCard({ title, value, detail, change, tone, icon: Icon, values, id }) {
   return (
-    <article className="sale-summary-metric" style={{ "--metric-color": color, "--metric-tint": tint }}>
+    <article className={`sale-summary-metric tone-${tone}`}>
       <div className="sale-summary-metric-top">
-        <span>{title}</span>
-        <span className="sale-summary-metric-icon"><Icon /></span>
+        <div className="sale-summary-metric-title-wrap">
+          <span className="sale-summary-metric-icon"><Icon /></span>
+          <span>{title}</span>
+        </div>
+        {change === null ? (
+          <span className="sale-summary-change-neutral">Selected</span>
+        ) : (
+          <span className="sale-summary-change">
+            {change >= 0 ? "+" : ""}{change.toFixed(1)}%
+          </span>
+        )}
       </div>
       <div className="sale-summary-metric-bottom">
         <div className="top-sale-card-value">
           <strong>{value}</strong>
           {detail && <span>{detail}</span>}
         </div>
-        <div className="sale-summary-metric-trend">
-          {change === null ? (
-            <span className="sale-summary-change-neutral">Selected period</span>
-          ) : (
-            <span className={`sale-summary-change ${change >= 0 ? "is-positive" : "is-negative"}`}>
-              <MdTrendingUp /> {change >= 0 ? "+" : ""}{change.toFixed(1)}%
-            </span>
-          )}
-          <Sparkline values={sparkValues} color={color} />
-        </div>
+        <Sparkline values={values} id={id} />
       </div>
     </article>
+  );
+}
+
+function TopProductsBarChart({ items }) {
+  const [hoveredKey, setHoveredKey] = useState(null);
+  const maxSales = Math.max(...items.map((item) => item.sales), 0);
+  const { step, maxTick } = getNiceAxisMax(maxSales);
+
+  const ticks = [];
+  for (let v = 0; v <= maxTick + step * 0.01; v += step) {
+    ticks.push(Math.round(v));
+  }
+
+  return (
+    <div className="top-sale-hbar-chart">
+      <div className="top-sale-hbar-plot">
+        <div className="top-sale-hbar-grid-wrap">
+          <div className="top-sale-hbar-grid" aria-hidden="true">
+            {ticks.map((tick) => {
+              const left = `${(tick / maxTick) * 100}%`;
+              return (
+                <span
+                  key={tick}
+                  className="top-sale-hbar-gridline"
+                  style={{ left }}
+                />
+              );
+            })}
+          </div>
+
+          <div className="top-sale-hbar-rows">
+            {items.map((item) => {
+              const widthPct = maxTick > 0 ? Math.max((item.sales / maxTick) * 100, 3) : 0;
+              const isHovered = hoveredKey === item.key;
+              return (
+                <div
+                  key={item.key}
+                  className={`top-sale-hbar-row${isHovered ? " is-hovered" : ""}`}
+                  onMouseEnter={() => setHoveredKey(item.key)}
+                  onMouseLeave={() => setHoveredKey(null)}
+                >
+                  <div className="top-sale-hbar-name" title={item.name}>
+                    {item.name}
+                  </div>
+                  <div className="top-sale-hbar-track">
+                    <div
+                      className="top-sale-hbar-fill"
+                      style={{ width: `${Math.min(widthPct, 100)}%` }}
+                    />
+                    <span className="top-sale-hbar-label">
+                      <strong>{formatMoney(item.sales)}</strong>{" "}
+                      <span>
+                        ({item.quantity.toLocaleString("en-US")}{" "}
+                        {item.quantity === 1 ? "unit" : "units"})
+                      </span>
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="top-sale-hbar-axis">
+            <div className="top-sale-hbar-axis-spacer" />
+            <div className="top-sale-hbar-axis-ticks">
+              {ticks.map((tick) => {
+                const left = `${(tick / maxTick) * 100}%`;
+                return (
+                  <span key={tick} style={{ left }}>
+                    ${tick.toLocaleString("en-US")}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TopProductsDonutCard({ items, totalSales }) {
+  const [hoveredIndex, setHoveredIndex] = useState(null);
+  const topItems = items.slice(0, 6);
+  const total = totalSales > 0 ? totalSales : topItems.reduce((sum, i) => sum + i.sales, 0);
+
+  const slices = useMemo(() => {
+    if (!total) return [];
+    const radius = 58;
+    const circumference = 2 * Math.PI * radius;
+    let accumulated = 0;
+
+    return topItems.map((item, idx) => {
+      const ratio = item.sales / total;
+      const arcLength = Math.max(ratio * circumference, 2);
+      const offset = -accumulated;
+      accumulated += ratio * circumference;
+      return {
+        ...item,
+        color: DONUT_COLORS[idx % DONUT_COLORS.length],
+        ratio,
+        arcLength,
+        circumference,
+        offset,
+      };
+    });
+  }, [topItems, total]);
+
+  const activeSlice = hoveredIndex !== null ? slices[hoveredIndex] : null;
+
+  return (
+    <section className="top-sale-donut-panel">
+      <div className="top-sale-donut-header">
+        <h2>Top Products Breakdown</h2>
+      </div>
+
+      {slices.length ? (
+        <>
+          <div className="top-sale-donut-chart-wrap">
+            <svg viewBox="0 0 160 160" className="top-sale-donut-svg">
+              <g transform="rotate(-90 80 80)">
+                <circle
+                  cx="80"
+                  cy="80"
+                  r="58"
+                  fill="none"
+                  stroke="#f1f5f9"
+                  strokeWidth="26"
+                />
+                {slices.map((slice, idx) => (
+                  <circle
+                    key={slice.key}
+                    cx="80"
+                    cy="80"
+                    r="58"
+                    fill="none"
+                    stroke={slice.color}
+                    strokeWidth={hoveredIndex === idx ? "29" : "26"}
+                    strokeDasharray={`${Math.max(slice.arcLength - 2.2, 1)} ${slice.circumference}`}
+                    strokeDashoffset={slice.offset}
+                    className="top-sale-donut-segment"
+                    onMouseEnter={() => setHoveredIndex(idx)}
+                    onMouseLeave={() => setHoveredIndex(null)}
+                  />
+                ))}
+              </g>
+            </svg>
+            {activeSlice && (
+              <div className="top-sale-donut-center">
+                <strong>{(activeSlice.ratio * 100).toFixed(0)}%</strong>
+                <span>{formatMoney(activeSlice.sales)}</span>
+              </div>
+            )}
+          </div>
+
+          <ul className="top-sale-donut-legend">
+            {slices.map((slice, idx) => (
+              <li
+                key={slice.key}
+                className={hoveredIndex === idx ? "is-hovered" : ""}
+                onMouseEnter={() => setHoveredIndex(idx)}
+                onMouseLeave={() => setHoveredIndex(null)}
+              >
+                <span className="top-sale-donut-item-name">
+                  <i style={{ backgroundColor: slice.color }} />
+                  <span title={slice.name}>{slice.name}</span>
+                </span>
+                <span className="top-sale-donut-item-meta">
+                  <strong>{formatMoney(slice.sales)}</strong>
+                  <span>{slice.quantity.toLocaleString("en-US")} units</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <div className="top-sale-donut-empty">No product data</div>
+      )}
+    </section>
   );
 }
 
@@ -263,39 +496,70 @@ function ReportTopSaleSummary() {
   const [appliedBrand, setAppliedBrand] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const loadRange = useCallback(async (range, categoryId, brand) => {
+    setLoading(true);
+    const previousRange = getPreviousRange(range.startDate, range.endDate);
+    const [current, previous] = await Promise.all([
+      loadOrders(range),
+      loadOrders(previousRange, false),
+    ]);
+    if (!current || !previous) {
+      if (!previous && current) {
+        message.error("Could not load the comparison period.");
+      }
+      setLoading(false);
+      return;
+    }
+    setOrders(current);
+    setPreviousOrders(previous);
+    setAppliedRange(range);
+    setAppliedCategoryId(categoryId);
+    setAppliedBrand(brand);
+    setLoading(false);
+  }, []);
+
   useEffect(() => {
     let active = true;
-    const previousRange = getPreviousRange(initialRange.startDate, initialRange.endDate);
+    const previousRange = getPreviousRange(
+      initialRange.startDate,
+      initialRange.endDate
+    );
 
     Promise.all([
       loadOrders(initialRange),
-      loadProducts(),
+      loadOrders(previousRange, false),
+      request("product", "GET"),
       request("config", "GET"),
-    ]).then(async ([current, productList, config]) => {
-      if (!active) return;
-      const previous = current
-        ? await loadOrders(previousRange, false)
-        : null;
-      if (!active) return;
-      if (!current || !previous || !productList) {
-        if (current && !previous) message.error("Could not load the comparison period.");
+    ])
+      .then(([current, previous, productResponse, config]) => {
+        if (!active) return;
+        if (current) setOrders(current);
+        if (previous) setPreviousOrders(previous);
+        if (current && !previous) {
+          message.error("Could not load the comparison period.");
+        }
+        if (productResponse && !productResponse.error && Array.isArray(productResponse.list)) {
+          setProducts(productResponse.list);
+        } else {
+          message.error(productResponse?.error || "Could not load products.");
+        }
+        if (config && !config.error) {
+          setCategories(Array.isArray(config.category) ? config.category : []);
+          setBrands(Array.isArray(config.brand) ? config.brand : []);
+        } else {
+          message.error(config?.error || "Could not load filter options.");
+        }
         setLoading(false);
-        return;
-      }
+      })
+      .catch((error) => {
+        if (!active) return;
+        message.error(error?.message || "Could not load top sales.");
+        setLoading(false);
+      });
 
-      setOrders(current);
-      setPreviousOrders(previous);
-      setProducts(productList);
-      if (config && !config.error) {
-        setCategories(Array.isArray(config.category) ? config.category : []);
-        setBrands(Array.isArray(config.brand) ? config.brand : []);
-      } else {
-        message.error(config?.error || "Could not load filter options.");
-      }
-      setLoading(false);
-    });
-
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [initialRange]);
 
   const productMap = useMemo(
@@ -307,80 +571,65 @@ function ReportTopSaleSummary() {
     [orders, productMap, appliedCategoryId, appliedBrand]
   );
   const previousSummary = useMemo(
-    () => summarizeProducts(previousOrders, productMap, appliedCategoryId, appliedBrand),
+    () =>
+      summarizeProducts(
+        previousOrders,
+        productMap,
+        appliedCategoryId,
+        appliedBrand
+      ),
     [previousOrders, productMap, appliedCategoryId, appliedBrand]
   );
-  const currentRows = currentSummary.products.map((item) => ({
-    ...item,
-    revenueShare: currentSummary.sales ? (item.sales / currentSummary.sales) * 100 : 0,
-  }));
+  const currentRows = currentSummary.products;
   const topSeven = currentRows.slice(0, 7);
   const topProduct = currentRows[0];
   const currentDaily = useMemo(
-    () => summarizeDaily(orders, productMap, appliedRange, appliedCategoryId, appliedBrand),
+    () =>
+      summarizeDaily(
+        orders,
+        productMap,
+        appliedRange,
+        appliedCategoryId,
+        appliedBrand
+      ),
     [orders, productMap, appliedRange, appliedCategoryId, appliedBrand]
   );
   const topProductDaily = useMemo(
-    () => topProduct
-      ? summarizeDaily(orders, productMap, appliedRange, appliedCategoryId, appliedBrand, topProduct.key)
-      : currentDaily,
-    [orders, productMap, appliedRange, appliedCategoryId, appliedBrand, topProduct, currentDaily]
+    () =>
+      topProduct
+        ? summarizeDaily(
+            orders,
+            productMap,
+            appliedRange,
+            appliedCategoryId,
+            appliedBrand,
+            topProduct.key
+          )
+        : currentDaily,
+    [
+      orders,
+      productMap,
+      appliedRange,
+      appliedCategoryId,
+      appliedBrand,
+      topProduct,
+      currentDaily,
+    ]
   );
-  const rangeLabel = `${currentRows.length} Products (${formatDate(appliedRange.startDate, { month: "short", day: "2-digit" })} – ${formatDate(appliedRange.endDate, { month: "short", day: "2-digit", year: "numeric" })})`;
   const averageOrderValue = currentSummary.orderCount
     ? currentSummary.sales / currentSummary.orderCount
     : 0;
   const previousAverageOrderValue = previousSummary.orderCount
     ? previousSummary.sales / previousSummary.orderCount
     : 0;
-
-  const chartData = useMemo(() => [
-    ["Product", "Sale Amount ($)", { role: "annotation" }],
-    ...topSeven.slice().reverse().map((item) => [
-      item.name,
-      item.sales,
-      `${formatMoney(item.sales)} (${item.quantity.toLocaleString("en-US")} units)`,
-    ]),
-  ], [topSeven]);
-
-  const chartOptions = {
-    bars: "horizontal",
-    colors: ["#2ca780"],
-    legend: { position: "none" },
-    backgroundColor: "transparent",
-    chartArea: { left: 140, top: 8, right: 112, bottom: 30, width: "90%", height: "84%" },
-    hAxis: {
-      minValue: 0,
-      format: "$#,##0",
-      textStyle: { color: "#667085", fontSize: 10 },
-      baselineColor: "#e1e5eb",
-      gridlines: { color: "#e7eaf0" },
-    },
-    vAxis: { textStyle: { color: "#596372", fontSize: 10 } },
-    bar: { groupWidth: "62%" },
-    annotations: {
-      alwaysOutside: true,
-      textStyle: { color: "#245f4c", fontSize: 10, bold: true },
-    },
-    tooltip: { textStyle: { fontSize: 11 } },
-  };
-
-  const loadRange = async (range, categoryId, brand) => {
-    const previousRange = getPreviousRange(range.startDate, range.endDate);
-    setLoading(true);
-    const current = await loadOrders(range);
-    const previous = current ? await loadOrders(previousRange, false) : null;
-    if (!current || !previous) {
-      if (current && !previous) message.error("Could not load the comparison period.");
-    } else {
-      setOrders(current);
-      setPreviousOrders(previous);
-      setAppliedRange(range);
-      setAppliedCategoryId(categoryId);
-      setAppliedBrand(brand);
-    }
-    setLoading(false);
-  };
+  const categoryById = useMemo(
+    () => new Map(categories.map((category) => [Number(category.id), category.name])),
+    [categories]
+  );
+  const tableData = currentRows.map((item) => ({
+    ...item,
+    category: categoryById.get(Number(item.categoryId)) || "—",
+  }));
 
   const applyFilter = () => {
     if (!startDate || !endDate) {
@@ -405,17 +654,13 @@ function ReportTopSaleSummary() {
     loadRange(range, null, null);
   };
 
-  const tableData = currentRows.map((item) => ({
-    ...item,
-    category: categories.find((category) => Number(category.id) === Number(item.categoryId))?.name || "—",
-  }));
   const columns = [
     {
       title: "Rank",
       dataIndex: "rank",
       key: "rank",
-      render: (rank) => <span className="top-sale-rank">#{rank}</span>,
       width: 70,
+      render: (rank) => <span className="top-sale-rank">#{rank}</span>,
     },
     {
       title: "Product",
@@ -424,16 +669,30 @@ function ReportTopSaleSummary() {
       render: (name, item) => (
         <div className="top-sale-product">
           {item.image ? (
-            <Image src={getImageUrl(item.image)} alt={name} width={34} height={34} className="top-sale-product-image" preview />
+            <Image
+              src={getImageUrl(item.image)}
+              alt={name}
+              width={36}
+              height={36}
+              className="top-sale-product-image"
+              preview
+            />
           ) : (
-            <span className="top-sale-product-placeholder"><PictureOutlined /></span>
+            <span className="top-sale-product-placeholder" aria-hidden="true">
+              <PictureOutlined />
+            </span>
           )}
           <span>{name}</span>
         </div>
       ),
     },
     { title: "Category", dataIndex: "category", key: "category" },
-    { title: "Brand", dataIndex: "brand", key: "brand", render: (value) => value || "—" },
+    {
+      title: "Brand",
+      dataIndex: "brand",
+      key: "brand",
+      render: (value) => value || "—",
+    },
     {
       title: "Sale Quantity",
       dataIndex: "quantity",
@@ -453,11 +712,17 @@ function ReportTopSaleSummary() {
       dataIndex: "revenueShare",
       key: "revenueShare",
       align: "right",
-      render: (value) => <span className="top-sale-share">{value.toFixed(1)}%</span>,
+      render: (value) => (
+        <span className="top-sale-share">{value.toFixed(1)}%</span>
+      ),
     },
   ];
 
   const exportCsv = () => {
+    if (!tableData.length) {
+      message.info("There are no top sales to export.");
+      return;
+    }
     const rows = [
       ["Top Products Breakdown", `${appliedRange.startDate} to ${appliedRange.endDate}`],
       ["Rank", "Product", "Category", "Brand", "Sale Quantity", "Sale Amount ($)", "Revenue Share"],
@@ -471,8 +736,16 @@ function ReportTopSaleSummary() {
         `${item.revenueShare.toFixed(1)}%`,
       ]),
     ];
-    const csv = rows.map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+    const csv = rows
+      .map((row) =>
+        row
+          .map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`)
+          .join(",")
+      )
+      .join("\r\n");
+    const url = URL.createObjectURL(
+      new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" })
+    );
     const link = document.createElement("a");
     link.href = url;
     link.download = `top-sales-${appliedRange.startDate}-${appliedRange.endDate}.csv`;
@@ -503,7 +776,7 @@ function ReportTopSaleSummary() {
         `${item.revenueShare.toFixed(1)}%`,
       ]),
       styles: { fontSize: 9, cellPadding: 6 },
-      headStyles: { fillColor: [39, 157, 119] },
+      headStyles: { fillColor: [15, 159, 131] },
     });
     doc.save(`top-sales-${appliedRange.startDate}-${appliedRange.endDate}.pdf`);
   };
@@ -515,13 +788,15 @@ function ReportTopSaleSummary() {
     ],
     onClick: ({ key }) => (key === "csv" ? exportCsv() : exportPdf()),
   };
-
   const categoryOptions = [
-    { label: "Category: All Categories", value: "" },
-    ...categories.map((category) => ({ label: category.name, value: Number(category.id) })),
+    { label: "All Categories", value: "" },
+    ...categories.map((category) => ({
+      label: category.name,
+      value: Number(category.id),
+    })),
   ];
   const brandOptions = [
-    { label: "Brand: All Brands", value: "" },
+    { label: "All Brands", value: "" },
     ...brands.map((brand) => ({ label: brand.name, value: brand.name })),
   ];
 
@@ -529,58 +804,83 @@ function ReportTopSaleSummary() {
     <MainPage>
       <div className="sale-summary-page top-sale-page">
         <div className="sale-summary-heading">
-          <div className="sale-summary-breadcrumb">Home <span>/</span> Top Sale</div>
+          <div className="sale-summary-breadcrumb">
+            Home <span>/</span> Top Sale
+          </div>
           <div className="sale-summary-title-row">
             <h1>Top Sales</h1>
-            <span className="sale-summary-range-chip">Total: {rangeLabel}</span>
+            <span className="sale-summary-range-chip">
+              {currentRows.length.toLocaleString("en-US")} products ·{" "}
+              {formatDate(appliedRange.startDate, { month: "short", day: "2-digit" })} –{" "}
+              {formatDate(appliedRange.endDate, { month: "short", day: "2-digit", year: "numeric" })}
+            </span>
           </div>
         </div>
 
-        <section className="sale-summary-metrics top-sale-metrics" aria-label="Top sales overview">
+        <section className="sale-summary-metrics" aria-label="Top sales overview">
           <MetricCard
             title="Top Product"
             value={topProduct?.name || "No sales yet"}
-            detail={topProduct ? `${formatMoney(topProduct.sales)} • ${topProduct.quantity.toLocaleString("en-US")} units` : ""}
+            detail={
+              topProduct
+                ? `${formatMoney(topProduct.sales)} · ${topProduct.quantity.toLocaleString("en-US")} units`
+                : ""
+            }
             change={null}
-            color="#2b9b79"
-            tint="#e8f7f1"
+            tone="emerald"
             icon={MdInventory2}
-            sparkValues={topProductDaily.map((day) => day.sales)}
+            values={topProductDaily.map((day) => day.sales)}
+            id="top-sale-spark-top-product"
           />
           <MetricCard
-            title="Total Top Sales"
+            title="Total Sales"
             value={formatMoney(currentSummary.sales)}
             change={getChange(currentSummary.sales, previousSummary.sales)}
-            color="#339eaa"
-            tint="#e8f8f8"
+            tone="cyan"
             icon={MdAttachMoney}
-            sparkValues={currentDaily.map((day) => day.sales)}
+            values={currentDaily.map((day) => day.sales)}
+            id="top-sale-spark-total-sales"
           />
           <MetricCard
-            title="Total Units Sold"
+            title="Units Sold"
             value={`${currentSummary.quantity.toLocaleString("en-US")} units`}
             change={getChange(currentSummary.quantity, previousSummary.quantity)}
-            color="#2b9b79"
-            tint="#e8f7f1"
+            tone="violet"
             icon={MdReceiptLong}
-            sparkValues={currentDaily.map((day) => day.quantity)}
+            values={currentDaily.map((day) => day.quantity)}
+            id="top-sale-spark-units"
           />
           <MetricCard
             title="Average Order Value"
             value={formatMoney(averageOrderValue)}
             change={getChange(averageOrderValue, previousAverageOrderValue)}
-            color="#8252bb"
-            tint="#f5edff"
+            tone="coral"
             icon={MdTrendingUp}
-            sparkValues={currentDaily.map((day) => day.sales)}
+            values={currentDaily.map((day) => day.sales)}
+            id="top-sale-spark-average"
           />
         </section>
 
         <section className="sale-summary-filter-bar" aria-label="Top sales filters">
           <div className="sale-summary-filter-inputs">
-            <Input type="date" aria-label="Start date" value={startDate} max={endDate || undefined} onChange={(event) => setStartDate(event.target.value)} />
-            <span className="sale-summary-date-separator">to</span>
-            <Input type="date" aria-label="End date" value={endDate} min={startDate || undefined} onChange={(event) => setEndDate(event.target.value)} />
+            <div className="sale-summary-date-range">
+              <MdCalendarToday className="sale-summary-date-ico" />
+              <Input
+                type="date"
+                aria-label="Start date"
+                value={startDate}
+                max={endDate || undefined}
+                onChange={(event) => setStartDate(event.target.value)}
+              />
+              <span className="sale-summary-date-separator">to</span>
+              <Input
+                type="date"
+                aria-label="End date"
+                value={endDate}
+                min={startDate || undefined}
+                onChange={(event) => setEndDate(event.target.value)}
+              />
+            </div>
             <Select
               aria-label="Category"
               value={selectedCategoryId ?? ""}
@@ -593,8 +893,21 @@ function ReportTopSaleSummary() {
               onChange={(value) => setSelectedBrand(value === "" ? null : value)}
               options={brandOptions}
             />
-            <Button onClick={() => applyPreset("14days")} loading={loading}>Reset</Button>
-            <Button type="primary" className="sale-summary-filter-button" onClick={applyFilter} loading={loading}>Filter</Button>
+            <Button
+              className="sale-summary-reset-btn"
+              onClick={() => applyPreset("14days")}
+              loading={loading}
+            >
+              Reset
+            </Button>
+            <Button
+              type="primary"
+              className="sale-summary-filter-button"
+              onClick={applyFilter}
+              loading={loading}
+            >
+              Apply
+            </Button>
           </div>
           <div className="sale-summary-presets">
             <button type="button" className={activePreset === "today" ? "is-active" : ""} onClick={() => applyPreset("today")}>Today</button>
@@ -604,34 +917,41 @@ function ReportTopSaleSummary() {
           </div>
         </section>
 
-        <section className="sale-summary-trend-panel">
-          <div className="sale-summary-panel-heading">
-            <div>
-              <h2>Top Products by Sales Amount</h2>
-              <p>Top 7 selling items ranked by total revenue ({formatDate(appliedRange.startDate, { month: "short", day: "2-digit" })} – {formatDate(appliedRange.endDate, { month: "short", day: "2-digit", year: "numeric" })})</p>
+        <section className="top-sale-analytics-grid">
+          <section className="sale-summary-trend-panel">
+            <div className="sale-summary-panel-heading">
+              <div>
+                <h2>Top Products by Sales Amount</h2>
+                <p>Top 7 products ranked by revenue for the selected period</p>
+              </div>
+              <div className="sale-summary-chart-actions top-sale-chart-actions">
+                <span><i className="is-sales" /> Sales amount</span>
+                <span><i className="is-quantity" /> Units sold</span>
+                <Dropdown menu={exportMenu} trigger={["click"]}>
+                  <Button icon={<MdDownload />}>Export</Button>
+                </Dropdown>
+              </div>
             </div>
-            <div className="sale-summary-chart-actions top-sale-chart-actions">
-              <span><i className="is-sales" /> Sale Amount ($)</span>
-              <span><i className="is-quantity" /> Sale Quantity</span>
-              <Dropdown menu={exportMenu} trigger={["click"]}>
-                <Button icon={<MdDownload />}>Export CSV/PDF</Button>
-              </Dropdown>
-            </div>
-          </div>
-          {loading ? (
-            <div className="sale-summary-chart-placeholder">Loading top sales...</div>
-          ) : topSeven.length ? (
-            <div className="top-sale-chart">
-              <Chart chartType="BarChart" width="100%" height="100%" data={chartData} options={chartOptions} />
-            </div>
-          ) : (
-            <div className="sale-summary-chart-placeholder">No sales found for this period</div>
-          )}
+            {loading ? (
+              <div className="sale-summary-chart-placeholder">Loading top sales...</div>
+            ) : topSeven.length ? (
+              <TopProductsBarChart items={topSeven} />
+            ) : (
+              <div className="sale-summary-chart-placeholder">
+                No sales found for this period
+              </div>
+            )}
+          </section>
+
+          <TopProductsDonutCard
+            items={currentRows}
+            totalSales={currentSummary.sales}
+          />
         </section>
 
         <section className="sale-summary-breakdown-panel">
           <div className="sale-summary-breakdown-heading">
-            <h2>Top Products Breakdown Table</h2>
+            <h2>Top Products Breakdown</h2>
             <span>{currentRows.length.toLocaleString("en-US")} products</span>
           </div>
           <Table

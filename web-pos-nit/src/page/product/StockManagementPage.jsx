@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Button,
   Card,
@@ -14,10 +14,23 @@ import {
   message,
   Space,
 } from "antd";
-import { MdEdit } from "react-icons/md";
+import {
+  MdCancel,
+  MdCheckCircleOutline,
+  MdClose,
+  MdDescription,
+  MdEdit,
+  MdErrorOutline,
+  MdFormatListBulleted,
+  MdInventory2,
+  MdSwapVert,
+  MdViewInAr,
+} from "react-icons/md";
 import {
   BoxPlotOutlined,
+  CheckOutlined,
   ContainerOutlined,
+  DownOutlined,
   WarningOutlined,
   SearchOutlined,
   FilterOutlined,
@@ -52,10 +65,30 @@ function StockManagementPage() {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [searchText, setSearchText] = useState("");
   const [selectedStatus, setSelectedStatus] = useState(null);
+  const [statusPickerOpen, setStatusPickerOpen] = useState(false);
+  const statusPickerRef = useRef(null);
   const [appliedFilters, setAppliedFilters] = useState({
     searchText: "",
     status: null,
   });
+
+  useEffect(() => {
+    if (!statusPickerOpen) return undefined;
+    const handleOutside = (event) => {
+      if (statusPickerRef.current && !statusPickerRef.current.contains(event.target)) {
+        setStatusPickerOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setStatusPickerOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [statusPickerOpen]);
 
   const loadData = async () => {
     setLoading(true);
@@ -116,6 +149,7 @@ function StockManagementPage() {
     const available = products.reduce((total, product) => total + (Number(product.qty) || 0), 0);
     return {
       total: products.length,
+      availableItems: products.filter((product) => getStatus(product.qty) === "available").length,
       low: products.filter((product) => getStatus(product.qty) === "low").length,
       out: products.filter((product) => getStatus(product.qty) === "out").length,
       available,
@@ -316,18 +350,93 @@ function StockManagementPage() {
               onPressEnter={applyFilters}
               className="stock-inventory-search"
             />
-            <Select
-              allowClear
-              placeholder="Stock Status: All"
-              value={selectedStatus ?? undefined}
-              onChange={(value) => setSelectedStatus(value ?? null)}
-              className="stock-status-select"
-              options={[
-                { label: "Available", value: "available" },
-                { label: "Low Stock", value: "low" },
-                { label: "Out of Stock", value: "out" },
-              ]}
-            />
+            <div className="stock-status-filter-wrap" ref={statusPickerRef}>
+              <button
+                type="button"
+                className={`stock-status-trigger ${statusPickerOpen ? "is-open" : ""}`}
+                aria-haspopup="listbox"
+                aria-expanded={statusPickerOpen}
+                aria-label="Filter by stock status"
+                onClick={() => setStatusPickerOpen((open) => !open)}
+              >
+                <span>
+                  {selectedStatus === "available"
+                    ? "Available (In Stock)"
+                    : selectedStatus === "low"
+                      ? "Low Stock"
+                      : selectedStatus === "out"
+                        ? "Out of Stock"
+                        : "Stock Status"}
+                </span>
+                <DownOutlined
+                  className={`stock-status-arrow ${statusPickerOpen ? "is-open" : ""}`}
+                />
+              </button>
+
+              {statusPickerOpen && (
+                <div className="stock-status-dropdown" role="dialog" aria-label="Filter by stock status">
+                  <div className="stock-status-kicker">FILTER BY STOCK STATUS</div>
+                  <div className="stock-status-list" role="listbox">
+                    {[
+                      {
+                        value: null,
+                        label: "All Statuses",
+                        pill: `${summary.total} ${summary.total === 1 ? "Item" : "Items"}`,
+                        tone: "all",
+                        icon: MdFormatListBulleted,
+                      },
+                      {
+                        value: "available",
+                        label: "Available (In Stock)",
+                        pill: `${summary.availableItems} ${summary.availableItems === 1 ? "Item" : "Items"}`,
+                        tone: "available",
+                        icon: MdCheckCircleOutline,
+                      },
+                      {
+                        value: "low",
+                        label: "Low Stock",
+                        pill: `${summary.low} ${summary.low === 1 ? "Item" : "Items"}`,
+                        tone: "low",
+                        icon: MdErrorOutline,
+                      },
+                      {
+                        value: "out",
+                        label: "Out of Stock",
+                        pill: `${summary.out} ${summary.out === 1 ? "Item" : "Items"}`,
+                        tone: "out",
+                        icon: MdCancel,
+                      },
+                    ].map((item) => {
+                      const Icon = item.icon;
+                      const active = selectedStatus === item.value;
+                      return (
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          key={String(item.value)}
+                          className={`stock-status-option ${active ? "is-active" : ""}`}
+                          onClick={() => {
+                            setSelectedStatus(item.value);
+                            setAppliedFilters((prev) => ({ ...prev, status: item.value }));
+                            setStatusPickerOpen(false);
+                          }}
+                        >
+                          <span className={`stock-status-ico tone-${item.tone}`}>
+                            <Icon aria-hidden="true" />
+                          </span>
+                          <span className="stock-status-name">{item.label}</span>
+                          <span className={`stock-status-pill tone-${item.tone}`}>{item.pill}</span>
+                          <span className="stock-status-check" aria-hidden="true">
+                            {active && <CheckOutlined />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
             <Button onClick={resetFilters}>Reset</Button>
             <Button className="stock-filter-button" icon={<FilterOutlined />} onClick={applyFilters}>Filter</Button>
             <Button
@@ -386,19 +495,66 @@ function StockManagementPage() {
       </Card>
 
       <Modal
+        className="stock-adjust-modal"
         open={visible}
-        title="Adjust Stock"
+        title={null}
         onCancel={closeAdjustment}
         footer={null}
+        width={520}
+        centered
+        closeIcon={<MdClose />}
         destroyOnHidden
       >
-        {selectedProduct && (
-          <div style={{ marginBottom: 16 }}>
-            <strong>{selectedProduct.name}</strong>
-            <div>Current Stock: {Number(selectedProduct.qty) || 0}</div>
+        <div className="stock-modal-head">
+          <div className="stock-modal-badge">
+            <MdInventory2 />
           </div>
-        )}
-        <Form form={form} layout="vertical" onFinish={saveAdjustment} preserve={false}>
+          <div className="stock-modal-title-wrap">
+            <h3>Adjust Stock</h3>
+            <p>
+              Modify inventory levels, record stock addition or reduction, and document reasons.
+            </p>
+          </div>
+        </div>
+
+        {selectedProduct && (() => {
+          const currentQty = Number(selectedProduct.qty) || 0;
+          const status = getStatus(currentQty);
+          const thumbSrc = selectedProduct.image || selectedProduct.image_url || selectedProduct.photo;
+          const statusLabel =
+            status === "out" ? "Out of Stock" : status === "low" ? "Low Stock" : "In Stock";
+          return (
+            <div className="stock-modal-product-banner">
+              <div className="stock-modal-product-left">
+                {thumbSrc ? (
+                  <img src={thumbSrc} alt="" className="stock-modal-product-thumb" />
+                ) : (
+                  <span className="stock-modal-product-thumb stock-modal-product-fallback">
+                    <BoxPlotOutlined />
+                  </span>
+                )}
+                <strong>{selectedProduct.name}</strong>
+              </div>
+              <div className="stock-modal-product-right">
+                <div className="stock-modal-current-qty">
+                  <span>Current Stock:</span>
+                  <strong>{currentQty} Units</strong>
+                </div>
+                <span className={`stock-modal-status-pill is-${status}`}>
+                  <i aria-hidden="true" /> {statusLabel}
+                </span>
+              </div>
+            </div>
+          );
+        })()}
+
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={saveAdjustment}
+          preserve={false}
+          className="stock-modal-form"
+        >
           <Form.Item name="product_id" hidden>
             <Input />
           </Form.Item>
@@ -408,6 +564,8 @@ function StockManagementPage() {
             rules={[{ required: true }]}
           >
             <Select
+              prefix={<MdSwapVert className="stock-input-ico" />}
+              placeholder="Select adjustment type (e.g., Stock In / Stock Out / Audit Discrepancy)"
               options={[
                 { label: "Stock In (+)", value: "IN" },
                 { label: "Stock Out (-)", value: "OUT" },
@@ -420,22 +578,64 @@ function StockManagementPage() {
             label="Quantity"
             rules={[{ required: true, message: "Please enter a quantity." }]}
           >
-            <InputNumber min={0} precision={0} style={{ width: "100%" }} />
+            <InputNumber
+              min={0}
+              precision={0}
+              prefix={<MdViewInAr className="stock-input-ico" />}
+              suffix={<span className="stock-units-suffix">Units</span>}
+              placeholder="Enter adjustment quantity (e.g., 10)"
+              className="stock-modal-number"
+            />
           </Form.Item>
-          <Form.Item name="reason" label="Reason">
-            <Input.TextArea rows={3} maxLength={255} placeholder="Optional reason" />
+          <Form.Item name="reason" label="Reason / Notes">
+            <div className="stock-textarea-wrap">
+              <MdDescription className="stock-textarea-ico" />
+              <Input.TextArea
+                rows={3}
+                maxLength={500}
+                showCount
+                placeholder="Provide a reason for this adjustment (e.g., Supplier restock, damaged goods, physical inventory audit...)"
+              />
+            </div>
           </Form.Item>
-          <Space>
-            <Button onClick={closeAdjustment}>Cancel</Button>
+
+          <div className="stock-reason-chips">
+            {[
+              { label: "Restock", type: "IN", text: "Supplier restock" },
+              { label: "Damaged", type: "OUT", text: "Damaged goods" },
+              { label: "Returned", type: "IN", text: "Customer / supplier return" },
+              { label: "Discrepancy", type: "SET", text: "Physical inventory audit discrepancy" },
+            ].map((chip) => (
+              <button
+                key={chip.label}
+                type="button"
+                className="stock-reason-chip"
+                onClick={() => {
+                  form.setFieldsValue({
+                    adjustment_type: chip.type,
+                    reason: chip.text,
+                  });
+                }}
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="stock-modal-footer">
+            <Button className="stock-modal-cancel" onClick={closeAdjustment}>
+              Cancel
+            </Button>
             <Button
-              className="stock-management-primary-button"
+              className="stock-modal-submit"
               type="primary"
               htmlType="submit"
+              icon={<MdCheckCircleOutline />}
               loading={saving}
             >
               Save Adjustment
             </Button>
-          </Space>
+          </div>
         </Form>
       </Modal>
     </MainPage>

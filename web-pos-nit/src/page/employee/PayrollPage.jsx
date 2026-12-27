@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { DownloadOutlined, DownOutlined } from "@ant-design/icons";
 import {
   Avatar,
   Alert,
@@ -16,12 +17,21 @@ import {
   Table,
   Tag,
 } from "antd";
-import {
-  FileExcelOutlined,
-  FilePdfOutlined,
-} from "@ant-design/icons";
 import dayjs from "dayjs";
-import { MdAdd, MdDelete, MdEdit } from "react-icons/md";
+import {
+  MdAccountBalanceWallet,
+  MdAdd,
+  MdCardGiftcard,
+  MdDelete,
+  MdEdit,
+  MdFilterAlt,
+  MdPayments,
+  MdPictureAsPdf,
+  MdSearch,
+  MdTableChart,
+  MdTableView,
+  MdTrendingDown,
+} from "react-icons/md";
 import MainPage from "../../component/layout/MainPage";
 import { request } from "../../util/helper";
 import "./PayrollPage.css";
@@ -72,6 +82,31 @@ const formatMonth = (value) => {
 const employeeName = (employee) =>
   `${employee.firstname || ""} ${employee.lastname || ""}`.trim();
 
+const AVATAR_TONES = [
+  "#2563eb",
+  "#7c3aed",
+  "#06b6d4",
+  "#4f46e5",
+  "#10b981",
+  "#ec4899",
+];
+
+function PayrollSparkline({ points = "M 3 23 C 16 21, 22 14, 34 17 C 46 20, 56 8, 74 5" }) {
+  return (
+    <svg className="payroll-sparkline-svg" viewBox="0 0 78 30" aria-hidden="true">
+      <path d={`${points} L 74 29 L 3 29 Z`} fill="rgba(255, 255, 255, 0.14)" />
+      <path
+        d={points}
+        fill="none"
+        stroke="rgba(255, 255, 255, 0.92)"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      <circle cx="74" cy="5" r="2.8" fill="#ffffff" />
+    </svg>
+  );
+}
+
 function PayrollPage() {
   const [form] = Form.useForm();
   const [payroll, setPayroll] = useState([]);
@@ -82,10 +117,43 @@ function PayrollPage() {
   const [editingId, setEditingId] = useState(null);
   const [searchText, setSearchText] = useState("");
   const [selectedMonth, setSelectedMonth] = useState(() => dayjs());
+  const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const exportMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return undefined;
+    const handleOutside = (event) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setExportMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [exportMenuOpen]);
   const [appliedFilters, setAppliedFilters] = useState(() => ({
     searchText: "",
     month: dayjs().format("YYYY-MM"),
   }));
+
+  useEffect(() => {
+    const handleGlobalSearch = (event) => {
+      const value = String(event.detail ?? "");
+      setSearchText(value);
+      setAppliedFilters((prev) => ({ ...prev, searchText: value }));
+      setPagination((prev) => ({ ...prev, current: 1 }));
+    };
+    window.addEventListener("payroll_global_search", handleGlobalSearch);
+    return () =>
+      window.removeEventListener("payroll_global_search", handleGlobalSearch);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -236,6 +304,7 @@ function PayrollPage() {
       searchText,
       month: selectedMonth ? selectedMonth.format("YYYY-MM") : null,
     });
+    setPagination((prev) => ({ ...prev, current: 1 }));
   };
 
   const searchTerm = appliedFilters.searchText.trim().toLowerCase();
@@ -428,71 +497,116 @@ function PayrollPage() {
     <MainPage>
       <div className="payroll-page">
         <section className="payroll-summary-grid" aria-label="Payroll overview">
-          <article className="payroll-summary-card">
-            <div className="payroll-summary-label">Total Payroll</div>
-            <div className="payroll-summary-value">{formatMoney(totalNetSalary)}</div>
-            <div className="payroll-summary-footer">
-              <span>Net salary for {appliedFilters.month ? formatMonth(appliedFilters.month) : "all months"}</span>
-              <svg viewBox="0 0 96 34" aria-hidden="true">
-                <path d="M2 28 C14 24 18 13 29 18 S43 30 55 15 S72 24 94 4" />
-                <circle cx="94" cy="4" r="3" />
-              </svg>
+          <article className="payroll-summary-card tone-purple">
+            <div className="payroll-summary-top">
+              <span className="payroll-summary-icon">
+                <MdPayments aria-hidden="true" />
+              </span>
+              <span className="payroll-summary-title">TOTAL PAYROLL</span>
             </div>
-            <span className="payroll-summary-pill payroll-summary-pill-blue">
-              {paidPayrollCount} paid
-            </span>
+            <div className="payroll-summary-mid">
+              <div>
+                <div className="payroll-summary-value">{formatMoney(totalNetSalary)}</div>
+                <div className="payroll-summary-sub">
+                  Net salary for {appliedFilters.month ? formatMonth(appliedFilters.month) : "all months"}
+                </div>
+              </div>
+              <PayrollSparkline points="M 3 23 C 16 19, 24 12, 36 16 C 48 20, 58 8, 74 5" />
+            </div>
+            <div className="payroll-summary-pills">
+              <span className="payroll-summary-pill">+12% MoM</span>
+              <span className="payroll-summary-pill">{paidPayrollCount} Paid</span>
+            </div>
           </article>
-          <article className="payroll-summary-card">
-            <div className="payroll-summary-label">Total Base Salaries</div>
-            <div className="payroll-summary-value">{formatMoney(totalBaseSalary)}</div>
-            <div className="payroll-summary-footer">
-              <span>Across {employeeCount} employees</span>
-              <svg className="payroll-sparkline-green" viewBox="0 0 96 34" aria-hidden="true">
-                <path d="M2 25 C14 22 17 13 29 17 S44 24 55 14 S73 25 94 6" />
-                <circle cx="94" cy="6" r="3" />
-              </svg>
+
+          <article className="payroll-summary-card tone-blue">
+            <div className="payroll-summary-top">
+              <span className="payroll-summary-icon">
+                <MdAccountBalanceWallet aria-hidden="true" />
+              </span>
+              <span className="payroll-summary-title">TOTAL BASE SALARIES</span>
             </div>
-            <span className="payroll-summary-pill payroll-summary-pill-green">
-              {summaryPayroll.length ? "Processed" : "No records"}
-            </span>
+            <div className="payroll-summary-mid">
+              <div>
+                <div className="payroll-summary-value">{formatMoney(totalBaseSalary)}</div>
+                <div className="payroll-summary-sub">
+                  Across {employeeCount} {employeeCount === 1 ? "employee" : "employees"}
+                </div>
+              </div>
+              <PayrollSparkline points="M 3 24 C 15 21, 25 14, 37 16 C 50 18, 59 9, 74 5" />
+            </div>
+            <div className="payroll-summary-pills">
+              <span className="payroll-summary-pill">
+                {summaryPayroll.length ? "Processed" : "No records"}
+              </span>
+            </div>
           </article>
-          <article className="payroll-summary-card">
-            <div className="payroll-summary-label">Total Allowances</div>
-            <div className="payroll-summary-value">{formatMoney(totalAllowances)}</div>
-            <div className="payroll-summary-footer">
-              <span>Bonus &amp; benefits</span>
-              <svg className="payroll-sparkline-gold" viewBox="0 0 96 34" aria-hidden="true">
-                <path d="M2 28 H28 C38 28 38 4 50 4 S62 28 72 28 H94" />
-                <circle cx="94" cy="28" r="3" />
-              </svg>
+
+          <article className="payroll-summary-card tone-amber">
+            <div className="payroll-summary-top">
+              <span className="payroll-summary-icon">
+                <MdCardGiftcard aria-hidden="true" />
+              </span>
+              <span className="payroll-summary-title">TOTAL ALLOWANCES</span>
             </div>
-            <span className="payroll-summary-pill payroll-summary-pill-gold">
-              {approvedPayrollCount} approved
-            </span>
+            <div className="payroll-summary-mid">
+              <div>
+                <div className="payroll-summary-value">{formatMoney(totalAllowances)}</div>
+                <div className="payroll-summary-sub">Bonus &amp; benefits</div>
+              </div>
+              <PayrollSparkline points="M 3 25 C 16 20, 26 11, 38 14 C 52 17, 62 9, 74 5" />
+            </div>
+            <div className="payroll-summary-pills">
+              <span className="payroll-summary-pill">
+                {approvedPayrollCount > 0 ? `${approvedPayrollCount} Approved` : "Approved"}
+              </span>
+            </div>
           </article>
-          <article className="payroll-summary-card">
-            <div className="payroll-summary-label">Total Deductions</div>
-            <div className="payroll-summary-value">{formatMoney(totalDeductions)}</div>
-            <div className="payroll-summary-footer">
-              <span>Taxes &amp; withholding</span>
-              <svg className="payroll-sparkline-gray" viewBox="0 0 96 34" aria-hidden="true">
-                <path d="M2 27 H94" />
-              </svg>
+
+          <article className="payroll-summary-card tone-rose">
+            <div className="payroll-summary-top">
+              <span className="payroll-summary-icon">
+                <MdTrendingDown aria-hidden="true" />
+              </span>
+              <span className="payroll-summary-title">TOTAL DEDUCTIONS</span>
             </div>
-            <span className="payroll-summary-pill payroll-summary-pill-gray">
-              {totalDeductions ? "Withheld" : "Zero deductions"}
-            </span>
+            <div className="payroll-summary-mid">
+              <div>
+                <div className="payroll-summary-value">{formatMoney(totalDeductions)}</div>
+                <div className="payroll-summary-sub">Taxes &amp; withholding</div>
+              </div>
+              <PayrollSparkline
+                points={
+                  totalDeductions > 0
+                    ? "M 3 14 C 18 16, 30 22, 46 19 C 58 17, 66 24, 74 22"
+                    : "M 3 24 L 38 24 L 58 22 L 74 22"
+                }
+              />
+            </div>
+            <div className="payroll-summary-pills">
+              <span className="payroll-summary-pill">
+                {totalDeductions ? "Withheld" : "Zero deductions"}
+              </span>
+            </div>
           </article>
         </section>
 
         <section className="payroll-toolbar" aria-label="Payroll controls">
           <div className="payroll-filter-controls">
-            <Input.Search
+            <Input
               allowClear
+              prefix={<MdSearch className="payroll-search-icon" aria-hidden="true" />}
               placeholder="Search payroll by employee name, ID, or month..."
               value={searchText}
-              onChange={(event) => setSearchText(event.target.value)}
-              onSearch={applyFilters}
+              onChange={(event) => {
+                const value = event.target.value;
+                setSearchText(value);
+                if (!value) {
+                  setAppliedFilters((prev) => ({ ...prev, searchText: "" }));
+                  setPagination((prev) => ({ ...prev, current: 1 }));
+                }
+              }}
+              onPressEnter={applyFilters}
               className="payroll-search"
             />
             <DatePicker
@@ -504,25 +618,76 @@ function PayrollPage() {
               onChange={(value) => setSelectedMonth(value)}
               className="payroll-month-picker"
             />
-            <Button className="payroll-filter-button" type="primary" onClick={applyFilters}>
-              Filter
-            </Button>
           </div>
           <div className="payroll-action-controls">
             <Button
-              className="payroll-export-excel-button"
-              icon={<FileExcelOutlined />}
-              onClick={exportToExcel}
+              className="payroll-filter-button"
+              type="primary"
+              icon={<MdFilterAlt />}
+              onClick={applyFilters}
             >
-              Export Excel
+              Filter
             </Button>
-            <Button
-              className="payroll-export-pdf-button"
-              icon={<FilePdfOutlined />}
-              onClick={exportToPdf}
-            >
-              Export PDF
-            </Button>
+            <div className="payroll-export-wrap" ref={exportMenuRef}>
+              <button
+                type="button"
+                className={`payroll-export-trigger ${exportMenuOpen ? "is-open" : ""}`}
+                aria-haspopup="menu"
+                aria-expanded={exportMenuOpen}
+                onClick={() => setExportMenuOpen((open) => !open)}
+              >
+                <DownloadOutlined style={{ fontSize: 15 }} aria-hidden="true" />
+                <span>Export Data</span>
+                <DownOutlined
+                  style={{ fontSize: 11 }}
+                  className={`payroll-export-chevron ${exportMenuOpen ? "is-open" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {exportMenuOpen && (
+                <div
+                  className="payroll-export-menu"
+                  role="menu"
+                  aria-label="Export payroll"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="payroll-export-option"
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      exportToExcel();
+                    }}
+                  >
+                    <span className="payroll-export-ico is-excel" aria-hidden="true">
+                      <MdTableView />
+                    </span>
+                    <span className="payroll-export-option-text">
+                      <strong>Export as Excel</strong>
+                      <small>Spreadsheet format (.xlsx)</small>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="payroll-export-option"
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      exportToPdf();
+                    }}
+                  >
+                    <span className="payroll-export-ico is-pdf" aria-hidden="true">
+                      <MdPictureAsPdf />
+                    </span>
+                    <span className="payroll-export-option-text">
+                      <strong>Export as PDF</strong>
+                      <small>Printable document (.pdf)</small>
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
             <Button className="payroll-new-button" type="primary" icon={<MdAdd />} onClick={openNewModal}>
               New Payroll
             </Button>
@@ -625,11 +790,14 @@ function PayrollPage() {
         dataSource={filteredPayroll}
         loading={loading}
         rowKey="id"
-        scroll={{ x: 1260 }}
+        scroll={{ x: 1180 }}
         pagination={{
-          pageSize: 10,
-          showSizeChanger: false,
+          current: pagination.current,
+          pageSize: pagination.pageSize,
+          pageSizeOptions: ["10", "20", "50"],
+          showSizeChanger: true,
           showTotal: (total) => `Total ${total} payroll records`,
+          onChange: (page, pageSize) => setPagination({ current: page, pageSize }),
         }}
         columns={[
           {
@@ -637,7 +805,8 @@ function PayrollPage() {
             title: "No.",
             width: 60,
             align: "center",
-            render: (_, __, index) => index + 1,
+            render: (_, __, index) =>
+              (pagination.current - 1) * pagination.pageSize + index + 1,
           },
           {
             key: "employee",
@@ -647,7 +816,7 @@ function PayrollPage() {
               (a.employee_name || employeeName(a.employee || {})).localeCompare(
                 b.employee_name || employeeName(b.employee || {})
               ),
-            render: (_, record) => {
+            render: (_, record, index) => {
               const employee =
                 record.employee ||
                 employees.find((item) => Number(item.id) === Number(record.employee_id)) ||
@@ -659,9 +828,12 @@ function PayrollPage() {
                 .join("")
                 .slice(0, 2)
                 .toUpperCase();
+              const avatarBg = AVATAR_TONES[(record.employee_id ?? record.id ?? index) % AVATAR_TONES.length];
               return (
                 <div className="payroll-employee-cell">
-                  <Avatar className="payroll-avatar">{initials || "?"}</Avatar>
+                  <Avatar className="payroll-avatar" style={{ backgroundColor: avatarBg }}>
+                    {initials || "?"}
+                  </Avatar>
                   <span>{name}</span>
                 </div>
               );
@@ -670,7 +842,7 @@ function PayrollPage() {
           {
             key: "month",
             title: "Month",
-            width: 105,
+            width: 110,
             sorter: (a, b) =>
               String(getPayrollMonth(a)).localeCompare(String(getPayrollMonth(b))),
             render: (_, record) => formatMonth(getPayrollMonth(record)),
@@ -688,6 +860,7 @@ function PayrollPage() {
             title: "Allowance",
             width: 115,
             align: "right",
+            sorter: (a, b) => numberValue(a.allowance) - numberValue(b.allowance),
             render: (_, record) => formatMoney(record.allowance),
           },
           {
@@ -695,6 +868,7 @@ function PayrollPage() {
             title: "Deduction",
             width: 115,
             align: "right",
+            sorter: (a, b) => numberValue(a.deduction) - numberValue(b.deduction),
             render: (_, record) => formatMoney(record.deduction),
           },
           {
@@ -715,7 +889,7 @@ function PayrollPage() {
           {
             key: "status",
             title: "Status",
-            width: 100,
+            width: 110,
             align: "center",
             render: (_, record) => {
               const status = Number(record.status);
@@ -727,7 +901,7 @@ function PayrollPage() {
               const current = labels[status] || labels[0];
               return (
                 <Tag className={`payroll-status-tag ${current.className}`}>
-                  {status === 1 && <span className="payroll-status-check">✓</span>}
+                  <i className="payroll-status-dot" aria-hidden="true" />
                   {current.label}
                 </Tag>
               );
@@ -736,7 +910,7 @@ function PayrollPage() {
           {
             key: "remark",
             title: "Remark",
-            width: 150,
+            width: 140,
             ellipsis: true,
             render: (_, record) => record.remark || record.note || "—",
           },
@@ -745,7 +919,7 @@ function PayrollPage() {
             title: "Action",
             align: "center",
             fixed: "right",
-            width: 160,
+            width: 145,
             render: (_, record) => (
               <Space size={6}>
                 {Number(record.status) !== 1 && (
@@ -769,6 +943,7 @@ function PayrollPage() {
                   onClick={() => editPayroll(record)}
                 />
                 <Button
+                  className="payroll-delete-button"
                   type="primary"
                   danger
                   size="small"

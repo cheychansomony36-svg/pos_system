@@ -14,11 +14,14 @@ import {
   DollarOutlined,
   DollarCircleOutlined,
   CalendarOutlined,
+  ClockCircleOutlined,
   FileTextOutlined,
   GlobalOutlined,
+  HomeOutlined,
   LockOutlined,
   LogoutOutlined,
   MailOutlined,
+  MenuOutlined,
   MoonOutlined,
   PieChartOutlined,
   PhoneOutlined,
@@ -48,6 +51,7 @@ import {
   Listy,
   Menu,
   message,
+  Modal,
   Popover,
   Result,
   Spin,
@@ -324,29 +328,32 @@ const items = [
   {
     key: 'core-operations-section',
     type: 'group',
+    className: 'admin-menu-section admin-menu-section-overview',
     label: 'OVERVIEW',
     children: coreOperationsItems,
   },
   {
     key: 'system-section',
     type: 'group',
+    className: 'admin-menu-section admin-menu-section-sales',
     label: 'SALES',
     children: managementItems,
   },
   {
     key: 'additional-section',
     type: 'group',
+    className: 'admin-menu-section admin-menu-section-purchasing',
     label: 'PURCHASING & STOCK',
     children: systemItems,
   },
 ];
 
 const menuIconTones = {
-  dashboard: 'green',
+  dashboard: 'blue',
   pos: 'green',
   ecommerce: 'blue',
   crm: 'teal',
-  warranty: 'blue',
+  warranty: 'purple',
   customer: 'teal',
   order: 'orange',
   'product-group': 'green',
@@ -360,14 +367,14 @@ const menuIconTones = {
   supplier: 'orange',
   purchase: 'blue',
   purchase_product: 'green',
-  purchase_return: 'red',
+  purchase_return: 'purple',
   'expanse-group': 'orange',
   expanse_type: 'orange',
   expanse: 'orange',
   'employee-group': 'teal',
   employee: 'teal',
   payroll: 'green',
-  'report-group': 'blue',
+  'report-group': 'purple',
   sale_summary: 'green',
   expense_summary: 'orange',
   purchase_summary: 'blue',
@@ -375,11 +382,11 @@ const menuIconTones = {
   new_customer_summary: 'teal',
   top_sale: 'orange',
   stock_report: 'blue',
-  'user-group': 'teal',
+  'user-group': 'purple',
   user: 'teal',
-  role: 'blue',
+  role: 'purple',
   role_permission: 'blue',
-  setting: 'blue',
+  setting: 'purple',
   general_setting: 'blue',
   currency: 'green',
   branch_management: 'teal',
@@ -543,7 +550,7 @@ const MainLayout = () => {
     requiredPermission === undefined ||
     grantedRoutePermissions.has(normalizeRouteKey(requiredPermission));
   const [collapsed, setCollapsed] = useState(
-    () => window.localStorage.getItem("admin_sidebar_collapsed") !== "false"
+    () => window.localStorage.getItem("admin_sidebar_collapsed") === "true"
   );
   const [collapsedSections, setCollapsedSections] = useState({});
   const [openMenuKeys, setOpenMenuKeys] = useState([]);
@@ -553,6 +560,7 @@ const MainLayout = () => {
   const [notificationLoading, setNotificationLoading] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [productCount, setProductCount] = useState(0);
+  const [workspaceSwitcherOpen, setWorkspaceSwitcherOpen] = useState(false);
 
   useEffect(() => {
     window.localStorage.setItem("admin_sidebar_collapsed", String(collapsed));
@@ -728,6 +736,12 @@ const MainLayout = () => {
   const isStockPage = location.pathname === "/product/stock";
   const isStockAdjustmentPage = location.pathname === "/product/stock-adjustment";
   const isStockTransferPage = location.pathname === "/product/stock-transfer";
+  const isWarrantyPage = location.pathname === "/warranty";
+  const isPurchaseReturnPage = location.pathname === "/purchase_return";
+  const isExpanseTypePage = location.pathname === "/expanse_type";
+  const isExpansePage = location.pathname === "/expanse";
+  const isEmployeePage = location.pathname === "/employee";
+  const isPayrollPage = location.pathname === "/payroll";
   useEffect(() => {
     if (collapsed) return;
     if (
@@ -811,12 +825,24 @@ const MainLayout = () => {
 
   return (
     <Layout className={`admin-layout${location.pathname === "/ecommerce" ? " admin-layout-ecommerce" : ""}${location.pathname === "/crm" ? " admin-layout-crm" : ""}`}>
+      {!collapsed && (
+        <button
+          type="button"
+          className="admin-mobile-nav-backdrop"
+          aria-label="Close navigation"
+          onClick={() => setCollapsed(true)}
+        />
+      )}
       <Sider
       //For Edit Size sidebar width, change the width value below
         className="admin-sider"
         width={248}
         collapsedWidth={76}
         collapsed={collapsed}
+        breakpoint="lg"
+        onBreakpoint={(broken) => {
+          if (broken) setCollapsed(true);
+        }}
         trigger={null}
       >
         <div className="admin-sider-brand">
@@ -853,13 +879,16 @@ const MainLayout = () => {
           <span className="admin-sider-brand-copy">
             <span className="admin-sider-brand-name">
               <span>{generalSettings.store_name || "NACHAK TECH"}</span>
-              <span>POS &amp; ERP</span>
+              <span className="admin-sider-brand-sub">
+                POS &amp; ERP
+                <i className="admin-sider-brand-dot" aria-hidden="true" />
+              </span>
             </span>
           </span>
         </div>
         <div className="admin-sider-workspace">NACHAK TECH</div>
         <Menu
-          theme="dark"
+          theme="light"
           mode="inline"
           items={addMenuIconTones(allowedMenuItems).map((section) => {
             if (section.type !== 'group') return section;
@@ -909,6 +938,9 @@ const MainLayout = () => {
               return;
             }
             navigate(key === "dashboard" ? "/" : `/${key}`);
+            if (window.matchMedia("(max-width: 991px)").matches) {
+              setCollapsed(true);
+            }
           }}
         />
         <div className="admin-sider-footer">
@@ -930,15 +962,30 @@ const MainLayout = () => {
         </div>
       </Sider>
       <Layout className="admin-main-layout">
-        <header className={`admin-header${location.pathname === "/" ? " admin-header-dashboard" : ""}${isProductPage ? " admin-header-product" : ""}${isCategoryPage ? " admin-header-category" : ""}${isProductPackagePage ? " admin-header-product-package" : ""}${isStockPage ? " admin-header-stock" : ""}${isStockAdjustmentPage ? " admin-header-stock-adjustment" : ""}${isStockTransferPage ? " admin-header-stock-transfer" : ""}`}>
+        <header className={`admin-header${location.pathname === "/" ? " admin-header-dashboard" : ""}${isProductPage ? " admin-header-product" : ""}${isCategoryPage ? " admin-header-category" : ""}${isProductPackagePage ? " admin-header-product-package" : ""}${isStockPage ? " admin-header-stock" : ""}${isStockAdjustmentPage ? " admin-header-stock-adjustment" : ""}${isStockTransferPage ? " admin-header-stock-transfer" : ""}${isWarrantyPage ? " admin-header-warranty" : ""}${isPurchaseReturnPage ? " admin-header-purchase-return" : ""}${isExpanseTypePage ? " admin-header-expanse-type" : ""}${isExpansePage ? " admin-header-expanse" : ""}${isEmployeePage ? " admin-header-employee" : ""}${isPayrollPage ? " admin-header-payroll" : ""}`}>
           <div className="admin-header-context">
+            <Button
+              type="text"
+              className="admin-mobile-nav-button"
+              aria-label="Open navigation"
+              icon={<MenuOutlined />}
+              onClick={() => setCollapsed(false)}
+            />
             {isStockTransferPage ? (
               <div className="admin-product-page-context admin-stock-page-context">
                 <div>
                   <Typography.Text type="secondary">
-                    Home <span className="admin-breadcrumb-divider">/</span> Stock Transfer
+                    Inventory <span className="admin-breadcrumb-divider">/</span> Stock Transfer Hub
                   </Typography.Text>
-                  <Typography.Title level={4}>Stock Transfer Hub</Typography.Title>
+                  <div className="admin-transfer-title-row">
+                    <Typography.Title level={4}>Stock Transfer Hub</Typography.Title>
+                    <span className="admin-transfer-live-badge">
+                      <span className="admin-transfer-live-dot" aria-hidden="true" />
+                      <span className="admin-transfer-live-sync">Real-time Sync</span>
+                      <span className="admin-transfer-live-sep">•</span>
+                      <span className="admin-transfer-live-active">Active System</span>
+                    </span>
+                  </div>
                 </div>
               </div>
             ) : isStockAdjustmentPage ? (
@@ -982,6 +1029,91 @@ const MainLayout = () => {
                   <Typography.Title level={4}>Category Management</Typography.Title>
                 </div>
               </div>
+            ) : isPayrollPage ? (
+              <div className="admin-warranty-page-context">
+                <Typography.Text type="secondary">
+                  Home <span className="admin-breadcrumb-divider">/</span> Payroll
+                </Typography.Text>
+                <div className="admin-transfer-title-row">
+                  <Typography.Title level={4}>Payroll Management</Typography.Title>
+                  <span className="admin-transfer-live-badge">
+                    <span className="admin-transfer-live-dot" aria-hidden="true" />
+                    <span className="admin-transfer-live-sync">Payroll</span>
+                    <span className="admin-transfer-live-sep">•</span>
+                    <span className="admin-transfer-live-active">Active System</span>
+                  </span>
+                </div>
+              </div>
+            ) : isEmployeePage ? (
+              <div className="admin-warranty-page-context">
+                <Typography.Text type="secondary">
+                  Home <span className="admin-breadcrumb-divider">/</span> Employee
+                </Typography.Text>
+                <div className="admin-transfer-title-row">
+                  <Typography.Title level={4}>Employee Directory</Typography.Title>
+                  <span className="admin-transfer-live-badge">
+                    <span className="admin-transfer-live-dot" aria-hidden="true" />
+                    <span className="admin-transfer-live-sync">Staff Hub</span>
+                    <span className="admin-transfer-live-sep">•</span>
+                    <span className="admin-transfer-live-active">Active System</span>
+                  </span>
+                </div>
+              </div>
+            ) : isPurchaseReturnPage ? (
+              <div className="admin-warranty-page-context">
+                <Typography.Text type="secondary">
+                  Home <span className="admin-breadcrumb-divider">/</span> Purchase Return
+                </Typography.Text>
+                <div className="admin-transfer-title-row">
+                  <Typography.Title level={4}>Purchase Return</Typography.Title>
+                  <span className="admin-transfer-live-badge">
+                    <span className="admin-transfer-live-dot" aria-hidden="true" />
+                    <span className="admin-transfer-live-sync">Returns</span>
+                    <span className="admin-transfer-live-sep">•</span>
+                    <span className="admin-transfer-live-active">Active System</span>
+                  </span>
+                </div>
+              </div>
+            ) : isExpansePage ? (
+              <div className="admin-warranty-page-context">
+                <Typography.Text type="secondary">
+                  Home <span className="admin-breadcrumb-divider">/</span> Expense
+                </Typography.Text>
+                <div className="admin-transfer-title-row">
+                  <Typography.Title level={4}>Expense Management</Typography.Title>
+                  <span className="admin-transfer-live-badge">
+                    <span className="admin-transfer-live-dot" aria-hidden="true" />
+                    <span className="admin-transfer-live-sync">Expense Hub</span>
+                    <span className="admin-transfer-live-sep">•</span>
+                    <span className="admin-transfer-live-active">Active System</span>
+                  </span>
+                </div>
+              </div>
+            ) : isExpanseTypePage ? (
+              <div className="admin-warranty-page-context">
+                <Typography.Text type="secondary">
+                  Home <span className="admin-breadcrumb-divider">/</span> Expanse Type
+                </Typography.Text>
+                <div className="admin-transfer-title-row">
+                  <Typography.Title level={4}>Expense Type Management</Typography.Title>
+                  <span className="admin-transfer-live-badge">
+                    <span className="admin-transfer-live-dot" aria-hidden="true" />
+                    <span className="admin-transfer-live-sync">Directory</span>
+                    <span className="admin-transfer-live-sep">•</span>
+                    <span className="admin-transfer-live-active">Active System</span>
+                  </span>
+                </div>
+              </div>
+            ) : isWarrantyPage ? (
+              <div className="admin-warranty-page-context">
+                <div className="admin-warranty-title-row">
+                  <Typography.Title level={4}>Warranty &amp; Serial Tracking</Typography.Title>
+                  <span className="admin-warranty-live-badge">Live Tracker • Active System</span>
+                </div>
+                <Typography.Text type="secondary">
+                  Home <span className="admin-breadcrumb-divider">/</span> Inventory <span className="admin-breadcrumb-divider">/</span> Warranty
+                </Typography.Text>
+              </div>
             ) : isProductPackagePage ? (
               <div className="admin-product-page-context">
                 <span className="admin-product-page-icon"><BoxPlotOutlined /></span>
@@ -989,33 +1121,35 @@ const MainLayout = () => {
                   <Typography.Text type="secondary">
                     Home <span className="admin-breadcrumb-divider">/</span> Packages
                   </Typography.Text>
-                  <Typography.Title level={4}>Product Packages</Typography.Title>
+                  <div className="admin-package-title-row">
+                    <Typography.Title level={4}>Product Packages</Typography.Title>
+                    <span className="admin-package-live-badge">
+                      <span className="admin-package-live-catalog">Live Catalog</span>
+                      <span className="admin-package-live-sep">•</span>
+                      <span className="admin-package-live-conn">Connected</span>
+                    </span>
+                  </div>
                 </div>
               </div>
             ) : (
               <>
-                <Dropdown
-                  menu={{
-                    items: [
-                      { key: "main", label: generalSettings.store_name || "POS & ERP" },
-                      { key: "branch", label: "All branches" },
-                    ],
-                  }}
-                  trigger={["click"]}
-                  placement="bottomLeft"
+                <button
+                  className="admin-business-switcher"
+                  type="button"
+                  onClick={() => setWorkspaceSwitcherOpen(true)}
+                  aria-haspopup="dialog"
+                  aria-expanded={workspaceSwitcherOpen}
                 >
-                  <button className="admin-business-switcher" type="button">
-                    <span className="admin-business-icon">
-                      {generalSettings.store_logo ? (
-                        <img src={generalSettings.store_logo} alt="" />
-                      ) : (
-                        <ShopOutlined />
-                      )}
-                    </span>
-                    <span>{generalSettings.store_name || "POS & ERP"}</span>
-                    <DownOutlined />
-                  </button>
-                </Dropdown>
+                  <span className="admin-business-icon">
+                    {generalSettings.store_logo ? (
+                      <img src={generalSettings.store_logo} alt="" />
+                    ) : (
+                      <ShopOutlined />
+                    )}
+                  </span>
+                  <span>{generalSettings.store_name || "POS & ERP"}</span>
+                  <DownOutlined />
+                </button>
                 {location.pathname !== "/" && (
               <div className="admin-page-context">
                 <Typography.Title level={4}>{pageTitle}</Typography.Title>
@@ -1027,6 +1161,86 @@ const MainLayout = () => {
               </>
             )}
           </div>
+          {isPayrollPage && (
+            <Input
+              allowClear
+              className="admin-stock-transfer-global-search"
+              prefix={<SearchOutlined />}
+              placeholder="Search payroll by employee name, ID, or month..."
+              aria-label="Search payroll"
+              onChange={(event) => {
+                window.dispatchEvent(
+                  new CustomEvent("payroll_global_search", {
+                    detail: event.target.value,
+                  })
+                );
+              }}
+            />
+          )}
+          {isEmployeePage && (
+            <Input
+              allowClear
+              className="admin-stock-transfer-global-search"
+              prefix={<SearchOutlined />}
+              placeholder="Search by name, ID, email, or phone..."
+              aria-label="Search employees"
+              onChange={(event) => {
+                window.dispatchEvent(
+                  new CustomEvent("employee_global_search", {
+                    detail: event.target.value,
+                  })
+                );
+              }}
+            />
+          )}
+          {isPurchaseReturnPage && (
+            <Input
+              allowClear
+              className="admin-stock-transfer-global-search"
+              prefix={<SearchOutlined />}
+              placeholder="Search return reference, PO, supplier..."
+              aria-label="Search purchase returns"
+              onChange={(event) => {
+                window.dispatchEvent(
+                  new CustomEvent("purchase_return_global_search", {
+                    detail: event.target.value,
+                  })
+                );
+              }}
+            />
+          )}
+          {isExpansePage && (
+            <Input
+              allowClear
+              className="admin-stock-transfer-global-search"
+              prefix={<SearchOutlined />}
+              placeholder="Search expenses by name, reference no., type..."
+              aria-label="Search expenses"
+              onChange={(event) => {
+                window.dispatchEvent(
+                  new CustomEvent("expanse_global_search", {
+                    detail: event.target.value,
+                  })
+                );
+              }}
+            />
+          )}
+          {isExpanseTypePage && (
+            <Input
+              allowClear
+              className="admin-stock-transfer-global-search"
+              prefix={<SearchOutlined />}
+              placeholder="Search expense types, categories..."
+              aria-label="Search expense types"
+              onChange={(event) => {
+                window.dispatchEvent(
+                  new CustomEvent("expanse_type_global_search", {
+                    detail: event.target.value,
+                  })
+                );
+              }}
+            />
+          )}
           {isStockPage && (
             <Input
               allowClear
@@ -1048,7 +1262,7 @@ const MainLayout = () => {
               allowClear
               className="admin-stock-transfer-global-search"
               prefix={<SearchOutlined />}
-              placeholder="Search transfers..."
+              placeholder="Search transfers, routes, products..."
               aria-label="Search stock transfers"
               onChange={(event) => {
                 window.dispatchEvent(
@@ -1064,7 +1278,7 @@ const MainLayout = () => {
               allowClear
               className="admin-package-global-search"
               prefix={<SearchOutlined />}
-              placeholder="Search..."
+              placeholder="Search global packages, items..."
               aria-label="Search product packages"
               onChange={(event) => {
                 window.dispatchEvent(
@@ -1092,7 +1306,7 @@ const MainLayout = () => {
               <DownOutlined />
             </button>
             <Button
-              className="topbar-icon-button"
+              className="topbar-icon-button topbar-theme-button"
               type="text"
               aria-label="Toggle appearance"
               icon={<MoonOutlined />}
@@ -1170,7 +1384,7 @@ const MainLayout = () => {
           </div>
         </header>
         <Content className="admin-content">
-          <div className={`admin-body${location.pathname === "/" ? " admin-body-dashboard" : ""}${isProductPage ? " admin-body-product" : ""}${isCategoryPage ? " admin-body-category" : ""}${isProductPackagePage ? " admin-body-product-package" : ""}${isStockPage ? " admin-body-stock" : ""}${isStockAdjustmentPage ? " admin-body-stock-adjustment" : ""}${isStockTransferPage ? " admin-body-stock-transfer" : ""}`}>
+          <div className={`admin-body${location.pathname === "/" ? " admin-body-dashboard" : ""}${isProductPage ? " admin-body-product" : ""}${isCategoryPage ? " admin-body-category" : ""}${isProductPackagePage ? " admin-body-product-package" : ""}${isStockPage ? " admin-body-stock" : ""}${isStockAdjustmentPage ? " admin-body-stock-adjustment" : ""}${isStockTransferPage ? " admin-body-stock-transfer" : ""}${isWarrantyPage ? " admin-body-warranty" : ""}${isPurchaseReturnPage ? " admin-body-purchase-return" : ""}${isExpanseTypePage ? " admin-body-expanse-type" : ""}${isExpansePage ? " admin-body-expanse" : ""}${isEmployeePage ? " admin-body-employee" : ""}${isPayrollPage ? " admin-body-payroll" : ""}`}>
             {!canAccessRoute ? (
               <Result
                 status="403"
@@ -1222,6 +1436,117 @@ const MainLayout = () => {
             )}
           </div>
         </Content>
+
+        <Modal
+          open={workspaceSwitcherOpen}
+          onCancel={() => setWorkspaceSwitcherOpen(false)}
+          footer={null}
+          width={600}
+          centered
+          closable
+          className="workspace-switcher-modal"
+          title={null}
+          destroyOnHidden
+        >
+          <div className="workspace-switcher-heading">
+            <span className="workspace-switcher-heading-icon">
+              <AppstoreOutlined />
+            </span>
+            <div>
+              <h3>Switch workspace</h3>
+              <p>Jump into your favorite workspace and get things done.</p>
+            </div>
+          </div>
+
+          <div className="workspace-switcher-grid">
+            <button
+              type="button"
+              className="workspace-option workspace-option-pos"
+              onClick={() => {
+                setWorkspaceSwitcherOpen(false);
+                navigate("/");
+              }}
+            >
+              <span className="workspace-option-icon"><ShopOutlined /></span>
+              <span>POS &amp; ERP</span>
+              <small>Sales · Inventory · Finance</small>
+            </button>
+            <button
+              type="button"
+              className="workspace-option workspace-option-crm"
+              onClick={() => {
+                setWorkspaceSwitcherOpen(false);
+                window.open("/crm", "_blank", "noopener,noreferrer");
+              }}
+            >
+              <span className="workspace-option-icon"><ClusterOutlined /></span>
+              <span>CRM</span>
+              <small>Customers · Sales · Growth</small>
+            </button>
+            <button
+              type="button"
+              className="workspace-option workspace-option-hrm"
+              onClick={() => {
+                setWorkspaceSwitcherOpen(false);
+                navigate("/payroll");
+              }}
+            >
+              <span className="workspace-option-icon"><TeamOutlined /></span>
+              <span>HRM</span>
+              <small>People · Payroll · Culture</small>
+            </button>
+            <button
+              type="button"
+              className="workspace-option workspace-option-project"
+              onClick={() => {
+                setWorkspaceSwitcherOpen(false);
+                navigate("/general_setting");
+              }}
+            >
+              <span className="workspace-option-icon">
+                <AppstoreOutlined />
+                <span className="workspace-option-lock"><LockOutlined /></span>
+              </span>
+              <span>Projects &amp;<br />Teams</span>
+              <small>Plan · Collaborate · Manage</small>
+            </button>
+            <button
+              type="button"
+              className="workspace-option workspace-option-intranet"
+              onClick={() => {
+                setWorkspaceSwitcherOpen(false);
+                navigate("/");
+              }}
+            >
+              <span className="workspace-option-icon"><HomeOutlined /></span>
+              <span>Intranet</span>
+              <small>News · Docs · Community</small>
+            </button>
+          </div>
+
+          <div className="workspace-recent">
+            <div className="workspace-recent-heading">
+              <span><ClockCircleOutlined /> Recently used</span>
+              <button type="button" onClick={() => navigate("/general_setting")}>
+                Manage workspaces <span aria-hidden="true">→</span>
+              </button>
+            </div>
+            <div className="workspace-recent-grid">
+              <button type="button" onClick={() => { setWorkspaceSwitcherOpen(false); navigate("/"); }}>
+                <span className="workspace-recent-icon workspace-recent-pos"><ShopOutlined /></span>
+                <span><strong>POS &amp; ERP</strong><small>Last used 29m ago</small></span>
+              </button>
+              <button type="button" onClick={() => { setWorkspaceSwitcherOpen(false); window.open("/crm", "_blank", "noopener,noreferrer"); }}>
+                <span className="workspace-recent-icon workspace-recent-crm"><ClusterOutlined /></span>
+                <span><strong>CRM</strong><small>Last used 30m ago</small></span>
+              </button>
+              <button type="button" onClick={() => { setWorkspaceSwitcherOpen(false); navigate("/payroll"); }}>
+                <span className="workspace-recent-icon workspace-recent-hrm"><TeamOutlined /></span>
+                <span><strong>HRM</strong><small>Last used 32m ago</small></span>
+              </button>
+            </div>
+          </div>
+        </Modal>
 
       </Layout>
     </Layout>

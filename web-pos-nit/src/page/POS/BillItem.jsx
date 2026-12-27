@@ -1,9 +1,11 @@
 import { Button } from 'antd'
-import { MdAdd, MdDeleteOutline, MdRemove } from 'react-icons/md'
+import { MdAdd, MdDeleteOutline, MdInventory2, MdRemove } from 'react-icons/md'
 import style from "./BillItem.module.css"
 
 function BillItem({
   name,
+  image,
+  baseUrl,
   price,
   discount,
   quantity = 0,
@@ -13,6 +15,11 @@ function BillItem({
   onDecrease,
   onRemove,
 }) {
+  const imageUrl = image
+    ? /^https?:\/\//i.test(image)
+      ? image
+      : `${String(baseUrl || "").replace(/\/api\/?$/, "")}${image}`
+    : null;
   const basePrice = price === null || price === undefined || price === ""
     ? null
     : Number(price);
@@ -33,6 +40,15 @@ function BillItem({
 
   return (
     <div className={style.container}>
+      <div className={style.thumbWrap}>
+        {imageUrl ? (
+          <img src={imageUrl} alt={name} className={style.thumbImage} />
+        ) : (
+          <span className={style.thumbPlaceholder} aria-hidden="true">
+            <MdInventory2 />
+          </span>
+        )}
+      </div>
       <div className={style.itemInfo}>
         <div className={style.p_name}>{name}</div>
         {pricesVisible && (

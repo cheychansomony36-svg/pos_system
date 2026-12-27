@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Button,
   Col,
@@ -14,28 +14,135 @@ import {
   Space,
   Upload,
 } from "antd";
-import { SearchOutlined } from "@ant-design/icons";
+import { CheckOutlined, DownloadOutlined, DownOutlined, SearchOutlined } from "@ant-design/icons";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import {
   MdAdd,
+  MdApps,
+  MdCable,
+  MdCategory,
+  MdClose,
+  MdCloudUpload,
   MdDelete,
+  MdDescription,
+  MdDesktopWindows,
   MdEdit,
   MdFilterList,
+  MdGamepad,
+  MdHeadphones,
   MdInventory2,
+  MdKeyboard,
+  MdLabelOutline,
+  MdLaptopMac,
+  MdMemory,
   MdMonetizationOn,
+  MdMonitor,
+  MdMouse,
+  MdPhotoCamera,
   MdPictureAsPdf,
+  MdPrint,
+  MdQrCodeScanner,
+  MdRouter,
+  MdSdStorage,
+  MdSmartphone,
+  MdSpeaker,
+  MdStorage,
+  MdStorefront,
   MdTableChart,
+  MdTableView,
+  MdTabletMac,
+  MdUsb,
+  MdVerifiedUser,
+  MdViewInAr,
   MdVisibility,
   MdWarehouse,
   MdWarningAmber,
+  MdWatch,
 } from "react-icons/md";
 import MainPage from "../../component/layout/MainPage";
 import { configStore } from "../../store/configStore";
 import { request } from "../../util/helper";
 import "./productPage.css";
+
+const CATEGORY_VISUAL_RULES = [
+  [/external|hdd|hard\s*drive/i, MdStorage, "#3b82f6", "#2563eb", "#dbeafe", "#1d4ed8"],
+  [/ssd|nvme|m\.2/i, MdSdStorage, "#fbbf24", "#d97706", "#fef3c7", "#b45309"],
+  [/printer|print|scanner/i, MdPrint, "#a855f7", "#7c3aed", "#f3e8ff", "#7e22ce"],
+  [/mouse/i, MdMouse, "#f43f5e", "#db2777", "#ffe4e6", "#be123c"],
+  [/keyboard/i, MdKeyboard, "#06b6d4", "#0891b2", "#cffafe", "#0e7490"],
+  [/monitor|display|screen/i, MdMonitor, "#6366f1", "#4f46e5", "#e0e7ff", "#4338ca"],
+  [/laptop|notebook|macbook/i, MdLaptopMac, "#10b981", "#059669", "#dcfce7", "#047857"],
+  [/computer|desktop|pc/i, MdDesktopWindows, "#f97316", "#ea580c", "#ffedd5", "#c2410c"],
+  [/ram|memory|cpu|processor/i, MdMemory, "#ef4444", "#dc2626", "#fee2e2", "#b91c1c"],
+  [/phone|mobile/i, MdSmartphone, "#0ea5e9", "#0284c7", "#e0f2fe", "#0369a1"],
+  [/tablet|ipad/i, MdTabletMac, "#a855f7", "#9333ea", "#f3e8ff", "#7e22ce"],
+  [/headphone|earphone|audio|headset/i, MdHeadphones, "#f43f5e", "#e11d48", "#ffe4e6", "#be123c"],
+  [/speaker/i, MdSpeaker, "#eab308", "#ca8a04", "#fef9c3", "#a16207"],
+  [/camera|webcam/i, MdPhotoCamera, "#14b8a6", "#0d9488", "#ccfbf1", "#0f766e"],
+  [/router|network|wifi/i, MdRouter, "#6366f1", "#4338ca", "#e0e7ff", "#4338ca"],
+  [/usb|flash/i, MdUsb, "#22c55e", "#16a34a", "#dcfce7", "#15803d"],
+  [/cable|adapter|charger/i, MdCable, "#84cc16", "#65a30d", "#ecfccb", "#4d7c0f"],
+  [/watch/i, MdWatch, "#d946ef", "#c026d3", "#fae8ff", "#a21caf"],
+  [/game|gaming|console/i, MdGamepad, "#8b5cf6", "#7c3aed", "#ede9fe", "#6d28d9"],
+];
+
+const getCategoryVisual = (name) => {
+  const label = String(name ?? "").trim();
+  const match = CATEGORY_VISUAL_RULES.find(([pattern]) => pattern.test(label));
+  const [, IconComponent, c1, c2, pillBg, pillColor] = match || [
+    null,
+    MdCategory,
+    "#14b8a6",
+    "#0d9488",
+    "#ccfbf1",
+    "#0f766e",
+  ];
+  return {
+    icon: <IconComponent aria-hidden="true" />,
+    iconBg: `linear-gradient(135deg, ${c1} 0%, ${c2} 100%)`,
+    pillBg,
+    pillColor,
+  };
+};
+
+const BRAND_TONES = [
+  { match: /apple/i, bg: "#18181b", pillBg: "#f1f5f9", pillColor: "#0f172a", short: "AP" },
+  { match: /dell/i, bg: "#007db8", pillBg: "#e0f2fe", pillColor: "#0369a1", short: "DL" },
+  { match: /acer/i, bg: "#65a30d", pillBg: "#ecfccb", pillColor: "#3f6212", short: "AC" },
+  { match: /samsung/i, bg: "#1d4ed8", pillBg: "#dbeafe", pillColor: "#1d4ed8", short: "SM" },
+  { match: /\bhp\b/i, bg: "#0284c7", pillBg: "#e0f2fe", pillColor: "#0369a1", short: "HP" },
+  { match: /lenovo/i, bg: "#dc2626", pillBg: "#fee2e2", pillColor: "#b91c1c", short: "LN" },
+  { match: /asus/i, bg: "#1e3a8a", pillBg: "#e0e7ff", pillColor: "#3730a3", short: "AS" },
+  { match: /microsoft/i, bg: "#0ea5e9", pillBg: "#e0f2fe", pillColor: "#0369a1", short: "MS" },
+];
+
+const getBrandVisual = (name) => {
+  const label = String(name ?? "").trim();
+  const matched = BRAND_TONES.find((b) => b.match.test(label));
+  if (matched) return matched;
+  const fallbackColors = [
+    { bg: "#4f46e5", pillBg: "#e0e7ff", pillColor: "#4338ca" },
+    { bg: "#0d9488", pillBg: "#ccfbf1", pillColor: "#0f766e" },
+    { bg: "#ea580c", pillBg: "#ffedd5", pillColor: "#c2410c" },
+    { bg: "#db2777", pillBg: "#fce7f3", pillColor: "#be185d" },
+  ];
+  let hash = 0;
+  for (let i = 0; i < label.length; i += 1) {
+    hash = (hash * 31 + label.charCodeAt(i)) >>> 0;
+  }
+  const palette = fallbackColors[hash % fallbackColors.length];
+  const short = label
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join("")
+    .toUpperCase() || "BR";
+  return { ...palette, short };
+};
 
 const fetchProducts = async () => {
   const res = await request("product", "get");
@@ -113,6 +220,40 @@ function ProductPage() {
   const [visible, setVisible] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [viewingProduct, setViewingProduct] = useState(null);
+  const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
+  const [brandPickerOpen, setBrandPickerOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const categoryPickerRef = useRef(null);
+  const brandPickerRef = useRef(null);
+  const exportMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!categoryPickerOpen && !brandPickerOpen && !exportMenuOpen) return undefined;
+    const handleOutside = (event) => {
+      if (categoryPickerRef.current && !categoryPickerRef.current.contains(event.target)) {
+        setCategoryPickerOpen(false);
+      }
+      if (brandPickerRef.current && !brandPickerRef.current.contains(event.target)) {
+        setBrandPickerOpen(false);
+      }
+      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setCategoryPickerOpen(false);
+        setBrandPickerOpen(false);
+        setExportMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [categoryPickerOpen, brandPickerOpen, exportMenuOpen]);
 
   useEffect(() => {
     let active = true;
@@ -297,6 +438,58 @@ function ProductPage() {
       },
     });
   };
+
+  const categoryItems = useMemo(() => {
+    const counts = new Map();
+    list.forEach((product) => {
+      const id = Number(product.category_id);
+      if (!Number.isFinite(id)) return;
+      counts.set(id, (counts.get(id) || 0) + 1);
+    });
+    return (config.category || []).map((item) => ({
+      id: Number(item.id),
+      name: item.name,
+      count: counts.get(Number(item.id)) || 0,
+      visual: getCategoryVisual(item.name),
+    }));
+  }, [config.category, list]);
+
+  const brandItems = useMemo(() => {
+    const counts = new Map();
+    list.forEach((product) => {
+      const name = String(product.brand ?? "").trim();
+      if (!name) return;
+      const key = name.toLowerCase();
+      counts.set(key, (counts.get(key) || 0) + 1);
+    });
+
+    const seen = new Map();
+    (config.brand || []).forEach((item) => {
+      const name = String(item?.name ?? "").trim();
+      if (!name) return;
+      const key = name.toLowerCase();
+      if (!seen.has(key)) {
+        seen.set(key, {
+          name,
+          count: counts.get(key) || 0,
+          visual: getBrandVisual(name),
+        });
+      }
+    });
+    counts.forEach((count, key) => {
+      if (!seen.has(key)) {
+        const matched = list.find((p) => String(p.brand ?? "").trim().toLowerCase() === key);
+        const name = String(matched?.brand ?? key).trim();
+        seen.set(key, { name, count, visual: getBrandVisual(name) });
+      }
+    });
+    return [...seen.values()];
+  }, [config.brand, list]);
+
+  const selectedCategoryItem = useMemo(
+    () => categoryItems.find((c) => c.id === selectedCategoryId) || null,
+    [categoryItems, selectedCategoryId]
+  );
 
   const term = appliedFilters.searchText.trim().toLowerCase();
   const filteredProducts = list.filter((product) => {
@@ -522,41 +715,198 @@ function ProductPage() {
             onPressEnter={applyFilters}
             className="product-page-search"
           />
-          <Select
-            allowClear
-            placeholder="Category: All"
-            value={selectedCategoryId}
-            onChange={(id) => {
-              const next = id ?? null;
-              setSelectedCategoryId(next);
-              setAppliedFilters((prev) => ({ ...prev, categoryId: next }));
-              setCurrentPage(1);
-            }}
-            className="product-page-filter"
-            classNames={{ popup: { root: "product-page-select-dropdown" } }}
-            popupMatchSelectWidth={220}
-            options={(config.category || []).map((item) => ({
-              label: item.name,
-              value: Number(item.id),
-            }))}
-          />
-          <Select
-            allowClear
-            placeholder="Brand: All"
-            value={selectedBrand}
-            onChange={(brand) => {
-              const next = brand ?? null;
-              setSelectedBrand(next);
-              setAppliedFilters((prev) => ({ ...prev, brand: next }));
-              setCurrentPage(1);
-            }}
-            className="product-page-filter"
-            classNames={{ popup: { root: "product-page-select-dropdown" } }}
-            options={(config.brand || []).map((item) => ({
-              label: item.name,
-              value: item.name,
-            }))}
-          />
+          <div className="product-rich-filter-wrap" ref={categoryPickerRef}>
+            <button
+              type="button"
+              className={`product-rich-trigger ${categoryPickerOpen ? "is-open" : ""}`}
+              aria-haspopup="listbox"
+              aria-expanded={categoryPickerOpen}
+              aria-label="Filter by category"
+              onClick={() => {
+                setBrandPickerOpen(false);
+                setCategoryPickerOpen((open) => !open);
+              }}
+            >
+              <span>
+                {selectedCategoryItem ? `Category: ${selectedCategoryItem.name}` : "Category: All"}
+              </span>
+              <DownOutlined
+                className={`product-rich-arrow ${categoryPickerOpen ? "is-open" : ""}`}
+              />
+            </button>
+
+            {categoryPickerOpen && (
+              <div className="product-rich-dropdown" role="dialog" aria-label="Filter by category">
+                <div className="product-rich-header">
+                  <span>FILTER BY CATEGORY</span>
+                  <small>
+                    ({categoryItems.length}{" "}
+                    {categoryItems.length === 1 ? "Category" : "Categories"})
+                  </small>
+                </div>
+                <div className="product-rich-list" role="listbox">
+                  {categoryItems.map((cat) => {
+                    const active = selectedCategoryId === cat.id;
+                    return (
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={active}
+                        key={cat.id}
+                        className={`product-rich-option ${active ? "is-active" : ""}`}
+                        onClick={() => {
+                          const next = active ? null : cat.id;
+                          setSelectedCategoryId(next);
+                          setAppliedFilters((prev) => ({ ...prev, categoryId: next }));
+                          setCurrentPage(1);
+                          setCategoryPickerOpen(false);
+                        }}
+                      >
+                        <span
+                          className="product-rich-ico"
+                          style={{ background: cat.visual.iconBg }}
+                        >
+                          {cat.visual.icon}
+                        </span>
+                        <span className="product-rich-name" title={cat.name}>
+                          {cat.name}
+                        </span>
+                        <span
+                          className="product-rich-pill"
+                          style={{
+                            backgroundColor: cat.visual.pillBg,
+                            color: cat.visual.pillColor,
+                          }}
+                        >
+                          {cat.count} {cat.count === 1 ? "item" : "items"}
+                        </span>
+                        {active && <CheckOutlined className="product-rich-check" />}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={selectedCategoryId === null}
+                    className={`product-rich-option ${selectedCategoryId === null ? "is-active" : ""}`}
+                    onClick={() => {
+                      setSelectedCategoryId(null);
+                      setAppliedFilters((prev) => ({ ...prev, categoryId: null }));
+                      setCurrentPage(1);
+                      setCategoryPickerOpen(false);
+                    }}
+                  >
+                    <span className="product-rich-ico is-all">
+                      <MdApps aria-hidden="true" />
+                    </span>
+                    <span className="product-rich-name">All Categories</span>
+                    <span className="product-rich-pill is-all">
+                      {list.length} {list.length === 1 ? "item" : "items"}
+                    </span>
+                    {selectedCategoryId === null && (
+                      <CheckOutlined className="product-rich-check" />
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="product-rich-filter-wrap" ref={brandPickerRef}>
+            <button
+              type="button"
+              className={`product-rich-trigger ${brandPickerOpen ? "is-open" : ""}`}
+              aria-haspopup="listbox"
+              aria-expanded={brandPickerOpen}
+              aria-label="Filter by brand"
+              onClick={() => {
+                setCategoryPickerOpen(false);
+                setBrandPickerOpen((open) => !open);
+              }}
+            >
+              <span>{selectedBrand ? `Brand: ${selectedBrand}` : "Brand: All"}</span>
+              <DownOutlined
+                className={`product-rich-arrow ${brandPickerOpen ? "is-open" : ""}`}
+              />
+            </button>
+
+            {brandPickerOpen && (
+              <div className="product-rich-dropdown" role="dialog" aria-label="Filter by brand">
+                <div className="product-rich-header">
+                  <span>FILTER BY BRAND</span>
+                  <small>
+                    ({brandItems.length} {brandItems.length === 1 ? "Brand" : "Brands"})
+                  </small>
+                </div>
+                <div className="product-rich-list" role="listbox">
+                  {brandItems.map((brandItem) => {
+                    const active =
+                      selectedBrand &&
+                      selectedBrand.toLowerCase() === brandItem.name.toLowerCase();
+                    return (
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={Boolean(active)}
+                        key={brandItem.name}
+                        className={`product-rich-option ${active ? "is-active" : ""}`}
+                        onClick={() => {
+                          const next = active ? null : brandItem.name;
+                          setSelectedBrand(next);
+                          setAppliedFilters((prev) => ({ ...prev, brand: next }));
+                          setCurrentPage(1);
+                          setBrandPickerOpen(false);
+                        }}
+                      >
+                        <span
+                          className="product-rich-ico product-rich-brand-ico"
+                          style={{ background: brandItem.visual.bg }}
+                        >
+                          {brandItem.visual.short}
+                        </span>
+                        <span className="product-rich-name" title={brandItem.name}>
+                          {brandItem.name}
+                        </span>
+                        <span
+                          className="product-rich-pill"
+                          style={{
+                            backgroundColor: brandItem.visual.pillBg,
+                            color: brandItem.visual.pillColor,
+                          }}
+                        >
+                          {brandItem.count} {brandItem.count === 1 ? "item" : "items"}
+                        </span>
+                        {active && <CheckOutlined className="product-rich-check" />}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={selectedBrand === null}
+                    className={`product-rich-option ${selectedBrand === null ? "is-active" : ""}`}
+                    onClick={() => {
+                      setSelectedBrand(null);
+                      setAppliedFilters((prev) => ({ ...prev, brand: null }));
+                      setCurrentPage(1);
+                      setBrandPickerOpen(false);
+                    }}
+                  >
+                    <span className="product-rich-ico is-all">
+                      <MdStorefront aria-hidden="true" />
+                    </span>
+                    <span className="product-rich-name">All Brands</span>
+                    <span className="product-rich-pill is-all">
+                      {list.length} {list.length === 1 ? "item" : "items"}
+                    </span>
+                    {selectedBrand === null && (
+                      <CheckOutlined className="product-rich-check" />
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
           <Button
             className="product-primary-button"
             type="primary"
@@ -565,20 +915,66 @@ function ProductPage() {
           >
             Filter
           </Button>
-          <Button
-            className="product-export-button"
-            icon={<MdTableChart className="product-excel-icon" />}
-            onClick={exportToExcel}
-          >
-            Export Excel
-          </Button>
-          <Button
-            className="product-export-button"
-            icon={<MdPictureAsPdf className="product-pdf-icon" />}
-            onClick={exportToPdf}
-          >
-            Export PDF
-          </Button>
+          <div className="product-export-wrap" ref={exportMenuRef}>
+            <button
+              type="button"
+              className={`product-export-trigger ${exportMenuOpen ? "is-open" : ""}`}
+              aria-haspopup="menu"
+              aria-expanded={exportMenuOpen}
+              onClick={() => {
+                setCategoryPickerOpen(false);
+                setBrandPickerOpen(false);
+                setExportMenuOpen((open) => !open);
+              }}
+            >
+              <DownloadOutlined style={{ fontSize: 15 }} aria-hidden="true" />
+              <span>Export Data</span>
+              <DownOutlined
+                style={{ fontSize: 11 }}
+                className={`product-export-chevron ${exportMenuOpen ? "is-open" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {exportMenuOpen && (
+              <div className="product-export-menu" role="menu" aria-label="Export products">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="product-export-option"
+                  onClick={() => {
+                    setExportMenuOpen(false);
+                    exportToExcel();
+                  }}
+                >
+                  <span className="product-export-ico is-excel" aria-hidden="true">
+                    <MdTableView />
+                  </span>
+                  <span className="product-export-option-text">
+                    <strong>Export as Excel</strong>
+                    <small>Spreadsheet format (.xlsx)</small>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="product-export-option"
+                  onClick={() => {
+                    setExportMenuOpen(false);
+                    exportToPdf();
+                  }}
+                >
+                  <span className="product-export-ico is-pdf" aria-hidden="true">
+                    <MdPictureAsPdf />
+                  </span>
+                  <span className="product-export-option-text">
+                    <strong>Export as PDF</strong>
+                    <small>Printable document (.pdf)</small>
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
           <Button
             className="product-primary-button product-page-new"
             type="primary"
@@ -592,25 +988,42 @@ function ProductPage() {
         <Modal
           open={visible}
           forceRender
-          title={editingId ? "Edit Product" : "New Product"}
+          title={null}
           footer={null}
           onCancel={closeModal}
-          width={640}
+          width={680}
+          centered
+          closeIcon={<MdClose />}
+          className="product-form-modal"
         >
+          <div className="product-modal-head">
+            <div className="product-modal-badge">
+              <MdViewInAr />
+            </div>
+            <div className="product-modal-title-wrap">
+              <h3>{editingId ? "Edit Product" : "New Product"}</h3>
+              <p>Add a new product to inventory, set pricing, stock levels, and upload images.</p>
+            </div>
+          </div>
+
           <Form
             form={form}
             layout="vertical"
             onFinish={saveProduct}
             initialValues={{ status: 1, qty: 0, price: 0, discount: 0 }}
+            className="product-modal-form"
           >
-            <Row gutter={16}>
+            <Row gutter={[16, 4]}>
               <Col xs={24} sm={12}>
                 <Form.Item
                   name="name"
                   label="Product Name"
                   rules={[{ required: true, message: "Please enter a product name." }]}
                 >
-                  <Input placeholder="Product name" />
+                  <Input
+                    prefix={<MdViewInAr className="product-input-ico" />}
+                    placeholder='Enter product name (e.g., MacBook Pro 14" M3)'
+                  />
                 </Form.Item>
               </Col>
               <Col xs={24} sm={12}>
@@ -620,7 +1033,8 @@ function ProductPage() {
                   rules={[{ required: true, message: "Please select a category." }]}
                 >
                   <Select
-                    placeholder="Select category"
+                    prefix={<MdLabelOutline className="product-input-ico" />}
+                    placeholder="Select Category (e.g., Laptops, Accessories)"
                     options={(config.category || []).map((item) => ({
                       label: item.name,
                       value: Number(item.id),
@@ -635,7 +1049,8 @@ function ProductPage() {
                   rules={[{ required: true, message: "Please select or enter a brand." }]}
                 >
                   <Select
-                    placeholder="Select brand"
+                    prefix={<MdStorefront className="product-input-ico" />}
+                    placeholder="Select Brand (e.g., Apple, Dell, Lenovo)"
                     options={(config.brand || []).map((item) => ({
                       label: item.name,
                       value: item.name,
@@ -645,26 +1060,40 @@ function ProductPage() {
               </Col>
               <Col xs={24} sm={12}>
                 <Form.Item name="barcode" label="Barcode">
-                  <Input disabled placeholder="Generated when product is saved" />
-                </Form.Item>
-              </Col>
-              <Col xs={24} sm={12}>
-                <Form.Item name="price" label="Price">
-                  <InputNumber
-                    min={0}
-                    precision={2}
-                    placeholder="Price"
-                    style={{ width: "100%" }}
+                  <Input
+                    disabled
+                    prefix={<MdQrCodeScanner className="product-input-ico" />}
+                    placeholder="Auto-generated SKU (e.g., P027)"
                   />
                 </Form.Item>
               </Col>
               <Col xs={24} sm={12}>
-                <Form.Item name="qty" label="Quantity">
+                <Form.Item
+                  name="price"
+                  label="Price ($)"
+                  rules={[{ required: true, message: "Please enter product price." }]}
+                >
+                  <InputNumber
+                    min={0}
+                    precision={2}
+                    prefix={<span className="product-currency-prefix">$</span>}
+                    placeholder="0.00"
+                    className="product-modal-number"
+                  />
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={12}>
+                <Form.Item
+                  name="qty"
+                  label="Quantity"
+                  rules={[{ required: true, message: "Please enter stock quantity." }]}
+                >
                   <InputNumber
                     min={0}
                     precision={0}
-                    placeholder="Quantity"
-                    style={{ width: "100%" }}
+                    prefix={<MdInventory2 className="product-input-ico" />}
+                    placeholder="0"
+                    className="product-modal-number"
                   />
                 </Form.Item>
               </Col>
@@ -673,92 +1102,137 @@ function ProductPage() {
                   <Select
                     placeholder="Select status"
                     options={[
-                      { label: "Active", value: 1 },
-                      { label: "Inactive", value: 0 },
+                      {
+                        value: 1,
+                        label: (
+                          <span className="product-status-opt">
+                            <span className="product-status-dot is-active" /> Active
+                          </span>
+                        ),
+                      },
+                      {
+                        value: 0,
+                        label: (
+                          <span className="product-status-opt">
+                            <span className="product-status-dot is-inactive" /> Inactive
+                          </span>
+                        ),
+                      },
                     ]}
                   />
                 </Form.Item>
               </Col>
               <Col xs={24} sm={12}>
-                <Form.Item name="discount" label="Discount">
+                <Form.Item name="discount" label="Discount (%)">
                   <InputNumber
                     min={0}
+                    max={100}
                     precision={2}
-                    placeholder="Discount"
-                    style={{ width: "100%" }}
+                    suffix="%"
+                    placeholder="0.00"
+                    className="product-modal-number"
                   />
                 </Form.Item>
               </Col>
               <Col xs={24} sm={12}>
                 <Form.Item name="Description" label="Description">
-                  <Input.TextArea rows={2} placeholder="Description" />
+                  <div className="product-textarea-wrap">
+                    <MdDescription className="product-textarea-ico" />
+                    <Input.TextArea
+                      rows={3}
+                      placeholder="Enter product specifications and details..."
+                    />
+                  </div>
                 </Form.Item>
               </Col>
               <Col xs={24} sm={12}>
                 <Form.Item name="warranty" label="Warranty">
-                  <Input maxLength={255} placeholder="e.g. 1 Year" />
+                  <Input
+                    maxLength={255}
+                    prefix={<MdVerifiedUser className="product-input-ico" />}
+                    placeholder="e.g., 1 Year Warranty"
+                  />
                 </Form.Item>
               </Col>
+
               <Col span={24}>
-                <Form.Item
-                  name="main_image"
-                  label="Image"
-                  valuePropName="fileList"
-                  getValueFromEvent={(event) => event?.fileList || []}
-                >
-                  <Upload
-                    listType="picture-card"
-                    maxCount={1}
-                    accept="image/jpeg,image/png,image/webp,image/gif"
-                    beforeUpload={(file) => {
-                      if (file.size > 5 * 1024 * 1024) {
-                        message.error("Image must be 5 MB or smaller.");
-                        return Upload.LIST_IGNORE;
-                      }
-                      return false;
-                    }}
-                  >
-                    <div>+ Upload</div>
-                  </Upload>
-                </Form.Item>
-              </Col>
-              <Col span={24}>
-                <Form.Item
-                  name="additional_images"
-                  label="Image (Optional)"
-                  valuePropName="fileList"
-                  getValueFromEvent={(event) => event?.fileList || []}
-                >
-                  <Upload
-                    listType="picture-card"
-                    multiple
-                    maxCount={5}
-                    accept="image/jpeg,image/png,image/webp,image/gif"
-                    beforeUpload={(file) => {
-                      if (file.size > 5 * 1024 * 1024) {
-                        message.error("Each image must be 5 MB or smaller.");
-                        return Upload.LIST_IGNORE;
-                      }
-                      return false;
-                    }}
-                  >
-                    <div>+ Upload</div>
-                  </Upload>
-                </Form.Item>
+                <div className="product-images-heading">Product Images</div>
+                <Row gutter={14}>
+                  <Col xs={24} sm={12}>
+                    <Form.Item
+                      name="main_image"
+                      valuePropName="fileList"
+                      getValueFromEvent={(event) => event?.fileList || []}
+                      className="product-upload-item"
+                    >
+                      <Upload
+                        listType="picture-card"
+                        maxCount={1}
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        className="product-dropzone product-dropzone--primary"
+                        beforeUpload={(file) => {
+                          if (file.size > 5 * 1024 * 1024) {
+                            message.error("Image must be 5 MB or smaller.");
+                            return Upload.LIST_IGNORE;
+                          }
+                          return false;
+                        }}
+                      >
+                        <div className="product-dropzone-inner">
+                          <MdCloudUpload className="product-dropzone-ico" />
+                          <strong>+ Upload Main Image</strong>
+                          <span>Primary image</span>
+                        </div>
+                      </Upload>
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} sm={12}>
+                    <Form.Item
+                      name="additional_images"
+                      valuePropName="fileList"
+                      getValueFromEvent={(event) => event?.fileList || []}
+                      className="product-upload-item"
+                    >
+                      <Upload
+                        listType="picture-card"
+                        multiple
+                        maxCount={5}
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        className="product-dropzone product-dropzone--secondary"
+                        beforeUpload={(file) => {
+                          if (file.size > 5 * 1024 * 1024) {
+                            message.error("Each image must be 5 MB or smaller.");
+                            return Upload.LIST_IGNORE;
+                          }
+                          return false;
+                        }}
+                      >
+                        <div className="product-dropzone-inner">
+                          <MdCloudUpload className="product-dropzone-ico" />
+                          <strong>+ Upload Additional Image</strong>
+                          <span>Optional (up to 5)</span>
+                        </div>
+                      </Upload>
+                    </Form.Item>
+                  </Col>
+                </Row>
               </Col>
             </Row>
 
-            <Space>
-              <Button onClick={closeModal}>Cancel</Button>
+            <div className="product-modal-footer">
+              <Button className="product-modal-cancel" onClick={closeModal}>
+                Cancel
+              </Button>
               <Button
-                className="product-primary-button"
+                className="product-modal-submit"
                 type="primary"
                 htmlType="submit"
                 loading={loading}
+                icon={<MdAdd />}
               >
-                {editingId ? "Update" : "Save"}
+                {editingId ? "Update Product" : "Add Product"}
               </Button>
-            </Space>
+            </div>
           </Form>
         </Modal>
 

@@ -1,5 +1,5 @@
 import { Button, Image } from "antd";
-import { MdAdd } from "react-icons/md";
+import { MdOutlineShoppingCart } from "react-icons/md";
 import style from "./ProductItem.module.css";
 
 function ProductItem({
@@ -111,14 +111,14 @@ function ProductItem({
         </div>
 
         <Button
-          type="default"
+          type="primary"
           className={`${style.addButton} ${cartQuantity > 0 ? style.addButtonActive : ""}`}
-          icon={<MdAdd />}
+          icon={<MdOutlineShoppingCart />}
           onClick={handleAdd}
           disabled={!hasValidPrice || !hasValidDiscount || isOutOfStock || isAtStockLimit}
           aria-label={`Add ${name} to cart`}
         >
-          {cartQuantity > 0 ? `Add (${cartQuantity})` : "Add"}
+          {cartQuantity > 0 ? `Add to Cart (${cartQuantity})` : "Add to Cart"}
         </Button>
       </div>
     </div>

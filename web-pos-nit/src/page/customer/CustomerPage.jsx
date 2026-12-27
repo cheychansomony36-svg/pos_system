@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Button,
   Col,
@@ -15,21 +15,37 @@ import {
 } from "antd";
 import {
   MdAdd,
+  MdApps,
+  MdCalendarToday,
   MdCheck,
+  MdClose,
   MdDelete,
-  MdDownload,
   MdEdit,
   MdEmail,
   MdFilterAlt,
   MdGroups,
+  MdKeyboardArrowDown,
+  MdLabelOutline,
+  MdLocalOffer,
   MdLocationOn,
+  MdMoneyOff,
+  MdPercent,
+  MdPerson,
   MdPersonAdd,
+  MdPersonOutline,
   MdPhone,
   MdPictureAsPdf,
+  MdRefresh,
+  MdShoppingCart,
+  MdSpa,
   MdStar,
+  MdTableView,
   MdTrendingUp,
   MdVisibility,
+  MdWc,
+  MdWorkspacePremium,
 } from "react-icons/md";
+import { DownloadOutlined, SearchOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
@@ -259,6 +275,52 @@ function CustomerPage() {
   const [appliedDiscountFilter, setAppliedDiscountFilter] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [typePickerOpen, setTypePickerOpen] = useState(false);
+  const [discountPickerOpen, setDiscountPickerOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const typePickerRef = useRef(null);
+  const discountPickerRef = useRef(null);
+  const exportMenuRef = useRef(null);
+  const searchInputRef = useRef(null);
+
+  useEffect(() => {
+    const handleShortcut = (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", handleShortcut);
+    return () => document.removeEventListener("keydown", handleShortcut);
+  }, []);
+
+  useEffect(() => {
+    if (!typePickerOpen && !discountPickerOpen && !exportMenuOpen) return undefined;
+    const handleOutside = (event) => {
+      if (typePickerRef.current && !typePickerRef.current.contains(event.target)) {
+        setTypePickerOpen(false);
+      }
+      if (discountPickerRef.current && !discountPickerRef.current.contains(event.target)) {
+        setDiscountPickerOpen(false);
+      }
+      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setTypePickerOpen(false);
+        setDiscountPickerOpen(false);
+        setExportMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [typePickerOpen, discountPickerOpen, exportMenuOpen]);
 
   useEffect(() => {
     let active = true;
@@ -532,6 +594,15 @@ function CustomerPage() {
     const ricePct = totalDir ? Math.round((riceCount / totalDir) * 100) : 0;
     const retailPct = totalDir ? Math.max(0, 100 - vipPct - ricePct) : 0;
 
+    const discountedCount = customers.filter(
+      (c) =>
+        String(c.discount_type ?? "none").toLowerCase() !== "none" &&
+        Number(c.discount_value) > 0
+    ).length;
+    const noDiscountCount = Math.max(0, totalDir - discountedCount);
+    const discountedPct = totalDir ? Math.round((discountedCount / totalDir) * 100) : 0;
+    const noDiscountPct = totalDir ? Math.max(0, 100 - discountedPct) : 0;
+
     // Top buyer & retention rate from buyerOrders
     let topBuyer = null;
     let buyersWithOrders = 0;
@@ -576,6 +647,10 @@ function CustomerPage() {
         vipPct,
         ricePct,
         retailPct,
+        discountedCount,
+        noDiscountCount,
+        discountedPct,
+        noDiscountPct,
       },
       topBuyer,
       retentionRate,
@@ -644,6 +719,60 @@ function CustomerPage() {
             <span className="cust-hub-pill">
               Total: {customers.length} Customers • Active Hub
             </span>
+          </div>
+          <div className="cust-export-wrap" ref={exportMenuRef}>
+            <button
+              type="button"
+              className={`cust-export-trigger ${exportMenuOpen ? "is-open" : ""}`}
+              aria-haspopup="menu"
+              aria-expanded={exportMenuOpen}
+              onClick={() => setExportMenuOpen((open) => !open)}
+            >
+              <DownloadOutlined />
+              <span>Export Data</span>
+              <MdKeyboardArrowDown
+                size={12}
+                className={`cust-export-chevron ${exportMenuOpen ? "is-open" : ""}`}
+              />
+            </button>
+            {exportMenuOpen && (
+              <div className="cust-export-menu" role="menu" aria-label="Export customer options">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="cust-export-option"
+                  onClick={() => {
+                    setExportMenuOpen(false);
+                    handleExportExcel();
+                  }}
+                >
+                  <span className="cust-export-ico is-excel" aria-hidden="true">
+                    <MdTableView />
+                  </span>
+                  <span className="cust-export-option-text">
+                    <strong>Export as Excel</strong>
+                    <small>Spreadsheet format (.xlsx)</small>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="cust-export-option"
+                  onClick={() => {
+                    setExportMenuOpen(false);
+                    handleExportPDF();
+                  }}
+                >
+                  <span className="cust-export-ico is-pdf" aria-hidden="true">
+                    <MdPictureAsPdf />
+                  </span>
+                  <span className="cust-export-option-text">
+                    <strong>Export as PDF</strong>
+                    <small>Printable document (.pdf)</small>
+                  </span>
+                </button>
+              </div>
+            )}
           </div>
         </header>
 
@@ -746,44 +875,241 @@ function CustomerPage() {
           <section className="cust-main-panel">
             <div className="cust-toolbar">
               <Input
+                ref={searchInputRef}
                 allowClear
                 className="cust-search-input"
                 aria-label="Search customers"
-                placeholder="Search customers by name, phone, email, address, discount..."
+                prefix={<SearchOutlined className="cust-search-prefix-ico" aria-hidden="true" />}
+                suffix={
+                  <kbd className="cust-search-kbd" aria-hidden="true">
+                    ⌘K
+                  </kbd>
+                }
+                placeholder="Search customers by name, phone, email..."
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
                 onPressEnter={applyFilter}
               />
-              <Select
-                allowClear
-                className="cust-filter-select"
-                placeholder="Type: All"
-                value={customerType}
-                onChange={(val) => {
-                  const next = val ?? null;
-                  setCustomerType(next);
-                  setAppliedCustomerType(next);
-                  setCurrentPage(1);
-                }}
-                options={customerTypeOptions}
-              />
-              <Select
-                allowClear
-                className="cust-filter-select"
-                placeholder="Discount: All"
-                value={discountFilter}
-                onChange={(val) => {
-                  const next = val ?? null;
-                  setDiscountFilter(next);
-                  setAppliedDiscountFilter(next);
-                  setCurrentPage(1);
-                }}
-                options={[
-                  { value: "discounted", label: "Has Discount" },
-                  { value: "none", label: "No Discount" },
-                ]}
-              />
-              <Button className="cust-btn-reset" onClick={resetFilters}>
+              <div className="cust-rich-select-wrap" ref={typePickerRef}>
+                <button
+                  type="button"
+                  className={`cust-rich-trigger cust-rich-trigger--type ${
+                    typePickerOpen ? "is-open" : ""
+                  }`}
+                  aria-haspopup="listbox"
+                  aria-expanded={typePickerOpen}
+                  onClick={() => {
+                    setDiscountPickerOpen(false);
+                    setTypePickerOpen((open) => !open);
+                  }}
+                >
+                  <span className="cust-trigger-badge cust-trigger-badge--blue" aria-hidden="true">
+                    <MdPerson />
+                  </span>
+                  <span className="cust-rich-trigger-label">
+                    {customerType === "VIP"
+                      ? "Type: VIP"
+                      : customerType === "RICE"
+                        ? "Type: RICE"
+                        : customerType === "NORMAL"
+                          ? "Type: Normal"
+                          : "Type: All"}
+                  </span>
+                  <MdKeyboardArrowDown
+                    className={`cust-rich-arrow ${typePickerOpen ? "is-open" : ""}`}
+                    aria-hidden="true"
+                  />
+                </button>
+                {typePickerOpen && (
+                  <div className="cust-rich-dropdown" role="dialog" aria-label="Select customer type">
+                    <div className="cust-rich-kicker">SELECT CUSTOMER TYPE</div>
+                    <div className="cust-rich-list" role="listbox">
+                      {[
+                        {
+                          value: "VIP",
+                          title: "VIP",
+                          subtitle: "Premium tier & discounts",
+                          pct: `${customerStats.segmentation.vipPct}% of users`,
+                          tone: "vip",
+                          icon: MdWorkspacePremium,
+                        },
+                        {
+                          value: "RICE",
+                          title: "RICE / Wholesale",
+                          subtitle: "Wholesale & bulk buyers",
+                          pct: `${customerStats.segmentation.ricePct}% of users`,
+                          tone: "rice",
+                          icon: MdSpa,
+                        },
+                        {
+                          value: "NORMAL",
+                          title: "Normal (Retail)",
+                          subtitle: "Standard retail buyers",
+                          pct: `${customerStats.segmentation.retailPct}% of users`,
+                          tone: "normal",
+                          icon: MdPerson,
+                        },
+                      ].map((item) => {
+                        const Icon = item.icon;
+                        const active = customerType === item.value;
+                        return (
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={active}
+                            key={item.value}
+                            className={`cust-rich-option ${active ? "is-active" : ""}`}
+                            onClick={() => {
+                              setCustomerType(item.value);
+                              setAppliedCustomerType(item.value);
+                              setCurrentPage(1);
+                              setTypePickerOpen(false);
+                            }}
+                          >
+                            <span className={`cust-rich-ico tone-${item.tone}`}>
+                              <Icon aria-hidden="true" />
+                            </span>
+                            <span className="cust-rich-text">
+                              <strong>{item.title}</strong>
+                              <small>{item.subtitle}</small>
+                            </span>
+                            <span className={`cust-rich-pill tone-${item.tone}`}>{item.pct}</span>
+                          </button>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={customerType === null}
+                        className={`cust-rich-option ${customerType === null ? "is-active" : ""}`}
+                        onClick={() => {
+                          setCustomerType(null);
+                          setAppliedCustomerType(null);
+                          setCurrentPage(1);
+                          setTypePickerOpen(false);
+                        }}
+                      >
+                        <span className="cust-rich-ico tone-all">
+                          <MdApps aria-hidden="true" />
+                        </span>
+                        <span className="cust-rich-text">
+                          <strong>All Types</strong>
+                        </span>
+                      </button>
+                    </div>
+                    <div className="cust-rich-footer">
+                      <MdCheck aria-hidden="true" />
+                      <span>Filter by customer segment</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="cust-rich-select-wrap" ref={discountPickerRef}>
+                <button
+                  type="button"
+                  className={`cust-rich-trigger cust-rich-trigger--discount ${
+                    discountPickerOpen ? "is-open" : ""
+                  }`}
+                  aria-haspopup="listbox"
+                  aria-expanded={discountPickerOpen}
+                  onClick={() => {
+                    setTypePickerOpen(false);
+                    setDiscountPickerOpen((open) => !open);
+                  }}
+                >
+                  <span className="cust-trigger-badge cust-trigger-badge--amber" aria-hidden="true">
+                    <MdLocalOffer />
+                  </span>
+                  <span className="cust-rich-trigger-label">
+                    {discountFilter === "discounted"
+                      ? "Discount: Has Discount"
+                      : discountFilter === "none"
+                        ? "Discount: No Discount"
+                        : "Discount: All"}
+                  </span>
+                  <MdKeyboardArrowDown
+                    className={`cust-rich-arrow ${discountPickerOpen ? "is-open" : ""}`}
+                    aria-hidden="true"
+                  />
+                </button>
+                {discountPickerOpen && (
+                  <div className="cust-rich-dropdown" role="dialog" aria-label="Select discount filter">
+                    <div className="cust-rich-kicker">SELECT DISCOUNT FILTER</div>
+                    <div className="cust-rich-list" role="listbox">
+                      {[
+                        {
+                          value: "discounted",
+                          title: "Has Discount",
+                          subtitle: "VIP & promotional rates",
+                          pct: `${customerStats.segmentation.discountedPct}% of users`,
+                          tone: "discount-yes",
+                          icon: MdLocalOffer,
+                        },
+                        {
+                          value: "none",
+                          title: "No Discount",
+                          subtitle: "Standard list price",
+                          pct: `${customerStats.segmentation.noDiscountPct}% of users`,
+                          tone: "discount-no",
+                          icon: MdMoneyOff,
+                        },
+                      ].map((item) => {
+                        const Icon = item.icon;
+                        const active = discountFilter === item.value;
+                        return (
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={active}
+                            key={item.value}
+                            className={`cust-rich-option ${active ? "is-active" : ""}`}
+                            onClick={() => {
+                              setDiscountFilter(item.value);
+                              setAppliedDiscountFilter(item.value);
+                              setCurrentPage(1);
+                              setDiscountPickerOpen(false);
+                            }}
+                          >
+                            <span className={`cust-rich-ico tone-${item.tone}`}>
+                              <Icon aria-hidden="true" />
+                            </span>
+                            <span className="cust-rich-text">
+                              <strong>{item.title}</strong>
+                              <small>{item.subtitle}</small>
+                            </span>
+                            <span className={`cust-rich-pill tone-${item.tone}`}>{item.pct}</span>
+                          </button>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={discountFilter === null}
+                        className={`cust-rich-option ${discountFilter === null ? "is-active" : ""}`}
+                        onClick={() => {
+                          setDiscountFilter(null);
+                          setAppliedDiscountFilter(null);
+                          setCurrentPage(1);
+                          setDiscountPickerOpen(false);
+                        }}
+                      >
+                        <span className="cust-rich-ico tone-all">
+                          <MdApps aria-hidden="true" />
+                        </span>
+                        <span className="cust-rich-text">
+                          <strong>All Discounts</strong>
+                        </span>
+                      </button>
+                    </div>
+                    <div className="cust-rich-footer">
+                      <MdCheck aria-hidden="true" />
+                      <span>Filter by discount eligibility</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+              <Button className="cust-btn-reset" icon={<MdRefresh />} onClick={resetFilters}>
                 Reset
               </Button>
               <Button className="cust-btn-filter" icon={<MdFilterAlt />} onClick={applyFilter}>
@@ -1007,7 +1333,7 @@ function CustomerPage() {
             </div>
 
             <div className="cust-side-card">
-              <h2 className="cust-side-title">Quick Actions & Export</h2>
+              <h2 className="cust-side-title">Quick Actions</h2>
               <div className="cust-quick-actions">
                 <button
                   type="button"
@@ -1029,16 +1355,6 @@ function CustomerPage() {
                       : "Filter Discounted"}
                   </span>
                 </button>
-                <div className="cust-export-row">
-                  <button type="button" className="cust-export-btn" onClick={handleExportExcel}>
-                    <MdDownload size={15} />
-                    <span>Excel</span>
-                  </button>
-                  <button type="button" className="cust-export-btn" onClick={handleExportPDF}>
-                    <MdPictureAsPdf size={15} />
-                    <span>PDF</span>
-                  </button>
-                </div>
               </div>
             </div>
           </aside>
@@ -1048,14 +1364,21 @@ function CustomerPage() {
           title="Customer Profile"
           open={Boolean(viewingCustomer)}
           onCancel={() => setViewingCustomer(null)}
+          className="cust-profile-modal"
           footer={[
-            <Button key="close" onClick={() => setViewingCustomer(null)}>
+            <Button
+              key="close"
+              className="cust-profile-close-btn"
+              onClick={() => setViewingCustomer(null)}
+            >
               Close
             </Button>,
             viewingCustomer && (
               <Button
                 key="edit"
                 type="primary"
+                icon={<MdEdit />}
+                className="cust-profile-edit-btn"
                 onClick={() => {
                   const target = viewingCustomer;
                   setViewingCustomer(null);
@@ -1066,109 +1389,173 @@ function CustomerPage() {
               </Button>
             ),
           ]}
-          width={560}
+          width={580}
         >
-          {viewingCustomer && (
-            <div>
-              <div className="cust-profile-header">
-                <div
-                  className="cust-avatar-circle"
-                  style={{
-                    backgroundColor:
-                      AVATAR_PALETTE[(Number(viewingCustomer.id) || 0) % AVATAR_PALETTE.length],
-                    width: 52,
-                    height: 52,
-                    fontSize: 17,
-                  }}
-                >
-                  {getInitials(viewingCustomer.name)}
+          {viewingCustomer && (() => {
+            const catMeta = getCategoryMeta(viewingCustomer.customer_category);
+            const discountMeta = formatDiscountSummary(viewingCustomer);
+            const orderInfo = customerOrderMap.get(String(viewingCustomer.id));
+            const orderCount = orderInfo?.count || 0;
+            const orderTotal = orderInfo?.totalSpent || 0;
+            const genderLabel = formatGenderLabel(viewingCustomer.gender);
+
+            return (
+              <div className="cust-profile-body">
+                <div className="cust-profile-header">
+                  <div className="cust-profile-avatar">
+                    {getInitials(viewingCustomer.name)}
+                  </div>
+                  <div className="cust-profile-identity">
+                    <h3>{viewingCustomer.name}</h3>
+                    <div className="cust-profile-subrow">
+                      <span className="cust-profile-code">
+                        {formatCustomerCode(viewingCustomer.id)}
+                      </span>
+                      <span className={`cust-profile-tier ${catMeta.badgeClass}`}>
+                        {catMeta.label === "VIP" && <MdStar aria-hidden="true" />}
+                        {catMeta.label}
+                      </span>
+                      <span className="cust-profile-status-pill">
+                        Active Customer
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
-                    {viewingCustomer.name}
-                  </h3>
-                  <div style={{ color: "#64748b", fontSize: 13 }}>
-                    {formatCustomerCode(viewingCustomer.id)} •{" "}
-                    {getCategoryMeta(viewingCustomer.customer_category).label}
+
+                <div className="cust-profile-grid">
+                  <div className="cust-profile-field">
+                    <div className="cust-profile-field-label">
+                      <MdPhone aria-hidden="true" />
+                      <span>Phone</span>
+                    </div>
+                    <div className="cust-profile-field-value">
+                      {viewingCustomer.tel || "—"}
+                    </div>
+                  </div>
+
+                  <div className="cust-profile-field">
+                    <div className="cust-profile-field-label">
+                      <MdEmail aria-hidden="true" />
+                      <span>Email</span>
+                    </div>
+                    <div className="cust-profile-field-value">
+                      {viewingCustomer.email || "—"}
+                    </div>
+                  </div>
+
+                  <div className="cust-profile-field">
+                    <div className="cust-profile-field-label">
+                      <MdPersonOutline aria-hidden="true" />
+                      <span>Gender</span>
+                    </div>
+                    <div className="cust-profile-field-value">
+                      <span className={`cust-profile-gender-pill ${genderLabel === "Female" ? "is-female" : "is-male"}`}>
+                        {genderLabel}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="cust-profile-field">
+                    <div className="cust-profile-field-label">
+                      <MdLocalOffer aria-hidden="true" />
+                      <span>Discount</span>
+                    </div>
+                    <div className="cust-profile-field-value">
+                      <span className={`cust-profile-discount-pill ${discountMeta.hasDiscount ? "is-discounted" : ""}`}>
+                        {discountMeta.text}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="cust-profile-field">
+                    <div className="cust-profile-field-label">
+                      <MdShoppingCart aria-hidden="true" />
+                      <span>Recent Orders (60d)</span>
+                    </div>
+                    <div className="cust-profile-field-value">
+                      <span className="cust-profile-orders-pill">
+                        <span>{orderCount} {orderCount === 1 ? "order" : "orders"} (${orderTotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })})</span>
+                        <MdTrendingUp aria-hidden="true" />
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="cust-profile-field">
+                    <div className="cust-profile-field-label">
+                      <MdCalendarToday aria-hidden="true" />
+                      <span>Created At</span>
+                    </div>
+                    <div className="cust-profile-field-value">
+                      {viewingCustomer.create_at
+                        ? dayjs(viewingCustomer.create_at).format("YYYY-MM-DD HH:mm")
+                        : "—"}
+                    </div>
+                  </div>
+
+                  <div className="cust-profile-field cust-profile-field--full">
+                    <div className="cust-profile-field-label">
+                      <MdLocationOn aria-hidden="true" />
+                      <span>Address</span>
+                    </div>
+                    <div className="cust-profile-field-value">
+                      {viewingCustomer.address || "—"}
+                    </div>
                   </div>
                 </div>
               </div>
-              <div className="cust-profile-grid">
-                <div className="cust-profile-field">
-                  <div className="cust-profile-field-label">Phone</div>
-                  <div className="cust-profile-field-value">{viewingCustomer.tel || "—"}</div>
-                </div>
-                <div className="cust-profile-field">
-                  <div className="cust-profile-field-label">Email</div>
-                  <div className="cust-profile-field-value">{viewingCustomer.email || "—"}</div>
-                </div>
-                <div className="cust-profile-field">
-                  <div className="cust-profile-field-label">Gender</div>
-                  <div className="cust-profile-field-value">
-                    {formatGenderLabel(viewingCustomer.gender)}
-                  </div>
-                </div>
-                <div className="cust-profile-field">
-                  <div className="cust-profile-field-label">Discount</div>
-                  <div className="cust-profile-field-value">
-                    {formatDiscountSummary(viewingCustomer).text}
-                  </div>
-                </div>
-                <div className="cust-profile-field">
-                  <div className="cust-profile-field-label">Recent Orders (60d)</div>
-                  <div className="cust-profile-field-value">
-                    {customerOrderMap.get(String(viewingCustomer.id))?.count || 0} orders ($
-                    {(
-                      customerOrderMap.get(String(viewingCustomer.id))?.totalSpent || 0
-                    ).toFixed(2)}
-                    )
-                  </div>
-                </div>
-                <div className="cust-profile-field">
-                  <div className="cust-profile-field-label">Created At</div>
-                  <div className="cust-profile-field-value">
-                    {viewingCustomer.create_at
-                      ? dayjs(viewingCustomer.create_at).format("YYYY-MM-DD HH:mm")
-                      : "—"}
-                  </div>
-                </div>
-                <div className="cust-profile-field cust-profile-field--full">
-                  <div className="cust-profile-field-label">Address</div>
-                  <div className="cust-profile-field-value">{viewingCustomer.address || "—"}</div>
-                </div>
-              </div>
-            </div>
-          )}
+            );
+          })()}
         </Modal>
 
         <Modal
-          title={editingId === null ? "New Customer" : "Edit Customer"}
+          title={null}
           open={visible}
           onCancel={closeModal}
           footer={null}
-          width={720}
+          width={660}
+          centered
+          closeIcon={<MdClose />}
+          className="cust-form-modal"
           forceRender
         >
-          <Form form={form} layout="vertical" onFinish={saveCustomer}>
-            <Row gutter={16}>
+          <div className="cust-modal-head">
+            <div className="cust-modal-badge">
+              <MdPersonAdd />
+            </div>
+            <div className="cust-modal-title-wrap">
+              <h3>{editingId === null ? "New Customer" : "Edit Customer"}</h3>
+              <p>Add a new client to the directory, manage segmentation, and assign discount profiles.</p>
+            </div>
+          </div>
+
+          <Form form={form} layout="vertical" onFinish={saveCustomer} className="cust-modal-form">
+            <Row gutter={[16, 4]}>
               <Col xs={24} md={12}>
                 <Form.Item
                   name="name"
-                  label="Name"
+                  label="Customer Name"
                   rules={[{ required: true, message: "Please enter a customer name." }]}
                 >
-                  <Input placeholder="Customer name" maxLength={120} />
+                  <Input
+                    prefix={<MdPersonOutline className="cust-input-ico" />}
+                    placeholder="Enter full name (e.g., Keo Monika)"
+                    maxLength={120}
+                  />
                 </Form.Item>
               </Col>
               <Col xs={24} md={12}>
-                <Form.Item name="tel" label="Tel">
-                  <Input placeholder="Telephone number" maxLength={18} />
+                <Form.Item name="tel" label="Telephone Number">
+                  <Input
+                    prefix={<MdPhone className="cust-input-ico" />}
+                    placeholder="Enter phone number (e.g., +855 12 345 678)"
+                    maxLength={18}
+                  />
                 </Form.Item>
               </Col>
               <Col xs={24} md={12}>
                 <Form.Item
                   name="email"
-                  label="Email"
+                  label="Email Address"
                   rules={[
                     { type: "email", message: "Please enter a valid Gmail address." },
                     {
@@ -1179,7 +1566,11 @@ function CustomerPage() {
                     },
                   ]}
                 >
-                  <Input placeholder="customer@gmail.com" maxLength={120} />
+                  <Input
+                    prefix={<MdEmail className="cust-input-ico" />}
+                    placeholder="customer@gmail.com"
+                    maxLength={120}
+                  />
                 </Form.Item>
               </Col>
               <Col xs={24} md={12}>
@@ -1188,12 +1579,24 @@ function CustomerPage() {
                   label="Gender"
                   rules={[{ required: true, message: "Please select a gender." }]}
                 >
-                  <Select options={[{ value: 1, label: "Male" }, { value: 0, label: "Female" }]} />
+                  <Select
+                    placeholder="Select Gender"
+                    prefix={<MdWc className="cust-input-ico" />}
+                    options={[
+                      { value: 0, label: "Female" },
+                      { value: 1, label: "Male" },
+                    ]}
+                  />
                 </Form.Item>
               </Col>
               <Col xs={24} md={12}>
-                <Form.Item name="customer_category" label="Type">
-                  <Select allowClear placeholder="Select type" options={customerTypeOptions} />
+                <Form.Item name="customer_category" label="Customer Type">
+                  <Select
+                    allowClear
+                    placeholder="Select customer type"
+                    prefix={<MdLabelOutline className="cust-input-ico" />}
+                    options={customerTypeOptions}
+                  />
                 </Form.Item>
               </Col>
               <Col xs={24} md={12}>
@@ -1204,6 +1607,7 @@ function CustomerPage() {
                   rules={[{ required: true, message: "Please select a discount type." }]}
                 >
                   <Select
+                    prefix={<MdPercent className="cust-input-ico" />}
                     options={[
                       { value: "none", label: "No Discount" },
                       { value: "percentage", label: "Percentage" },
@@ -1232,43 +1636,80 @@ function CustomerPage() {
                     },
                   ]}
                 >
-                  <Space.Compact style={{ width: "100%" }}>
-                    <InputNumber
-                      min={0}
-                      max={discountType === "percentage" ? 100 : undefined}
-                      precision={2}
-                      disabled={discountType === "none"}
-                      style={{ width: "calc(100% - 44px)" }}
-                    />
-                    <Input
-                      value={
-                        discountType === "fixed"
-                          ? "$"
-                          : discountType === "percentage"
-                            ? "%"
-                            : ""
-                      }
-                      readOnly
-                      disabled={discountType === "none"}
-                      style={{ width: 44, textAlign: "center" }}
-                    />
-                  </Space.Compact>
+                  <InputNumber
+                    min={0}
+                    max={discountType === "percentage" ? 100 : undefined}
+                    precision={2}
+                    placeholder={discountType === "fixed" ? "0.00" : "0.00%"}
+                    disabled={discountType === "none"}
+                    suffix={discountType === "fixed" ? "$" : "%"}
+                    className="cust-discount-input"
+                  />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={12}>
+                <Form.Item label="Membership Tier / Tag">
+                  <Form.Item
+                    noStyle
+                    shouldUpdate={(prev, cur) => prev.customer_category !== cur.customer_category}
+                  >
+                    {({ getFieldValue, setFieldValue }) => {
+                      const currentCategory = String(getFieldValue("customer_category") || "").toUpperCase();
+                      const tiers = [
+                        { label: "VIP", value: "VIP", tone: "vip" },
+                        { label: "Loyal", value: "RICE", tone: "loyal" },
+                        { label: "Regular", value: "NORMAL", tone: "regular" },
+                      ];
+                      return (
+                        <div className="cust-tier-pills">
+                          {tiers.map((tier) => {
+                            const active = currentCategory === tier.value;
+                            return (
+                              <button
+                                key={tier.value}
+                                type="button"
+                                className={`cust-tier-pill tone-${tier.tone}${active ? " is-selected" : ""}`}
+                                onClick={() => setFieldValue("customer_category", active ? undefined : tier.value)}
+                              >
+                                {tier.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      );
+                    }}
+                  </Form.Item>
                 </Form.Item>
               </Col>
               <Col span={24}>
-                <Form.Item name="address" label="Address">
-                  <Input.TextArea placeholder="Customer address" rows={3} />
+                <Form.Item name="address" label="Address / Location">
+                  <div className="cust-textarea-wrap">
+                    <MdLocationOn className="cust-textarea-ico" />
+                    <Input.TextArea
+                      placeholder="Enter customer address (e.g., #25 St. 180, Phnom Penh...)"
+                      rows={3}
+                      maxLength={250}
+                      showCount
+                    />
+                  </div>
                 </Form.Item>
               </Col>
             </Row>
-            <Form.Item>
-              <Space>
-                <Button onClick={closeModal}>Cancel</Button>
-                <Button type="primary" htmlType="submit" loading={loading}>
-                  {editingId === null ? "Save" : "Update"}
-                </Button>
-              </Space>
-            </Form.Item>
+
+            <div className="cust-modal-footer">
+              <Button className="cust-modal-cancel" onClick={closeModal}>
+                Cancel
+              </Button>
+              <Button
+                type="primary"
+                htmlType="submit"
+                loading={loading}
+                icon={<MdAdd />}
+                className="cust-modal-submit"
+              >
+                {editingId === null ? "Save Customer" : "Update Customer"}
+              </Button>
+            </div>
           </Form>
         </Modal>
       </div>

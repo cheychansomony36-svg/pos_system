@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { DownloadOutlined, DownOutlined } from "@ant-design/icons";
 import {
   Alert,
   Button,
@@ -24,17 +25,32 @@ import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import {
   MdAdd,
+  MdBusiness,
   MdCalendarToday,
   MdCheckCircleOutline,
+  MdClose,
+  MdCreditCard,
   MdDelete,
+  MdDownload,
   MdEdit,
   MdErrorOutline,
   MdGridView,
+  MdInfo,
+  MdLabelOutline,
+  MdLaptopMac,
+  MdLocalOffer,
+  MdLocalShipping,
   MdPictureAsPdf,
+  MdPrint,
+  MdReceiptLong,
   MdSchedule,
   MdSearch,
+  MdShoppingCart,
   MdTableChart,
+  MdTableView,
   MdTrendingUp,
+  MdVerified,
+  MdViewInAr,
   MdViewList,
   MdVisibility,
 } from "react-icons/md";
@@ -144,6 +160,26 @@ function PurchasePage() {
   const [selectedStatus, setSelectedStatus] = useState(null);
   const [selectedReturnStatus, setSelectedReturnStatus] = useState(null);
   const [viewMode, setViewMode] = useState("cards");
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const exportMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return undefined;
+    const handleOutside = (event) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setExportMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [exportMenuOpen]);
   const [pagination, setPagination] = useState({ current: 1, pageSize: 6 });
   const [detailPurchase, setDetailPurchase] = useState(null);
   const [detailItems, setDetailItems] = useState([]);
@@ -475,18 +511,111 @@ function PurchasePage() {
     message.success("Purchases PDF exported successfully.");
   };
 
+  const buildPurchaseInvoiceDoc = (purchase, items) => {
+    const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
+    doc.setFontSize(16);
+    doc.text(`Purchase Invoice — ${purchase.ref || ""}`, 40, 42);
+    doc.setFontSize(10);
+    doc.text(`Supplier: ${purchase.supplier_name || "-"}`, 40, 64);
+    doc.text(`Status: ${purchase.status || "-"}`, 40, 80);
+    doc.text(`Purchase Date: ${formatDate(purchase.create_at)}`, 40, 96);
+    doc.text(
+      `Shipping: ${formatAmount(purchase.shipp_cost)}${
+        purchase.shipp_company ? ` (${purchase.shipp_company})` : ""
+      }`,
+      40,
+      112
+    );
+
+    autoTable(doc, {
+      startY: 132,
+      head: [["Product", "Qty", "Cost", "Discount", "Total Amount"]],
+      body: items.map((item) => [
+        item.product_name || "-",
+        item.qty || 0,
+        formatAmount(item.cost),
+        `${Number(item.discount || 0).toFixed(2)}%`,
+        formatAmount(item.amount),
+      ]),
+      styles: { fontSize: 9.5, cellPadding: 6 },
+      headStyles: { fillColor: [15, 23, 42], textColor: 255 },
+      margin: { left: 40, right: 40 },
+    });
+
+    const finalY = (doc.lastAutoTable?.finalY || 220) + 20;
+    doc.setFontSize(10);
+    doc.text(`Subtotal: ${formatAmount(purchase.product_amount)}`, 400, finalY);
+    doc.text(`Shipping: ${formatAmount(purchase.shipp_cost)}`, 400, finalY + 16);
+    doc.setFontSize(11);
+    doc.text(`Total: ${formatAmount(purchase.total_amount)}`, 400, finalY + 34);
+    return doc;
+  };
+
+  const downloadPurchaseInvoice = () => {
+    if (!detailPurchase) return;
+    const doc = buildPurchaseInvoiceDoc(detailPurchase, detailItems);
+    doc.save(`${detailPurchase.ref || `Purchase-${detailPurchase.id}`}.pdf`);
+    message.success("Invoice PDF downloaded.");
+  };
+
+  const printPurchaseReceipt = () => {
+    if (!detailPurchase) return;
+    const doc = buildPurchaseInvoiceDoc(detailPurchase, detailItems);
+    doc.autoPrint();
+    const blobUrl = doc.output("bloburl");
+    window.open(blobUrl, "_blank", "noopener,noreferrer");
+  };
+
   const detailColumns = [
-    { title: "Product", dataIndex: "product_name", key: "product_name" },
-    { title: "Qty", dataIndex: "qty", key: "qty", align: "center", width: 80 },
-    { title: "Cost", dataIndex: "cost", key: "cost", align: "right", render: formatAmount },
+    {
+      title: "Product",
+      dataIndex: "product_name",
+      key: "product_name",
+      render: (name, item) => (
+        <div className="purchase-detail-product-cell">
+          <span className="purchase-detail-product-ico" aria-hidden="true">
+            <MdLaptopMac />
+          </span>
+          <div className="purchase-detail-product-copy">
+            <strong>{name || "—"}</strong>
+            <span>
+              SKU: {item.barcode || item.product_code || `PRD-${item.product_id || item.id}`}
+            </span>
+          </div>
+        </div>
+      ),
+    },
+    {
+      title: "Qty",
+      dataIndex: "qty",
+      key: "qty",
+      align: "center",
+      width: 82,
+      render: (qty) => <span className="purchase-detail-qty-box">{qty ?? 0}</span>,
+    },
+    {
+      title: "Cost",
+      dataIndex: "cost",
+      key: "cost",
+      align: "right",
+      render: (v) => <strong className="purchase-detail-cost">{formatAmount(v)}</strong>,
+    },
     {
       title: "Discount",
       dataIndex: "discount",
       key: "discount",
       align: "center",
-      render: (v) => `${Number(v || 0).toFixed(2)}%`,
+      render: (v) => (
+        <span className="purchase-detail-discount-pill">{Number(v || 0).toFixed(2)}%</span>
+      ),
     },
-    { title: "Amount", dataIndex: "amount", key: "amount", align: "right", render: formatAmount },
+    {
+      title: "Total Amount",
+      dataIndex: "amount",
+      key: "amount",
+      align: "right",
+      render: (v) => <strong className="purchase-detail-row-total">{formatAmount(v)}</strong>,
+    },
   ];
 
   const ringRadius = 19;
@@ -664,20 +793,62 @@ function PurchasePage() {
             >
               View: {viewMode === "cards" ? "Cards Matrix" : "Table View"}
             </Button>
-            <Button
-              className="purchase-secondary-button"
-              icon={<MdTableChart className="purchase-excel-icon" />}
-              onClick={exportToExcel}
-            >
-              Export Excel
-            </Button>
-            <Button
-              className="purchase-secondary-button"
-              icon={<MdPictureAsPdf className="purchase-pdf-icon" />}
-              onClick={exportToPdf}
-            >
-              Export PDF
-            </Button>
+            <div className="purchase-export-wrap" ref={exportMenuRef}>
+              <button
+                type="button"
+                className={`purchase-export-trigger ${exportMenuOpen ? "is-open" : ""}`}
+                aria-haspopup="menu"
+                aria-expanded={exportMenuOpen}
+                onClick={() => setExportMenuOpen((open) => !open)}
+              >
+                <DownloadOutlined style={{ fontSize: 15 }} aria-hidden="true" />
+                <span>Export Data</span>
+                <DownOutlined
+                  style={{ fontSize: 11 }}
+                  className={`purchase-export-chevron ${exportMenuOpen ? "is-open" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {exportMenuOpen && (
+                <div className="purchase-export-menu" role="menu" aria-label="Export purchases">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="purchase-export-option"
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      exportToExcel();
+                    }}
+                  >
+                    <span className="purchase-export-ico is-excel" aria-hidden="true">
+                      <MdTableView />
+                    </span>
+                    <span className="purchase-export-option-text">
+                      <strong>Export as Excel</strong>
+                      <small>Spreadsheet format (.xlsx)</small>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="purchase-export-option"
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      exportToPdf();
+                    }}
+                  >
+                    <span className="purchase-export-ico is-pdf" aria-hidden="true">
+                      <MdPictureAsPdf />
+                    </span>
+                    <span className="purchase-export-option-text">
+                      <strong>Export as PDF</strong>
+                      <small>Printable document (.pdf)</small>
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
             <Button
               className="purchase-new-button"
               type="primary"
@@ -925,15 +1096,30 @@ function PurchasePage() {
       </div>
 
       <Modal
-        title={editingId ? "Edit Purchase" : "New Purchase"}
+        className="purchase-form-modal"
+        title={null}
         open={visible}
         onCancel={closeModal}
         footer={null}
-        width={980}
+        width={780}
+        centered
+        closeIcon={<MdClose />}
         destroyOnHidden
       >
-        <Form form={form} layout="vertical" onFinish={savePurchase}>
-          <Row gutter={16}>
+        <div className="purchase-modal-head">
+          <div className="purchase-modal-badge">
+            <MdShoppingCart />
+          </div>
+          <div className="purchase-modal-title-wrap">
+            <h3>{editingId ? "Edit Purchase" : "New Purchase"}</h3>
+            <p>
+              Create a new purchase order, add vendor inventory, set shipping costs, and track payment status.
+            </p>
+          </div>
+        </div>
+
+        <Form form={form} layout="vertical" onFinish={savePurchase} className="purchase-modal-form">
+          <Row gutter={[16, 4]}>
             <Col xs={24} md={8}>
               <Form.Item
                 name="supplier_id"
@@ -941,6 +1127,9 @@ function PurchasePage() {
                 rules={[{ required: true, message: "Please select a supplier." }]}
               >
                 <Select
+                  showSearch
+                  optionFilterProp="label"
+                  prefix={<MdBusiness className="purchase-input-ico" />}
                   placeholder="Select supplier"
                   options={(config.supplier || []).map((supplier) => ({
                     label: supplier.name,
@@ -955,35 +1144,68 @@ function PurchasePage() {
                 label="Purchase Reference"
                 rules={[{ required: true, message: "Please enter a purchase reference." }]}
               >
-                <Input maxLength={255} placeholder="e.g. PO-000001" />
+                <Input
+                  prefix={<MdLabelOutline className="purchase-input-ico" />}
+                  maxLength={255}
+                  placeholder="e.g., PO-000001"
+                />
               </Form.Item>
             </Col>
             <Col xs={24} md={8}>
               <Form.Item name="status" label="Status" rules={[{ required: true }]}>
                 <Select
-                  options={(config.purchase_status || []).map((status) => ({
-                    label: status.label,
-                    value: status.value,
-                  }))}
+                  options={(config.purchase_status || []).map((status) => {
+                    const lower = String(status.label || status.value || "").toLowerCase();
+                    const tone = lower.includes("receiv")
+                      ? "received"
+                      : lower.includes("approv")
+                        ? "approved"
+                        : lower.includes("cancel")
+                          ? "cancelled"
+                          : "pending";
+                    return {
+                      value: status.value,
+                      label: (
+                        <span className={`purchase-status-chip tone-${tone}`}>
+                          {status.label}
+                        </span>
+                      ),
+                    };
+                  })}
                 />
               </Form.Item>
             </Col>
           </Row>
-          <Alert
-            type="info"
-            showIcon
-            title="Inventory is updated only when the purchase status is Received."
-            style={{ marginBottom: 16 }}
-          />
-          <Row gutter={16}>
+
+          <div className="purchase-info-banner">
+            <span className="purchase-info-pill">
+              <MdInfo aria-hidden="true" /> Info
+            </span>
+            <span className="purchase-info-text">
+              Inventory is updated only when the purchase status is <strong>Received</strong>.
+            </span>
+          </div>
+
+          <Row gutter={[16, 4]}>
             <Col xs={24} md={8}>
               <Form.Item name="shipp_company" label="Shipping Company">
-                <Input maxLength={255} />
+                <Input
+                  prefix={<MdLocalShipping className="purchase-input-ico" />}
+                  maxLength={255}
+                  placeholder="Enter shipping carrier"
+                />
               </Form.Item>
             </Col>
             <Col xs={24} md={8}>
               <Form.Item name="shipp_cost" label="Shipping Cost" rules={[{ required: true }]}>
-                <InputNumber min={0} precision={2} style={{ width: "100%" }} />
+                <InputNumber
+                  min={0}
+                  precision={2}
+                  controls={false}
+                  prefix={<span className="purchase-currency-prefix">$</span>}
+                  placeholder="0.00"
+                  className="purchase-modal-number"
+                />
               </Form.Item>
             </Col>
             <Col xs={24} md={8}>
@@ -1007,175 +1229,354 @@ function PurchasePage() {
                   min={0}
                   max={totalAmount}
                   precision={2}
-                  style={{ width: "100%" }}
+                  controls={false}
+                  prefix={<span className="purchase-currency-prefix">$</span>}
+                  placeholder="0.00"
+                  className="purchase-modal-number"
                 />
               </Form.Item>
             </Col>
-          </Row>
-          <Row gutter={16}>
             <Col xs={24} md={8}>
               <Form.Item name="paid_date" label="Paid Date">
-                <DatePicker showTime style={{ width: "100%" }} />
+                <DatePicker
+                  showTime
+                  format="YYYY-MM-DD HH:mm:ss"
+                  prefix={<MdCalendarToday className="purchase-input-ico" />}
+                  className="purchase-modal-date"
+                />
               </Form.Item>
             </Col>
           </Row>
 
           <Form.List name="items">
-            {(fields, actions) => (
-              <div className="purchase-modal-items">
-                {fields.map(({ key, name, ...restField }) => (
-                  <Row key={key} gutter={8} align="middle">
-                    <Col xs={24} md={6}>
-                      <Form.Item
-                        {...restField}
-                        name={[name, "product_id"]}
-                        label={name === 0 ? "Product" : ""}
-                        rules={[{ required: true, message: "Select product" }]}
-                      >
-                        <Select
-                          showSearch
-                          optionFilterProp="label"
-                          placeholder="Product"
-                          options={products.map((product) => ({
-                            label: product.name,
-                            value: Number(product.id),
-                          }))}
-                        />
-                      </Form.Item>
-                    </Col>
-                    <Col xs={12} md={3}>
-                      <Form.Item
-                        {...restField}
-                        name={[name, "qty"]}
-                        label={name === 0 ? "Qty" : ""}
-                        rules={[{ required: true }]}
-                      >
-                        <InputNumber min={1} precision={0} style={{ width: "100%" }} />
-                      </Form.Item>
-                    </Col>
-                    <Col xs={12} md={3}>
-                      <Form.Item
-                        {...restField}
-                        name={[name, "cost"]}
-                        label={name === 0 ? "Cost" : ""}
-                        rules={[{ required: true }]}
-                      >
-                        <InputNumber min={0} precision={2} style={{ width: "100%" }} />
-                      </Form.Item>
-                    </Col>
-                    <Col xs={12} md={3}>
-                      <Form.Item
-                        {...restField}
-                        name={[name, "discount"]}
-                        label={name === 0 ? "Discount %" : ""}
-                      >
-                        <InputNumber min={0} max={100} precision={2} style={{ width: "100%" }} />
-                      </Form.Item>
-                    </Col>
-                    <Col xs={12} md={4}>
-                      <Form.Item
-                        {...restField}
-                        name={[name, "retail_price"]}
-                        label={name === 0 ? "Retail" : ""}
-                      >
-                        <InputNumber min={0} precision={2} style={{ width: "100%" }} />
-                      </Form.Item>
-                    </Col>
-                    <Col xs={24} md={5}>
-                      <Form.Item
-                        {...restField}
-                        name={[name, "remark"]}
-                        label={name === 0 ? "Remark" : ""}
-                      >
-                        <Space.Compact style={{ width: "100%" }}>
-                          <Input />
-                          <Button danger icon={<MdDelete />} onClick={() => actions.remove(name)} />
-                        </Space.Compact>
-                      </Form.Item>
-                    </Col>
-                  </Row>
-                ))}
-                <Button
-                  type="dashed"
-                  block
-                  onClick={() =>
-                    actions.add({
-                      product_id: null,
-                      qty: 1,
-                      cost: 0,
-                      discount: 0,
-                      retail_price: 0,
-                      remark: "",
-                      status: form.getFieldValue("status") || "Peding",
-                    })
-                  }
-                >
-                  + Add Product
-                </Button>
-              </div>
-            )}
+            {(fields, actions) => {
+              const handleAddProduct = () =>
+                actions.add({
+                  product_id: null,
+                  qty: 1,
+                  cost: 0,
+                  discount: 0,
+                  retail_price: 0,
+                  remark: "",
+                  status: form.getFieldValue("status") || "Peding",
+                });
+
+              return (
+                <div className="purchase-modal-items-section">
+                  <div className="purchase-items-header">
+                    <strong>Products in Purchase</strong>
+                    <Button
+                      className="purchase-items-add-top"
+                      icon={<MdAdd />}
+                      onClick={handleAddProduct}
+                    >
+                      Add Product
+                    </Button>
+                  </div>
+
+                  <div className="purchase-modal-items">
+                    {fields.map(({ key, name, ...restField }) => (
+                      <div key={key} className="purchase-item-grid-row">
+                        <Form.Item
+                          {...restField}
+                          name={[name, "product_id"]}
+                          label={name === 0 ? "Product" : null}
+                          rules={[{ required: true, message: "Select product" }]}
+                        >
+                          <Select
+                            showSearch
+                            optionFilterProp="label"
+                            prefix={<MdViewInAr className="purchase-input-ico" />}
+                            placeholder="Select product..."
+                            options={products.map((product) => ({
+                              label: product.name,
+                              value: Number(product.id),
+                            }))}
+                          />
+                        </Form.Item>
+                        <Form.Item
+                          {...restField}
+                          name={[name, "qty"]}
+                          label={name === 0 ? "Qty" : null}
+                          rules={[{ required: true, message: "Qty" }]}
+                        >
+                          <InputNumber min={1} precision={0} className="purchase-modal-number" />
+                        </Form.Item>
+                        <Form.Item
+                          {...restField}
+                          name={[name, "cost"]}
+                          label={name === 0 ? "Cost" : null}
+                          rules={[{ required: true, message: "Cost" }]}
+                        >
+                          <InputNumber
+                            min={0}
+                            precision={2}
+                            controls={false}
+                            prefix={<span className="purchase-currency-prefix">$</span>}
+                            placeholder="0.00"
+                            className="purchase-modal-number"
+                          />
+                        </Form.Item>
+                        <Form.Item
+                          {...restField}
+                          name={[name, "discount"]}
+                          label={name === 0 ? "Discount %" : null}
+                        >
+                          <InputNumber
+                            min={0}
+                            max={100}
+                            precision={2}
+                            controls={false}
+                            suffix="%"
+                            placeholder="0.00"
+                            className="purchase-modal-number"
+                          />
+                        </Form.Item>
+                        <Form.Item
+                          {...restField}
+                          name={[name, "retail_price"]}
+                          label={name === 0 ? "Retail" : null}
+                        >
+                          <InputNumber
+                            min={0}
+                            precision={2}
+                            controls={false}
+                            prefix={<span className="purchase-currency-prefix">$</span>}
+                            placeholder="0.00"
+                            className="purchase-modal-number"
+                          />
+                        </Form.Item>
+                        <Form.Item
+                          {...restField}
+                          name={[name, "remark"]}
+                          label={name === 0 ? "Remark" : null}
+                        >
+                          <Input placeholder="Enter remarks..." />
+                        </Form.Item>
+                        <Form.Item label={name === 0 ? "Action" : null} className="purchase-action-col">
+                          <Button
+                            className="purchase-remove-row-btn"
+                            type="primary"
+                            danger
+                            aria-label="Remove product row"
+                            icon={<MdDelete />}
+                            onClick={() => actions.remove(name)}
+                          />
+                        </Form.Item>
+                      </div>
+                    ))}
+                  </div>
+
+                  <Button
+                    className="purchase-items-add-dashed"
+                    icon={<MdAdd />}
+                    onClick={handleAddProduct}
+                  >
+                    Add Product
+                  </Button>
+                </div>
+              );
+            }}
           </Form.List>
 
           <div className="purchase-modal-totals" aria-live="polite">
-            <div>
+            <div className="purchase-total-card is-green">
               <span>Product Amount</span>
               <strong>{formatAmount(productAmount)}</strong>
             </div>
-            <div>
-              <span>Shipping</span>
+            <div className="purchase-total-card is-green">
+              <span>Shipping Cost</span>
               <strong>{formatAmount(shippingAmount)}</strong>
             </div>
-            <div>
-              <span>Total</span>
+            <div className="purchase-total-card is-blue">
+              <span>Total Amount</span>
               <strong>{formatAmount(totalAmount)}</strong>
             </div>
           </div>
 
-          <div style={{ textAlign: "right", marginTop: 16 }}>
-            <Space>
-              <Button onClick={closeModal}>Cancel</Button>
-              <Button
-                className="purchase-primary-button"
-                type="primary"
-                htmlType="submit"
-                loading={loading}
-              >
-                {editingId ? "Update" : "Save"}
-              </Button>
-            </Space>
+          <div className="purchase-modal-footer">
+            <Button className="purchase-modal-cancel" onClick={closeModal}>
+              Cancel
+            </Button>
+            <Button
+              className="purchase-modal-submit"
+              type="primary"
+              htmlType="submit"
+              icon={<MdAdd />}
+              loading={loading}
+            >
+              {editingId ? "Update Purchase" : "Save Purchase"}
+            </Button>
           </div>
         </Form>
       </Modal>
 
       <Modal
-        title={`Purchase Details - ${detailPurchase?.ref || ""}`}
+        className="purchase-detail-modal"
+        title={null}
         open={Boolean(detailPurchase)}
         onCancel={() => setDetailPurchase(null)}
         footer={null}
-        width={900}
+        width={780}
+        centered
+        closeIcon={<MdClose />}
         destroyOnHidden
       >
-        {detailPurchase && (
-          <div className="purchase-detail-summary">
-            <div>
-              Supplier<strong>{detailPurchase.supplier_name || "-"}</strong>
-            </div>
-            <div>
-              Total<strong>{formatAmount(detailPurchase.total_amount)}</strong>
-            </div>
-            <div>
-              Status<strong>{detailPurchase.status || "-"}</strong>
-            </div>
-          </div>
-        )}
-        <Table
-          rowKey="id"
-          dataSource={detailItems}
-          pagination={false}
-          scroll={{ x: 700 }}
-          columns={detailColumns}
-          locale={{ emptyText: "No purchase products" }}
-        />
+        {detailPurchase && (() => {
+          const lowerStatus = String(detailPurchase.status || "").toLowerCase();
+          const statusTone = lowerStatus.includes("receiv")
+            ? "received"
+            : lowerStatus.includes("approv")
+              ? "approved"
+              : lowerStatus.includes("cancel")
+                ? "cancelled"
+                : "pending";
+          const isPaidFull =
+            Number(detailPurchase.paid_amount || 0) >=
+            Number(detailPurchase.total_amount || 0);
+          const shippingValue = Number(detailPurchase.shipp_cost || 0);
+          const subtotalValue =
+            detailPurchase.product_amount !== undefined &&
+            detailPurchase.product_amount !== null
+              ? Number(detailPurchase.product_amount)
+              : Math.max(0, Number(detailPurchase.total_amount || 0) - shippingValue);
+
+          return (
+            <>
+              <div className="purchase-detail-modal-head">
+                <div className="purchase-detail-modal-badge">
+                  <MdReceiptLong />
+                </div>
+                <div className="purchase-detail-modal-title-wrap">
+                  <h3>Purchase Details — {detailPurchase.ref || ""}</h3>
+                  <p>
+                    Detailed summary of procurement order, supplier information, and itemized billing.
+                  </p>
+                </div>
+              </div>
+
+              <div className="purchase-detail-summary-cards">
+                <div className="purchase-detail-kpi is-blue">
+                  <span className="purchase-detail-kpi-ico is-blue" aria-hidden="true">
+                    <MdBusiness />
+                  </span>
+                  <div className="purchase-detail-kpi-copy">
+                    <small>SUPPLIER</small>
+                    <strong>{detailPurchase.supplier_name || "—"}</strong>
+                    <span>Vendor Partner</span>
+                  </div>
+                </div>
+
+                <div className="purchase-detail-kpi is-green">
+                  <span className="purchase-detail-kpi-ico is-green" aria-hidden="true">
+                    <MdLocalOffer />
+                  </span>
+                  <div className="purchase-detail-kpi-copy">
+                    <small>TOTAL AMOUNT</small>
+                    <strong className="is-amount">{formatAmount(detailPurchase.total_amount)}</strong>
+                    <span>
+                      {isPaidFull
+                        ? "Net Total Paid"
+                        : `Paid ${formatAmount(detailPurchase.paid_amount || 0)}`}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="purchase-detail-kpi is-mint">
+                  <span className="purchase-detail-kpi-ico is-mint" aria-hidden="true">
+                    <MdVerified />
+                  </span>
+                  <div className="purchase-detail-kpi-copy">
+                    <small>ORDER STATUS</small>
+                    <span className={`purchase-detail-status-pill tone-${statusTone}`}>
+                      <i aria-hidden="true" /> {detailPurchase.status || "—"}
+                    </span>
+                    <span>
+                      {statusTone === "received" ? "Stock Updated" : "Awaiting Receipt"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="purchase-detail-table-wrap">
+                <Table
+                  className="purchase-detail-table"
+                  rowKey="id"
+                  dataSource={detailItems}
+                  pagination={false}
+                  scroll={{ x: 600 }}
+                  columns={detailColumns}
+                  locale={{ emptyText: "No purchase products" }}
+                />
+              </div>
+
+              <div className="purchase-detail-breakdown">
+                <div className="purchase-detail-meta-col">
+                  <div className="purchase-detail-meta-line">
+                    <MdCalendarToday aria-hidden="true" />
+                    <span>Purchase Date:</span>
+                    <strong>{formatDate(detailPurchase.create_at)}</strong>
+                  </div>
+                  <div className="purchase-detail-meta-line">
+                    <MdCreditCard aria-hidden="true" />
+                    <span>Payment Method:</span>
+                    <strong>
+                      {Number(detailPurchase.paid_amount || 0) > 0
+                        ? "Bank Transfer / Cash"
+                        : "Unpaid / Credit Terms"}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="purchase-detail-totals-col">
+                  <div>
+                    <span>Subtotal:</span>
+                    <strong>{formatAmount(subtotalValue)}</strong>
+                  </div>
+                  <div>
+                    <span>Shipping:</span>
+                    <strong>
+                      {formatAmount(shippingValue)}
+                      {detailPurchase.shipp_company
+                        ? ` (${detailPurchase.shipp_company})`
+                        : ""}
+                    </strong>
+                  </div>
+                  <div className="is-grand">
+                    <span>Total:</span>
+                    <strong>{formatAmount(detailPurchase.total_amount)}</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div className="purchase-detail-modal-footer">
+                <Button
+                  className="purchase-modal-cancel"
+                  onClick={() => setDetailPurchase(null)}
+                >
+                  Close
+                </Button>
+                <div className="purchase-detail-footer-actions">
+                  <Button
+                    className="purchase-detail-download-btn"
+                    icon={<MdDownload />}
+                    onClick={downloadPurchaseInvoice}
+                  >
+                    Download Invoice
+                  </Button>
+                  <Button
+                    className="purchase-modal-submit"
+                    type="primary"
+                    icon={<MdPrint />}
+                    onClick={printPurchaseReceipt}
+                  >
+                    Print Receipt
+                  </Button>
+                </div>
+              </div>
+            </>
+          );
+        })()}
       </Modal>
     </MainPage>
   );

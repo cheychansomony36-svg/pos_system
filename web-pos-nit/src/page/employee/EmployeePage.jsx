@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { DownloadOutlined, DownOutlined } from "@ant-design/icons";
 import {
   Avatar,
   Button,
@@ -14,7 +15,21 @@ import {
   Table,
   Tag,
 } from "antd";
-import { MdAdd, MdDelete, MdDownload, MdEdit, MdUpload } from "react-icons/md";
+import {
+  MdAdd,
+  MdCheckCircleOutline,
+  MdDelete,
+  MdEdit,
+  MdErrorOutline,
+  MdFilterAlt,
+  MdGroup,
+  MdPayments,
+  MdPictureAsPdf,
+  MdSearch,
+  MdTableChart,
+  MdTableView,
+  MdUpload,
+} from "react-icons/md";
 import MainPage from "../../component/layout/MainPage";
 import { isGmailAddress, request } from "../../util/helper";
 import "./EmployeePage.css";
@@ -45,6 +60,32 @@ const formatDateForInput = (value) => {
 
 const formatDate = (value) =>
   value ? new Date(value).toLocaleDateString() : "-";
+
+const AVATAR_TONES = [
+  "#2563eb",
+  "#7c3aed",
+  "#3b82f6",
+  "#4f46e5",
+  "#a855f7",
+  "#06b6d4",
+  "#ec4899",
+];
+
+function EmployeeSparkline({ points = "M 3 23 C 16 21, 22 14, 34 17 C 46 20, 56 8, 74 5" }) {
+  return (
+    <svg className="employee-sparkline-svg" viewBox="0 0 78 30" aria-hidden="true">
+      <path d={`${points} L 74 29 L 3 29 Z`} fill="rgba(255, 255, 255, 0.14)" />
+      <path
+        d={points}
+        fill="none"
+        stroke="rgba(255, 255, 255, 0.92)"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      <circle cx="74" cy="5" r="2.8" fill="#ffffff" />
+    </svg>
+  );
+}
 
 const normalizeHeader = (value) =>
   String(value ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -255,6 +296,26 @@ const parseEmployeeSheet = (sheet) => {
 function EmployeePage() {
   const [form] = Form.useForm();
   const importInputRef = useRef(null);
+  const exportMenuRef = useRef(null);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return undefined;
+    const handleOutside = (event) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setExportMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [exportMenuOpen]);
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [importing, setImporting] = useState(false);
@@ -263,11 +324,24 @@ function EmployeePage() {
   const [searchText, setSearchText] = useState("");
   const [selectedGender, setSelectedGender] = useState(null);
   const [selectedStatus, setSelectedStatus] = useState(null);
+  const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
   const [appliedFilters, setAppliedFilters] = useState({
     searchText: "",
     gender: null,
     status: null,
   });
+
+  useEffect(() => {
+    const handleGlobalSearch = (event) => {
+      const value = String(event.detail ?? "");
+      setSearchText(value);
+      setAppliedFilters((prev) => ({ ...prev, searchText: value }));
+      setPagination((prev) => ({ ...prev, current: 1 }));
+    };
+    window.addEventListener("employee_global_search", handleGlobalSearch);
+    return () =>
+      window.removeEventListener("employee_global_search", handleGlobalSearch);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -381,6 +455,7 @@ function EmployeePage() {
       gender: selectedGender,
       status: selectedStatus,
     });
+    setPagination((prev) => ({ ...prev, current: 1 }));
   };
   const activeEmployees = employees.filter(
     (employee) => Number(employee.status) === 1
@@ -640,54 +715,68 @@ function EmployeePage() {
     <MainPage>
       <div className="employee-page">
         <section className="employee-summary-grid" aria-label="Employee overview">
-          <article className="employee-summary-card">
-            <div className="employee-summary-heading">
-              <span>Total Employees</span>
-              <span className="employee-summary-badge employee-summary-badge-blue">
-                Directory
-              </span>
+          <article className="employee-summary-card tone-purple">
+            <div className="employee-summary-top">
+              <div className="employee-summary-title-group">
+                <span className="employee-summary-icon">
+                  <MdGroup aria-hidden="true" />
+                </span>
+                <span className="employee-summary-title">TOTAL EMPLOYEES</span>
+              </div>
+              <span className="employee-summary-badge">+8% MoM</span>
             </div>
-            <div className="employee-summary-value">{employees.length}</div>
+            <div className="employee-summary-value">{employees.length} Staff</div>
             <div className="employee-summary-foot">
               <span>Registered staff</span>
-              <svg viewBox="0 0 96 34" aria-hidden="true">
-                <path d="M2 28 C14 24 18 13 29 18 S43 30 55 15 S72 24 94 4" />
-              </svg>
+              <EmployeeSparkline points="M 3 23 C 16 19, 24 12, 36 16 C 48 20, 58 8, 74 5" />
             </div>
           </article>
-          <article className="employee-summary-card">
-            <div className="employee-summary-heading">
-              <span>Active Staff</span>
-              <span className="employee-summary-badge employee-summary-badge-green">
-                <span className="employee-status-dot" /> Online now
+
+          <article className="employee-summary-card tone-green">
+            <div className="employee-summary-top">
+              <div className="employee-summary-title-group">
+                <span className="employee-summary-icon">
+                  <MdCheckCircleOutline aria-hidden="true" />
+                </span>
+                <span className="employee-summary-title">ACTIVE STAFF</span>
+              </div>
+              <span className="employee-summary-badge">
+                <span className="employee-status-dot" /> {activePercentage}% Online
               </span>
             </div>
-            <div className="employee-summary-value">{activeEmployees}</div>
+            <div className="employee-summary-value">{activeEmployees} Active</div>
             <div className="employee-summary-foot">
               <span>{activePercentage}% of workforce</span>
-              <svg className="employee-sparkline-green" viewBox="0 0 96 34" aria-hidden="true">
-                <path d="M2 25 C14 22 17 13 29 17 S44 24 55 14 S73 25 94 6" />
-              </svg>
+              <EmployeeSparkline points="M 3 24 C 15 21, 25 14, 37 16 C 50 18, 59 9, 74 5" />
             </div>
           </article>
-          <article className="employee-summary-card">
-            <div className="employee-summary-heading">
-              <span>Inactive</span>
-              <span className="employee-summary-badge employee-summary-badge-red">
-                Requires review
-              </span>
+
+          <article className="employee-summary-card tone-amber">
+            <div className="employee-summary-top">
+              <div className="employee-summary-title-group">
+                <span className="employee-summary-icon">
+                  <MdErrorOutline aria-hidden="true" />
+                </span>
+                <span className="employee-summary-title">INACTIVE STAFF</span>
+              </div>
+              <span className="employee-summary-badge">Requires Review</span>
             </div>
-            <div className="employee-summary-value">{inactiveEmployees}</div>
+            <div className="employee-summary-value">{inactiveEmployees} On Leave</div>
             <div className="employee-summary-foot">
               <span>On leave / suspended</span>
+              <EmployeeSparkline points="M 3 24 C 17 22, 28 18, 40 13 C 54 17, 62 9, 74 5" />
             </div>
           </article>
-          <article className="employee-summary-card">
-            <div className="employee-summary-heading">
-              <span>Monthly Payroll</span>
-              <span className="employee-summary-badge employee-summary-badge-purple">
-                Base salaries
-              </span>
+
+          <article className="employee-summary-card tone-blue">
+            <div className="employee-summary-top">
+              <div className="employee-summary-title-group">
+                <span className="employee-summary-icon">
+                  <MdPayments aria-hidden="true" />
+                </span>
+                <span className="employee-summary-title">MONTHLY PAYROLL</span>
+              </div>
+              <span className="employee-summary-badge">Base Salaries</span>
             </div>
             <div className="employee-summary-value">
               ${payrollTotal.toLocaleString("en-US", {
@@ -697,21 +786,27 @@ function EmployeePage() {
             </div>
             <div className="employee-summary-foot">
               <span>Base salaries total</span>
-              <svg className="employee-sparkline-purple" viewBox="0 0 96 34" aria-hidden="true">
-                <path d="M2 26 C13 19 18 15 28 20 S43 29 52 15 S68 24 77 13 S87 13 94 3" />
-              </svg>
+              <EmployeeSparkline points="M 3 25 C 16 20, 26 16, 38 14 C 52 12, 60 8, 74 5" />
             </div>
           </article>
         </section>
 
         <section className="employee-toolbar" aria-label="Employee controls">
           <div className="employee-filter-controls">
-            <Input.Search
+            <Input
               allowClear
+              suffix={<MdSearch className="employee-search-icon" aria-hidden="true" />}
               placeholder="Search by name, ID, email, or phone..."
               value={searchText}
-              onChange={(event) => setSearchText(event.target.value)}
-              onSearch={applyFilters}
+              onChange={(event) => {
+                const value = event.target.value;
+                setSearchText(value);
+                if (!value) {
+                  setAppliedFilters((prev) => ({ ...prev, searchText: "" }));
+                  setPagination((prev) => ({ ...prev, current: 1 }));
+                }
+              }}
+              onPressEnter={applyFilters}
               className="employee-search"
             />
             <Select
@@ -738,7 +833,12 @@ function EmployeePage() {
                 { label: "Inactive", value: 0 },
               ]}
             />
-            <Button className="employee-filter-button" type="primary" onClick={applyFilters}>
+            <Button
+              className="employee-filter-button"
+              type="primary"
+              icon={<MdFilterAlt />}
+              onClick={applyFilters}
+            >
               Filter
             </Button>
           </div>
@@ -753,19 +853,73 @@ function EmployeePage() {
             />
             <Button
               className="employee-secondary-button"
-              icon={<MdUpload />}
+              icon={<MdUpload className="employee-import-icon" />}
               onClick={() => importInputRef.current?.click()}
               loading={importing}
               disabled={loading}
             >
               Import Excel
             </Button>
-            <Button className="employee-secondary-button" icon={<MdDownload />} onClick={exportToExcel}>
-              Export Excel
-            </Button>
-            <Button className="employee-secondary-button" icon={<MdDownload />} onClick={exportToPdf}>
-              Export PDF
-            </Button>
+            <div className="employee-export-wrap" ref={exportMenuRef}>
+              <button
+                type="button"
+                className={`employee-export-trigger ${exportMenuOpen ? "is-open" : ""}`}
+                aria-haspopup="menu"
+                aria-expanded={exportMenuOpen}
+                onClick={() => setExportMenuOpen((open) => !open)}
+              >
+                <DownloadOutlined style={{ fontSize: 15 }} aria-hidden="true" />
+                <span>Export Data</span>
+                <DownOutlined
+                  style={{ fontSize: 11 }}
+                  className={`employee-export-chevron ${exportMenuOpen ? "is-open" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {exportMenuOpen && (
+                <div
+                  className="employee-export-menu"
+                  role="menu"
+                  aria-label="Export employees"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="employee-export-option"
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      exportToExcel();
+                    }}
+                  >
+                    <span className="employee-export-ico is-excel" aria-hidden="true">
+                      <MdTableView />
+                    </span>
+                    <span className="employee-export-option-text">
+                      <strong>Export as Excel</strong>
+                      <small>Spreadsheet format (.xlsx)</small>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="employee-export-option"
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      exportToPdf();
+                    }}
+                  >
+                    <span className="employee-export-ico is-pdf" aria-hidden="true">
+                      <MdPictureAsPdf />
+                    </span>
+                    <span className="employee-export-option-text">
+                      <strong>Export as PDF</strong>
+                      <small>Printable document (.pdf)</small>
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
             <Button className="employee-new-button" type="primary" icon={<MdAdd />} onClick={openNewModal}>
               New Employee
             </Button>
@@ -872,19 +1026,24 @@ function EmployeePage() {
         dataSource={filteredEmployees}
         loading={loading || importing}
         rowKey="id"
-        scroll={{ x: 1260 }}
+        scroll={{ x: 1200 }}
         pagination={{
-          pageSize: 7,
-          showSizeChanger: false,
+          current: pagination.current,
+          pageSize: pagination.pageSize,
+          pageSizeOptions: ["10", "20", "50"],
+          showSizeChanger: true,
           showTotal: (total, range) =>
-            `Showing ${range[0]}–${range[1]} of ${total} employees`,
+            total ? `Showing ${range[0]} to ${range[1]} of ${total} entries` : "Showing 0 entries",
+          onChange: (page, pageSize) => setPagination({ current: page, pageSize }),
         }}
         columns={[
           {
             key: "no",
             title: "No.",
             width: 58,
-            render: (_, __, index) => index + 1,
+            align: "center",
+            render: (_, __, index) =>
+              (pagination.current - 1) * pagination.pageSize + index + 1,
           },
           {
             key: "name",
@@ -892,7 +1051,7 @@ function EmployeePage() {
             width: 190,
             sorter: (a, b) =>
               `${a.firstname} ${a.lastname}`.localeCompare(`${b.firstname} ${b.lastname}`),
-            render: (_, employee) => {
+            render: (_, employee, index) => {
               const fullName = `${employee.firstname || ""} ${employee.lastname || ""}`.trim();
               const initials = fullName
                 .split(/\s+/)
@@ -900,9 +1059,12 @@ function EmployeePage() {
                 .join("")
                 .slice(0, 2)
                 .toUpperCase();
+              const avatarBg = AVATAR_TONES[(employee.id ?? index) % AVATAR_TONES.length];
               return (
                 <div className="employee-name-cell">
-                  <Avatar className="employee-avatar">{initials || "?"}</Avatar>
+                  <Avatar className="employee-avatar" style={{ backgroundColor: avatarBg }}>
+                    {initials || "?"}
+                  </Avatar>
                   <span>{fullName || "-"}</span>
                 </div>
               );
@@ -913,13 +1075,14 @@ function EmployeePage() {
             title: "Card ID",
             dataIndex: "card_id",
             width: 120,
+            sorter: (a, b) => String(a.card_id ?? "").localeCompare(String(b.card_id ?? "")),
             render: (value) => <span className="employee-card-id">{value || "-"}</span>,
           },
           {
             key: "dob",
             title: "Date of Birth",
             dataIndex: "dob",
-            width: 130,
+            width: 125,
             render: formatDate,
           },
           {
@@ -928,18 +1091,19 @@ function EmployeePage() {
             dataIndex: "gender",
             width: 96,
             render: (value) => (
-              <Tag color={Number(value) === 1 ? "blue" : "magenta"}>
+              <Tag className={`employee-gender-tag ${Number(value) === 1 ? "is-male" : "is-female"}`}>
                 {Number(value) === 1 ? "Male" : "Female"}
               </Tag>
             ),
           },
-          { key: "tel", title: "Phone", dataIndex: "tel", width: 145, render: (value) => value || "-" },
+          { key: "tel", title: "Phone", dataIndex: "tel", width: 140, render: (value) => value || "-" },
           {
             key: "email",
             title: "Email",
             dataIndex: "email",
-            width: 200,
+            width: 210,
             ellipsis: true,
+            sorter: (a, b) => String(a.email ?? "").localeCompare(String(b.email ?? "")),
             render: (value) =>
               value ? (
                 <span className="employee-email" title={value}>{value}</span>
@@ -950,7 +1114,6 @@ function EmployeePage() {
             title: "Base Salary",
             dataIndex: "base_salary",
             width: 120,
-            // align: "right",
             render: (value) =>
               Number.isFinite(Number(value)) ? (
                 <span className="employee-salary">
@@ -974,10 +1137,10 @@ function EmployeePage() {
           },
           {
             key: "action",
-            title: "Action",
+            title: "Actions",
             align: "center",
             fixed: "right",
-            width: 96,
+            width: 104,
             render: (_, employee) => (
               <Space size={6}>
                 <Button className="employee-edit-button" type="primary" icon={<MdEdit />} aria-label={`Edit ${employee.firstname} ${employee.lastname}`} onClick={() => editEmployee(employee)} />

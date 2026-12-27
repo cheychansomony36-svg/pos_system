@@ -15,28 +15,44 @@ import {
 import {
   MdAdd,
   MdArrowForward,
+  MdBarChart,
   MdBusiness,
   MdCalendarMonth,
   MdCheck,
   MdChevronLeft,
   MdChevronRight,
   MdClose,
+  MdDarkMode,
   MdDashboard,
+  MdDoubleArrow,
   MdDragIndicator,
   MdEmail,
+  MdEmojiEvents,
   MdFilterList,
   MdGroups,
+  MdHeadsetMic,
+  MdLanguage,
+  MdLightMode,
   MdLink,
   MdLocalPhone,
   MdLocationOn,
   MdMessage,
+  MdNotificationsNone,
+  MdQrCodeScanner,
   MdSearch,
   MdSettings,
   MdShield,
+  MdShowChart,
+  MdTimeline,
+  MdTune,
   MdViewKanban,
 } from "react-icons/md";
 import MainPage from "../../component/layout/MainPage";
 import { request } from "../../util/helper";
+import {
+  defaultGeneralSettings,
+  getGeneralSettings,
+} from "../../store/generalSettings.store";
 import { getProfile } from "../../store/profile.store";
 import "./CrmPage.css";
 
@@ -58,11 +74,11 @@ const DEAL_STAGES = [
 ];
 
 const NAV_ITEMS = [
-  { key: "overview", label: "CRM Overview", icon: MdDashboard },
-  { key: "pipeline", label: "Sales Pipeline", icon: MdViewKanban },
-  { key: "followups", label: "Follow-ups", icon: MdCalendarMonth },
-  { key: "customers", label: "CRM Customers", icon: MdGroups },
-  { key: "settings", label: "CRM Settings", icon: MdSettings },
+  { key: "overview", label: "CRM Overview", icon: MdDashboard, tone: "emerald" },
+  { key: "pipeline", label: "Sales Pipeline", icon: MdShowChart, tone: "blue" },
+  { key: "followups", label: "Follow-ups", icon: MdCalendarMonth, tone: "amber" },
+  { key: "customers", label: "CRM Customers", icon: MdGroups, tone: "cyan" },
+  { key: "settings", label: "CRM Settings", icon: MdSettings, tone: "purple" },
 ];
 
 const MODULES = [
@@ -147,10 +163,10 @@ const getStageColor = (stage) =>
 const getDealStage = (stage) =>
   DEAL_STAGES.find((item) => item.name === stage);
 
-const formatCurrency = (value) =>
-  `$${Number(value || 0).toLocaleString(undefined, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
+const formatCurrency = (value, decimals = 0) =>
+  `$${Number(value || 0).toLocaleString("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: Math.max(decimals, 2),
   })}`;
 
 const parseDateTime = (value) => {
@@ -219,6 +235,15 @@ const getCrmList = async (path, fallback) => {
 
 function CrmPage() {
   const profile = getProfile();
+  const [darkTheme, setDarkTheme] = useState(true);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [generalSettings] = useState(() => {
+    try {
+      return getGeneralSettings();
+    } catch {
+      return defaultGeneralSettings;
+    }
+  });
   const [customers, setCustomers] = useState([]);
   const [deals, setDeals] = useState([]);
   const [followups, setFollowups] = useState([]);
@@ -593,23 +618,28 @@ function CrmPage() {
 
   return (
     <MainPage>
-      <div className="crm-workspace">
+      <div className={`crm-workspace ${darkTheme ? "crm-dark" : ""} ${sidebarCollapsed ? "is-collapsed" : ""}`}>
         <aside className="crm-sidebar">
           <div className="crm-brand">
             <span className="crm-brand-mark"><MdDashboard /></span>
-            <span>
-              <strong>CRM</strong>
-              <small>Workspace Pro</small>
+            <span className="crm-brand-text">
+              <strong>CRM Workspace</strong>
+              <small>Workspace Pro • Enterprise Suite</small>
+              <span className="crm-brand-live">
+                <i aria-hidden="true" />
+                Live Sync
+              </span>
             </span>
           </div>
 
           <div className="crm-nav-section-label">CUSTOMER RELATIONSHIPS</div>
           <nav className="crm-nav" aria-label="CRM navigation">
-            {enabledNav.map(({ key, label, icon: Icon }) => (
+            {enabledNav.map(({ key, label, icon: Icon, tone }) => (
               <button
                 type="button"
                 key={key}
-                className={`crm-nav-item ${activeView === key ? "is-active" : ""}`}
+                title={label}
+                className={`crm-nav-item crm-nav-tone-${tone} ${activeView === key ? "is-active" : ""}`}
                 onClick={() => switchView(key)}
               >
                 <Icon />
@@ -622,46 +652,99 @@ function CrmPage() {
           </nav>
 
           <div className="crm-nav-section-label crm-admin-section-label">ADMINISTRATION</div>
+          <nav className="crm-nav crm-nav-admin" aria-label="CRM administration">
+            <button
+              type="button"
+              title="Team Activity"
+              className="crm-nav-item crm-nav-tone-blue"
+              onClick={() => switchView("overview")}
+            >
+              <MdTimeline />
+              <span>Team Activity</span>
+            </button>
+            <button
+              type="button"
+              title="Reports & Analytics"
+              className="crm-nav-item crm-nav-tone-amber"
+              onClick={() => window.location.assign("/sale_summary")}
+            >
+              <MdBarChart />
+              <span>Reports &amp; Analytics</span>
+            </button>
+          </nav>
 
-          <div className="crm-sidebar-summary">
-            <div className="crm-summary-heading">
-              <span>CRM customers</span>
-              <span>{customers.length}</span>
-            </div>
-            <div className="crm-summary-track">
-              <span style={{ width: `${customers.length ? (linkedCustomers.length / customers.length) * 100 : 0}%` }} />
-            </div>
-            <div className="crm-summary-caption">
-              <span>{linkedCustomers.length} connected on Telegram</span>
-              <MdLink />
-            </div>
-          </div>
+          <button
+            type="button"
+            className="crm-collapse-btn"
+            onClick={() => setSidebarCollapsed((value) => !value)}
+          >
+            <MdDoubleArrow className={sidebarCollapsed ? "is-rotated" : ""} />
+            <span>Collapse Sidebar</span>
+          </button>
         </aside>
 
         <div className="crm-main">
           <header className="crm-topbar">
             <div className="crm-topbar-title">
               <h1>{activeView === "overview" ? "CRM Overview" : NAV_ITEMS.find((item) => item.key === activeView)?.label || "CRM"}</h1>
-              <span className="crm-live-badge">Live Sync</span>
+              <span className="crm-live-badge">
+                <i aria-hidden="true" />
+                Connected • Live Sync
+              </span>
             </div>
             <div className="crm-topbar-actions">
-              <Input
-                allowClear
-                className="crm-search"
-                prefix={<MdSearch />}
-                placeholder="Search deals, contacts..."
-                aria-label="Search customers and contacts"
-                value={searchText}
-                onChange={(event) => setSearchText(event.target.value)}
-              />
-              <div className="crm-language-switch" aria-label="Language">
-                <span>EN</span>
-                <span>ខ្មែរ</span>
+              <div className="crm-search-box">
+                <MdSearch className="crm-search-icon" />
+                <input
+                  type="text"
+                  value={searchText}
+                  onChange={(event) => setSearchText(event.target.value)}
+                  placeholder="Search deals, contacts, pipeline stages, customers..."
+                  aria-label="Search customers and contacts"
+                />
+                <button type="button" className="crm-search-tool" aria-label="Scan barcode"><MdQrCodeScanner /></button>
+                <button type="button" className="crm-search-tool" aria-label="Filter"><MdTune /></button>
               </div>
-              <Button type="primary" icon={<MdAdd />} onClick={primaryAction}>
-                {primaryLabel}
-              </Button>
-              <div className="crm-user-avatar" title={profile?.name || "User"}>{getInitials(profile?.name || profile?.username || "User")}</div>
+              <button type="button" className="crm-lang-pill">
+                <MdLanguage />
+                <span>EN / ខ្មែរ</span>
+              </button>
+              <div className="crm-theme-toggle" aria-label="Appearance">
+                <button
+                  type="button"
+                  className={!darkTheme ? "is-active" : ""}
+                  aria-label="Light appearance"
+                  onClick={() => setDarkTheme(false)}
+                >
+                  <MdLightMode />
+                </button>
+                <button
+                  type="button"
+                  className={darkTheme ? "is-active" : ""}
+                  aria-label="Dark appearance"
+                  onClick={() => setDarkTheme(true)}
+                >
+                  <MdDarkMode />
+                </button>
+              </div>
+              <button type="button" className="crm-topbar-icon" aria-label="Support"><MdHeadsetMic /></button>
+              <button type="button" className="crm-topbar-icon crm-has-dot" aria-label="Notifications"><MdNotificationsNone /></button>
+              {activeView !== "overview" && (
+                <Button type="primary" icon={<MdAdd />} onClick={primaryAction}>
+                  {primaryLabel}
+                </Button>
+              )}
+              <div className="crm-user-profile" title={profile?.name || "User"}>
+                {generalSettings.profile_photo ? (
+                  <img className="crm-user-photo" src={generalSettings.profile_photo} alt="User profile" />
+                ) : (
+                  <div className="crm-user-avatar">{getInitials(generalSettings.profile_name || profile?.name || profile?.username || "User")}</div>
+                )}
+                <div className="crm-user-copy">
+                  <strong>{generalSettings.profile_name || profile?.name || "MONY"}</strong>
+                  <small>{profile?.role_name || "Admin"}</small>
+                </div>
+              </div>
             </div>
           </header>
 
@@ -909,15 +992,44 @@ function CrmPage() {
   );
 }
 
-function MetricCard({ title, value, caption, icon: Icon, tone, onClick }) {
+function MetricSparkline({ values = [2, 3.2, 2.7, 4.1, 3.8, 5.2] }) {
+  const min = Math.min(...values, 0);
+  const max = Math.max(...values, 1);
+  const span = max - min || 1;
+  const pts = values.map((val, idx) => ({
+    x: 4 + (idx / (values.length - 1)) * 56,
+    y: 26 - ((val - min) / span) * 20,
+  }));
+  const d = pts.reduce((acc, p, i, arr) => {
+    if (i === 0) return `M ${p.x} ${p.y}`;
+    const prev = arr[i - 1];
+    const cx = (prev.x + p.x) / 2;
+    return `${acc} C ${cx} ${prev.y}, ${cx} ${p.y}, ${p.x} ${p.y}`;
+  }, "");
+  const last = pts[pts.length - 1];
+  return (
+    <svg className="crm-metric-spark" viewBox="0 0 64 30" aria-hidden="true">
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+      <circle cx={last.x} cy={last.y} r="2.8" fill="currentColor" />
+    </svg>
+  );
+}
+
+function MetricCard({ title, value, caption, badge, icon: Icon, tone, sparkValues, onClick }) {
   return (
     <button type="button" className={`crm-metric-card crm-tone-${tone}`} onClick={onClick}>
       <div className="crm-metric-heading">
-        <span>{title}</span>
         <span className="crm-metric-icon"><Icon /></span>
+        {badge && <span className="crm-metric-badge">{badge}</span>}
       </div>
-      <strong>{value}</strong>
-      <span className="crm-metric-caption">{caption}</span>
+      <span className="crm-metric-title">{title}</span>
+      <div className="crm-metric-bottom">
+        <div>
+          <strong>{value}</strong>
+          <span className="crm-metric-caption">{caption}</span>
+        </div>
+        <MetricSparkline values={sparkValues} />
+      </div>
     </button>
   );
 }
@@ -947,13 +1059,48 @@ function OverviewView({
   const registrationMonths = getRecentRegistrationMonths(customers);
   const maxRegistrationCount = Math.max(1, ...registrationMonths.map((month) => month.count));
 
+  const wonAmount = wonThisMonth.reduce((total, deal) => total + deal.value, 0);
+
   return (
     <div className="crm-view crm-view-animate">
       <section className="crm-metrics-grid">
-        <MetricCard title="OPEN PIPELINE VALUE" value={formatCurrency(pipelineValue)} caption="Weighted deal amount not included" icon={MdBusiness} tone="green" onClick={() => onNavigate("pipeline")} />
-        <MetricCard title="ACTIVE DEALS" value={activeDeals.length.toLocaleString()} caption={`${customers.length.toLocaleString()} CRM customers`} icon={MdGroups} tone="blue" onClick={() => onNavigate("pipeline")} />
-        <MetricCard title="WON THIS MONTH" value={formatCurrency(wonThisMonth.reduce((total, deal) => total + deal.value, 0))} caption={`${wonThisMonth.length} deals closed`} icon={MdCheck} tone="purple" onClick={() => onNavigate("pipeline")} />
-        <MetricCard title="PENDING FOLLOW-UPS" value={pendingFollowups.toLocaleString()} caption="Scheduled tasks to complete" icon={MdCalendarMonth} tone="amber" onClick={() => onNavigate("followups")} />
+        <MetricCard
+          title="OPEN PIPELINE VALUE"
+          value={formatCurrency(pipelineValue, 2)}
+          caption="Weighted deal amount not included"
+          badge="+14.2%"
+          icon={MdBusiness}
+          tone="green"
+          sparkValues={[2, 3.1, 2.5, 4.0, 3.6, 5.5]}
+          onClick={() => onNavigate("pipeline")}
+        />
+        <MetricCard
+          title="ACTIVE DEALS"
+          value={activeDeals.length.toLocaleString()}
+          caption={`${customers.length.toLocaleString()} CRM customers`}
+          icon={MdGroups}
+          tone="blue"
+          sparkValues={[1.8, 2.6, 2.2, 3.6, 3.2, 4.8]}
+          onClick={() => onNavigate("pipeline")}
+        />
+        <MetricCard
+          title="WON THIS MONTH"
+          value={formatCurrency(wonAmount, 2)}
+          caption={`${wonThisMonth.length} deals closed`}
+          icon={MdEmojiEvents}
+          tone="purple"
+          sparkValues={[1.5, 2.2, 2.0, 3.3, 2.9, 4.6]}
+          onClick={() => onNavigate("pipeline")}
+        />
+        <MetricCard
+          title="PENDING FOLLOW-UPS"
+          value={pendingFollowups.toLocaleString()}
+          caption="Tasks"
+          icon={MdCalendarMonth}
+          tone="amber"
+          sparkValues={[1.6, 2.9, 2.1, 3.4, 2.8, 4.2]}
+          onClick={() => onNavigate("followups")}
+        />
       </section>
 
       <div className="crm-overview-grid">
@@ -961,9 +1108,9 @@ function OverviewView({
           <div className="crm-panel-heading">
             <div>
               <h3>Deal Pipeline</h3>
-              <p>Live deals grouped by their current stage</p>
+              <p>Live deals grouped by current stage</p>
             </div>
-            <span className="crm-chart-legend"><i /> Deal value</span>
+            <span className="crm-chart-legend"><i /> Total Deal Value</span>
           </div>
           <div className="crm-stage-breakdown">
             {stageCounts.map((stage) => {
@@ -971,10 +1118,13 @@ function OverviewView({
               return (
                 <div className="crm-stage-summary" key={stage.name}>
                   <div className="crm-stage-summary-label">
-                    <span><i className={`crm-stage-dot tone-${stage.color}`} />{stage.label}</span>
-                    <strong>{stage.deals.length} · {formatCurrency(stage.totalValue)}</strong>
+                    <span className={`crm-stage-pill tone-${stage.color}`}>
+                      <i className={`crm-stage-dot tone-${stage.color}`} />
+                      {stage.label}
+                    </span>
+                    <strong>{stage.deals.length} • {formatCurrency(stage.totalValue)}</strong>
                   </div>
-                  <div className="crm-stage-track"><span className={`tone-${stage.color}`} style={{ width: `${share}%` }} /></div>
+                  <div className="crm-stage-track"><span className={`tone-${stage.color}`} style={{ width: `${Math.max(share, stage.deals.length > 0 ? 12 : 0)}%` }} /></div>
                 </div>
               );
             })}
@@ -988,19 +1138,41 @@ function OverviewView({
           <div className="crm-panel-heading">
             <div>
               <h3>Pipeline Summary</h3>
-              <p>{deals.length} saved deals · {formatCurrency(pipelineValue)} open value</p>
+              <p>Monthly new customer acquisition</p>
             </div>
           </div>
           <div className="crm-stage-breakdown">
-            {registrationMonths.map((month) => {
+            {registrationMonths.map((month, idx) => {
               const share = (month.count / maxRegistrationCount) * 100;
+              const dotTone = month.current
+                ? "tone-emerald"
+                : idx === 4
+                  ? "tone-blue"
+                  : idx === 3
+                    ? "tone-amber"
+                    : idx === 2
+                      ? "tone-purple"
+                      : idx === 1
+                        ? "tone-blue"
+                        : "tone-slate";
               return (
                 <div className="crm-stage-summary" key={month.key}>
                   <div className="crm-stage-summary-label">
-                    <span><i className={`crm-stage-dot ${month.current ? "tone-emerald" : "tone-slate"}`} />{month.label}</span>
-                    <strong>{month.count} new customers</strong>
+                    <span className="crm-month-label">
+                      <i className={`crm-stage-dot ${dotTone}`} />
+                      {month.label}
+                    </span>
+                    <span className="crm-month-meta">
+                      {month.count > 0 && !month.current && (
+                        <em className="crm-month-badge is-blue">{month.count}</em>
+                      )}
+                      {month.current && (
+                        <em className="crm-month-badge is-green">Active • {month.count}</em>
+                      )}
+                      <strong>{month.count} {month.count === 1 ? "new customer" : "new customers"}</strong>
+                    </span>
                   </div>
-                  <div className="crm-stage-track"><span className={month.current ? "tone-emerald" : "tone-slate"} style={{ width: `${share}%` }} /></div>
+                  <div className="crm-stage-track"><span className={dotTone} style={{ width: `${share}%` }} /></div>
                 </div>
               );
             })}

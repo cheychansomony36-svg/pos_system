@@ -1,114 +1,176 @@
 .stock-transfer-page {
   min-width: 0;
-  color: #202a24;
+  max-width: 1600px;
+  margin: 0 auto;
+  color: #0f172a;
+  font-family: Inter, "Kantumruy Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+/* 4 KPI Summary Cards */
 .stock-transfer-summary {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  margin-bottom: 14px;
+  gap: 16px;
+  margin-bottom: 16px;
 }
 
 .stock-transfer-summary-card {
   position: relative;
-  min-height: 78px;
+  min-height: 92px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid #e5e9e7;
-  border-radius: 9px;
-  background: #fff;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.035);
+  gap: 13px;
+  padding: 15px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.stock-transfer-summary-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.07);
+}
+
+.stock-transfer-summary-card.card-violet {
+  border-color: #ddd6fe;
+  background: linear-gradient(135deg, #ffffff 0%, #f5f3ff 100%);
+}
+
+.stock-transfer-summary-card.card-amber {
+  border-color: #fde68a;
+  background: linear-gradient(135deg, #ffffff 0%, #fffbeb 100%);
+}
+
+.stock-transfer-summary-card.card-green {
+  border-color: #a7f3d0;
+  background: linear-gradient(135deg, #ffffff 0%, #ecfdf5 100%);
+}
+
+.stock-transfer-summary-card.card-cyan {
+  border-color: #a5f3fc;
+  background: linear-gradient(135deg, #ffffff 0%, #ecfeff 100%);
 }
 
 .stock-transfer-summary-icon {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   display: grid;
-  flex: 0 0 36px;
+  flex: 0 0 44px;
   place-items: center;
   border-radius: 8px;
-  font-size: 18px;
+  color: #ffffff;
+  font-size: 20px;
 }
 
 .stock-transfer-summary-icon.violet {
-  background: #f0edff;
-  color: #7558d8;
+  background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.28);
 }
 
 .stock-transfer-summary-icon.amber {
-  background: #fff6dd;
-  color: #d89a20;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.28);
 }
 
 .stock-transfer-summary-icon.green {
-  background: #e9f8ef;
-  color: #16845a;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
 }
 
 .stock-transfer-summary-icon.cyan {
-  background: #eaf8fa;
-  color: #25899a;
+  background: linear-gradient(135deg, #06b6d4 0%, #0284c7 100%);
+  box-shadow: 0 4px 12px rgba(6, 182, 212, 0.28);
 }
 
-.stock-transfer-summary-card > div {
+.summary-copy {
   display: flex;
   flex-direction: column;
   gap: 3px;
+  min-width: 0;
+  flex: 1;
 }
 
-.stock-transfer-summary-card span:not(.stock-transfer-summary-icon) {
-  color: #737d78;
-  font-size: 12px;
+.summary-label {
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
-.stock-transfer-summary-card strong {
-  color: #26312b;
-  font-size: 16px;
-  line-height: 1.2;
+.summary-copy strong {
+  color: #0f172a;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
 }
 
-.summary-dot {
-  position: absolute;
-  top: 13px;
-  right: 13px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #b5a3f1;
+.summary-pill {
+  display: inline-flex;
+  width: fit-content;
+  margin-top: 2px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
 }
 
-.summary-dot.amber {
-  background: #f2b64b;
+.summary-pill.is-violet {
+  background: #ede9fe;
+  color: #6d28d9;
 }
 
+.summary-pill.is-amber {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.summary-pill.is-green {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.transfer-stat-spark {
+  width: 68px;
+  height: 28px;
+  flex-shrink: 0;
+  align-self: flex-end;
+}
+
+/* Toolbar Row */
 .stock-transfer-toolbar {
-  min-height: 58px;
+  min-height: 52px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .stock-transfer-toolbar-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   white-space: nowrap;
 }
 
 .stock-transfer-toolbar-title strong {
-  font-size: 19px;
+  color: #0f172a;
+  font-size: 17px;
+  font-weight: 800;
 }
 
 .stock-transfer-toolbar-title span {
-  padding: 3px 8px;
+  padding: 3px 10px;
   border-radius: 999px;
-  background: #e3ecff;
-  color: #4c6fba;
+  background: #ede9fe;
+  color: #5b21b6;
   font-size: 11px;
   font-weight: 700;
 }
@@ -123,72 +185,261 @@
 .stock-transfer-search {
   width: 220px !important;
   height: 36px;
-  border-radius: 7px;
+  border-radius: 5px !important;
+  border-color: #dce4ec !important;
 }
 
-.stock-transfer-status {
-  width: 142px;
+.stock-transfer-status-filter-wrap {
+  position: relative;
 }
 
-.stock-transfer-status .ant-select-selector {
-  height: 36px !important;
-  border-radius: 7px !important;
+.stock-transfer-status-trigger {
+  height: 36px;
+  min-width: 168px;
+  padding: 0 12px;
+  border-radius: 5px;
+  border: 1px solid #dce4ec;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.stock-transfer-status-trigger:hover,
+.stock-transfer-status-trigger.is-open {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+}
+
+.stock-transfer-status-trigger-text {
+  white-space: nowrap;
+}
+
+.stock-transfer-status-arrow {
+  font-size: 11px;
+  color: #64748b;
+  transition: transform 0.18s ease;
+  flex-shrink: 0;
+}
+
+.stock-transfer-status-trigger.is-open .stock-transfer-status-arrow {
+  transform: rotate(180deg);
+  color: #4f46e5;
+}
+
+.stock-transfer-status-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: 268px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 8px;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.14);
+  z-index: 60;
+}
+
+.stock-transfer-status-kicker {
+  padding: 6px 10px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.stock-transfer-status-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stock-transfer-status-option {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  transition: background-color 0.14s ease;
+}
+
+.stock-transfer-status-option:hover {
+  background: #f8fafc;
+}
+
+.stock-transfer-status-option.is-active {
+  background: #f1f5f9;
+}
+
+.stock-transfer-status-ico {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+.stock-transfer-status-ico.tone-all {
+  background: linear-gradient(135deg, #64748b 0%, #475569 100%);
+}
+
+.stock-transfer-status-ico.tone-completed {
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+}
+
+.stock-transfer-status-ico.tone-transit {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+}
+
+.stock-transfer-status-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stock-transfer-status-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.stock-transfer-status-pill.tone-all {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.stock-transfer-status-pill.tone-completed {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.stock-transfer-status-pill.tone-transit {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.stock-transfer-status-check {
   font-size: 12px;
+  color: #4f46e5;
+  flex-shrink: 0;
 }
 
 .stock-transfer-reset {
   height: 36px;
   min-width: 72px;
-  padding-inline: 13px;
-  border-color: #d8dfda;
-  border-radius: 7px;
-  background: #f7f9f8;
-  color: #5d6862;
+  padding-inline: 14px;
+  border-color: #dce4ec;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #334155;
+  font-weight: 600;
 }
 
 .stock-transfer-create {
   height: 36px;
-  min-width: 176px;
   padding-inline: 16px;
   border: 0;
-  border-radius: 7px;
-  background: linear-gradient(135deg, #189a92 0%, #1b95a4 58%, #18a281 100%);
-  box-shadow: none;
-  font-weight: 600;
+  border-radius: 5px;
+  background: linear-gradient(110deg, #5b52db, #168e80);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
 }
 
 .stock-transfer-create:hover,
 .stock-transfer-create:focus {
-  background: linear-gradient(135deg, #168e87 0%, #18879a 58%, #169276 100%) !important;
+  background: linear-gradient(110deg, #5b52db, #168e80);
 }
 
+/* Two-Column Workspace */
 .stock-transfer-layout {
   display: grid;
-  grid-template-columns: 365px minmax(0, 1fr);
-  gap: 14px;
+  grid-template-columns: 368px minmax(0, 1fr);
+  gap: 16px;
   align-items: start;
 }
 
 .stock-transfer-form-card,
 .stock-transfer-history-card {
-  border: 1px solid #e4e8e6;
-  border-radius: 9px;
-  background: #fff;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.025);
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
+}
+
+.stock-transfer-form-card {
+  border-color: #c7d2fe;
+}
+
+.stock-transfer-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
 }
 
 .stock-transfer-card-title {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 14px;
-  color: #25302a;
+  color: #0f172a;
   font-size: 15px;
+  font-weight: 700;
 }
 
 .stock-transfer-card-title .anticon {
-  color: #78858d;
-  font-size: 17px;
+  color: #4f46e5;
+  font-size: 16px;
+}
+
+.quick-form-badge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.transfer-label-row {
+  position: relative;
+  height: 0;
+}
+
+.transfer-required-hint {
+  position: absolute;
+  right: 0;
+  top: 2px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 500;
+  z-index: 1;
 }
 
 .stock-transfer-form-card .ant-form-item {
@@ -200,149 +451,405 @@
 }
 
 .stock-transfer-form-card .ant-form-item-label > label {
-  color: #455149;
+  color: #1e293b;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .stock-transfer-form-card .ant-form-item-label > label.ant-form-item-required::before {
-  color: #ef5350;
+  color: #ef4444;
 }
 
 .stock-transfer-form-card .ant-select,
 .stock-transfer-form-card .ant-input,
-.stock-transfer-form-card .ant-input-affix-wrapper,
-.stock-transfer-form-card .ant-input-number {
+.stock-transfer-form-card .ant-input-affix-wrapper {
   width: 100%;
+}
+
+.stock-transfer-form-card .ant-select-selector {
+  height: 36px !important;
+  border-radius: 9px !important;
+  border-color: #dce4ec !important;
+}
+
+.select-placeholder-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #94a3b8;
+}
+
+.transfer-remark-item .ant-input {
+  border-radius: 9px;
+  border-color: #dce4ec;
+  font-size: 12.5px;
+}
+
+.transfer-products-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 8px;
+  color: #0f172a;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.transfer-products-heading .anticon {
+  color: #64748b;
 }
 
 .stock-transfer-item-row {
   display: grid;
-  grid-template-columns: minmax(150px, 1fr) 84px 30px;
-  gap: 7px;
+  grid-template-columns: minmax(140px, 1fr) 92px 30px;
+  gap: 8px;
   align-items: center;
-  margin-bottom: 7px;
+  margin-bottom: 8px;
 }
 
-.stock-transfer-item-row .ant-select,
-.stock-transfer-item-row .ant-input-number {
+.stock-transfer-item-row .ant-select {
   min-width: 0;
 }
 
-.stock-transfer-add-product {
-  height: 34px;
-  margin: 4px 0 12px;
-  border: 1px dashed #d1d7d3;
-  border-radius: 8px;
-  color: #58645e;
-  background: #fff;
+.transfer-qty-stepper {
+  height: 36px;
+  display: grid;
+  grid-template-columns: 28px 1fr 28px;
+  align-items: center;
+  border: 1px solid #dce4ec;
+  border-radius: 9px;
+  background: #ffffff;
+  overflow: hidden;
 }
 
-.stock-transfer-form-actions {
-  width: 100%;
-  display: grid !important;
-  grid-template-columns: 84px 1fr;
-  gap: 8px;
-}
-
-.stock-transfer-form-actions .ant-btn {
-  height: 38px;
-  border-radius: 8px;
-}
-
-.stock-transfer-primary-button {
+.transfer-qty-stepper button {
+  height: 100%;
   border: 0;
-  background: #188e7f;
+  background: transparent;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.transfer-qty-stepper button:hover:not(:disabled) {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.transfer-qty-stepper button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.transfer-qty-stepper span {
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.transfer-delete-item.ant-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 8px;
+}
+
+.stock-transfer-add-product {
+  height: 32px;
+  padding-inline: 12px;
+  margin: 2px 0 16px;
+  border: 1px solid #c7d2fe;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #4f46e5;
+  font-size: 12px;
   font-weight: 600;
 }
 
-.stock-transfer-primary-button:hover,
-.stock-transfer-primary-button:focus {
-  background: #137869 !important;
+.stock-transfer-add-product:hover {
+  border-color: #6366f1 !important;
+  background: #eef2ff !important;
+  color: #4338ca !important;
 }
 
-.stock-transfer-history-heading {
-  height: 47px;
+.stock-transfer-form-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 14px;
-  border-bottom: 1px solid #edf0ee;
-  color: #2a332e;
-  font-size: 14px;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #f1f5f9;
 }
 
-.stock-transfer-history-heading span {
-  padding: 3px 8px;
-  border: 1px solid #dfe5e1;
+.transfer-form-reset.ant-btn {
+  height: 38px;
+  padding-inline: 18px;
+  border-color: #dce4ec;
+  border-radius: 9px;
+  font-weight: 600;
+}
+
+.stock-transfer-primary-button.ant-btn {
+  height: 38px;
+  padding-inline: 18px;
+  border: 0;
+  border-radius: 9px;
+  background: linear-gradient(110deg, #5b52db, #168e80);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+}
+
+.stock-transfer-primary-button.ant-btn:hover,
+.stock-transfer-primary-button.ant-btn:focus {
+  background: linear-gradient(110deg, #5b52db, #168e80);
+}
+
+/* History Card & Table */
+.stock-transfer-history-heading {
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  background: #ffffff;
+}
+
+.history-heading-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.history-heading-left strong {
+  color: #0f172a;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.history-heading-left span {
+  padding: 3px 10px;
+  border: 1px solid #e2e8f0;
   border-radius: 999px;
-  color: #66716b;
-  font-size: 10px;
-  background: #fff;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.history-view-btn.ant-btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #475569;
 }
 
 .stock-transfer-history-table .ant-table-thead > tr > th {
-  height: 38px;
-  padding: 8px 12px !important;
-  background: #23313f !important;
-  color: #f7faf8 !important;
+  height: 40px;
+  padding: 14px 18px !important;
+  background: linear-gradient(180deg, #f97316 0%, #ea580c 100%) !important;
+  color: #ffffff !important;
   border: 0 !important;
-  font-size: 11px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.stock-transfer-history-table .ant-table-thead > tr > th:not(:last-child)::before {
+  background-color: rgba(255, 255, 255, 0.28) !important;
+}
+
+.transfer-th-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .stock-transfer-history-table .ant-table-tbody > tr > td {
-  height: 54px;
-  padding: 7px 12px !important;
-  border-bottom-color: #edf0ee;
-  font-size: 11px;
-}
-
-.stock-transfer-history-table .ant-table-tbody > tr > td strong {
-  display: block;
-  color: #28332d;
+  padding: 11px 14px !important;
+  border-bottom-color: #eef2f6;
+  color: #334155;
   font-size: 12px;
 }
 
-.stock-transfer-history-table .ant-table-tbody > tr > td > div {
-  color: #7a8580;
-  font-size: 10px;
+.stock-transfer-history-table .ant-table-tbody > tr:hover > td {
+  background: #f8fafc !important;
 }
 
-.stock-transfer-details-button {
-  height: 28px;
+.transfer-id-cell strong {
+  display: block;
+  color: #0f172a;
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.transfer-id-cell small {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.transfer-route-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #1e293b;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.transfer-route-cell .anticon {
+  color: #64748b;
+}
+
+.transfer-route-cell em {
+  font-style: normal;
+  color: #64748b;
+  margin: 0 2px;
+}
+
+.transfer-products-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.transfer-product-inline {
+  color: #1e293b;
+  font-size: 12px;
+}
+
+.transfer-product-inline small {
+  color: #475569;
+  font-weight: 600;
+}
+
+.transfer-product-sep {
+  margin-right: 5px;
+  color: #94a3b8;
+}
+
+.transfer-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
   border-radius: 999px;
-  border-color: #bfe4d4;
-  color: #19835d;
-  background: #edf8f3;
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 700;
 }
 
-.stock-transfer-document-button {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border-color: #cdd9d2;
+.transfer-status-pill i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.transfer-status-pill.is-completed {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #059669;
+}
+
+.transfer-status-pill.is-completed i {
+  background: #10b981;
+}
+
+.transfer-status-pill.is-transit {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #d97706;
+}
+
+.transfer-status-pill.is-transit i {
+  background: #f59e0b;
+}
+
+.stock-transfer-details-button.ant-btn {
+  height: 29px;
+  padding-inline: 11px;
+  border: 0;
   border-radius: 7px;
-  color: #68766f;
+  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
 }
 
-@media (max-width: 1180px) {
-  .stock-transfer-layout {
-    grid-template-columns: 330px minmax(0, 1fr);
-  }
-
-  .stock-transfer-toolbar {
-    align-items: flex-start;
-  }
-
-  .stock-transfer-toolbar-actions {
-    flex-wrap: wrap;
-  }
+.stock-transfer-details-button.ant-btn:hover {
+  background: linear-gradient(135deg, #4338ca 0%, #4f46e5 100%) !important;
+  color: #ffffff !important;
 }
 
-@media (max-width: 900px) {
+.stock-transfer-document-button.ant-btn {
+  width: 29px;
+  height: 29px;
+  padding: 0;
+  border-color: #cbd5e1;
+  border-radius: 7px;
+  color: #475569;
+}
+
+.stock-transfer-history-table .ant-pagination {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  margin: 0 !important;
+  border-top: 1px solid #eef2f6;
+}
+
+.stock-transfer-history-table .ant-pagination-total-text {
+  margin-right: auto;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.stock-transfer-history-table .ant-pagination-item-active {
+  background: #4f46e5;
+  border-color: #4f46e5;
+}
+
+.stock-transfer-history-table .ant-pagination-item-active a {
+  color: #ffffff;
+}
+
+/* Detail Modal */
+.transfer-detail-modal {
+  display: grid;
+  gap: 14px;
+}
+
+.transfer-detail-items {
+  display: grid;
+  gap: 8px;
+}
+
+.transfer-detail-items strong {
+  color: #0f172a;
+  font-size: 13px;
+}
+
+.transfer-detail-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  font-size: 12.5px;
+}
+
+@media (max-width: 1200px) {
   .stock-transfer-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stock-transfer-layout {
+    grid-template-columns: 336px minmax(0, 1fr);
   }
 
   .stock-transfer-toolbar {
@@ -352,15 +859,14 @@
 
   .stock-transfer-toolbar-actions {
     width: 100%;
+    flex-wrap: wrap;
     justify-content: flex-start;
   }
+}
 
+@media (max-width: 900px) {
   .stock-transfer-layout {
     grid-template-columns: 1fr;
-  }
-
-  .stock-transfer-search {
-    width: min(220px, 100%);
   }
 }
 
@@ -369,19 +875,13 @@
     grid-template-columns: 1fr;
   }
 
-  .stock-transfer-toolbar-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-
   .stock-transfer-search,
-  .stock-transfer-status,
-  .stock-transfer-reset,
-  .stock-transfer-create {
-    width: 100%;
+  .stock-transfer-status-filter-wrap,
+  .stock-transfer-status-trigger {
+    width: 100% !important;
   }
 
   .stock-transfer-item-row {
-    grid-template-columns: minmax(120px, 1fr) 76px 30px;
+    grid-template-columns: minmax(120px, 1fr) 86px 30px;
   }
 }

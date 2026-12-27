@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { DownloadOutlined, DownOutlined } from "@ant-design/icons";
 import {
   Button,
   Col,
@@ -21,24 +22,29 @@ import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import {
   MdAcUnit,
+  MdAccountBalance,
   MdAccountBalanceWallet,
   MdAdd,
   MdApartment,
   MdBolt,
   MdBuild,
   MdCheckCircleOutline,
+  MdClose,
   MdDelete,
+  MdDescription,
   MdDirectionsCar,
   MdEdit,
   MdFilterAlt,
+  MdLabelOutline,
   MdLaptopMac,
   MdLocalAtm,
+  MdPendingActions,
   MdPictureAsPdf,
   MdReceiptLong,
   MdRestaurant,
   MdSearch,
   MdTableChart,
-  MdTrendingUp,
+  MdTableView,
   MdWifi,
 } from "react-icons/md";
 import MainPage from "../../component/layout/MainPage";
@@ -97,6 +103,22 @@ const getTypeToneClass = (typeName) => {
   return tones[hash % tones.length];
 };
 
+function WhiteSparkline({ points = "M 3 23 C 16 19, 24 12, 36 16 C 48 20, 58 8, 74 5" }) {
+  return (
+    <svg className="expense-sparkline-svg" viewBox="0 0 78 30" aria-hidden="true">
+      <path d={`${points} L 74 29 L 3 29 Z`} fill="rgba(255, 255, 255, 0.14)" />
+      <path
+        d={points}
+        fill="none"
+        stroke="rgba(255, 255, 255, 0.92)"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      <circle cx="74" cy="5" r="2.8" fill="#ffffff" />
+    </svg>
+  );
+}
+
 const fetchExpenses = async () => {
   const res = await request("expanse", "get");
   if (res === false || res?.error) {
@@ -135,7 +157,40 @@ function ExpansePage() {
   const [appliedSearchText, setAppliedSearchText] = useState("");
   const [selectedType, setSelectedType] = useState(null);
   const [appliedType, setAppliedType] = useState(null);
-  const [pagination, setPagination] = useState({ current: 1, pageSize: 8 });
+  const [selectedStatus, setSelectedStatus] = useState(null);
+  const [appliedStatus, setAppliedStatus] = useState(null);
+  const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const exportMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return undefined;
+    const handleOutside = (event) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setExportMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [exportMenuOpen]);
+
+  useEffect(() => {
+    const onGlobalSearch = (event) => {
+      const next = String(event.detail ?? "");
+      setSearchText(next);
+      setAppliedSearchText(next);
+      setPagination((prev) => ({ ...prev, current: 1 }));
+    };
+    window.addEventListener("expanse_global_search", onGlobalSearch);
+    return () => window.removeEventListener("expanse_global_search", onGlobalSearch);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -237,6 +292,7 @@ function ExpansePage() {
   const applyFilter = () => {
     setAppliedSearchText(searchText);
     setAppliedType(selectedType);
+    setAppliedStatus(selectedStatus);
     setPagination((prev) => ({ ...prev, current: 1 }));
   };
 
@@ -246,7 +302,15 @@ function ExpansePage() {
     () =>
       expenses
         .filter((expense) => {
+          const isPayrollItem = /salar|payroll/i.test(
+            `${expense.expense_type_name || ""} ${expense.name || ""} ${expense.ref_no || ""}`
+          );
+          const matchesStatus =
+            !appliedStatus ||
+            (appliedStatus === "processed" && isPayrollItem) ||
+            (appliedStatus === "approved" && !isPayrollItem);
           return (
+            matchesStatus &&
             (!appliedTypeName ||
               String(expense.expense_type_name ?? "").trim().toLowerCase() ===
                 appliedTypeName) &&
@@ -266,7 +330,7 @@ function ExpansePage() {
             dayjs(a.expense_date || a.date).valueOf();
           return dateDifference || Number(b.id) - Number(a.id);
         }),
-    [expenses, appliedTypeName, searchTerm]
+    [expenses, appliedStatus, appliedTypeName, searchTerm]
   );
 
   const summary = useMemo(() => {
@@ -418,67 +482,73 @@ function ExpansePage() {
     <MainPage>
       <div className="expense-page">
         <section className="expense-summary-grid" aria-label="Expense overview">
-          <article className="expense-summary-card">
-            <div className="expense-summary-heading">
-              <span>Total Expenses</span>
-              <span className="expense-summary-badge expense-summary-badge-red">
-                <MdTrendingUp aria-hidden="true" /> {summary.loggedCount} Expenses logged
+          <article className="expense-summary-card tone-purple">
+            <div className="expense-summary-top">
+              <div className="expense-summary-title-wrap">
+                <span className="expense-summary-icon">
+                  <MdAccountBalanceWallet aria-hidden="true" />
+                </span>
+                <span className="expense-summary-title">TOTAL EXPENSES</span>
+              </div>
+              <span className="expense-summary-pill">
+                +{summary.loggedCount} Expenses logged
               </span>
             </div>
             <div className="expense-summary-value">{formatAmount(summary.totalSpent)}</div>
             <div className="expense-summary-foot">
               <span>{summary.periodLabel}</span>
-              <svg className="expense-sparkline-red" viewBox="0 0 96 34" aria-hidden="true">
-                <path d="M2 27 C14 23 19 14 31 19 S45 29 57 15 S74 22 94 4" />
-              </svg>
+              <WhiteSparkline points="M 3 23 C 16 19, 24 12, 36 16 C 48 20, 58 8, 74 5" />
             </div>
           </article>
 
-          <article className="expense-summary-card">
-            <div className="expense-summary-heading">
-              <span>Paid via Payroll</span>
-              <span className="expense-summary-badge expense-summary-badge-blue">
-                <MdCheckCircleOutline aria-hidden="true" /> Processed
-              </span>
+          <article className="expense-summary-card tone-blue">
+            <div className="expense-summary-top">
+              <div className="expense-summary-title-wrap">
+                <span className="expense-summary-icon">
+                  <MdAccountBalance aria-hidden="true" />
+                </span>
+                <span className="expense-summary-title">PAID VIA PAYROLL</span>
+              </div>
+              <span className="expense-summary-pill">Processed</span>
             </div>
             <div className="expense-summary-value">{formatAmount(summary.payrollTotal)}</div>
             <div className="expense-summary-foot">
               <span>Salaries &amp; compensations</span>
-              <svg className="expense-sparkline-blue" viewBox="0 0 96 34" aria-hidden="true">
-                <path d="M2 24 C14 14 22 28 33 17 S48 26 60 15 S76 23 94 11" />
-              </svg>
+              <WhiteSparkline points="M 3 24 C 15 21, 25 14, 37 16 C 50 18, 59 9, 74 5" />
             </div>
           </article>
 
-          <article className="expense-summary-card">
-            <div className="expense-summary-heading">
-              <span>Operational Costs</span>
-              <span className="expense-summary-badge expense-summary-badge-purple">
-                <MdCheckCircleOutline aria-hidden="true" /> Approved
-              </span>
+          <article className="expense-summary-card tone-orange">
+            <div className="expense-summary-top">
+              <div className="expense-summary-title-wrap">
+                <span className="expense-summary-icon">
+                  <MdApartment aria-hidden="true" />
+                </span>
+                <span className="expense-summary-title">OPERATIONAL COSTS</span>
+              </div>
+              <span className="expense-summary-pill">Approved</span>
             </div>
             <div className="expense-summary-value">{formatAmount(summary.operationalTotal)}</div>
             <div className="expense-summary-foot">
               <span>Rent, utilities &amp; software</span>
-              <svg className="expense-sparkline-purple" viewBox="0 0 96 34" aria-hidden="true">
-                <path d="M2 26 C15 26 24 14 38 19 S56 29 70 19 S83 22 94 25" />
-              </svg>
+              <WhiteSparkline points="M 3 25 C 16 20, 26 16, 38 14 C 52 12, 60 8, 74 5" />
             </div>
           </article>
 
-          <article className="expense-summary-card">
-            <div className="expense-summary-heading">
-              <span>Pending Approvals</span>
-              <span className="expense-summary-badge expense-summary-badge-green">
-                <MdCheckCircleOutline aria-hidden="true" /> Fully Audited
-              </span>
+          <article className="expense-summary-card tone-green">
+            <div className="expense-summary-top">
+              <div className="expense-summary-title-wrap">
+                <span className="expense-summary-icon">
+                  <MdPendingActions aria-hidden="true" />
+                </span>
+                <span className="expense-summary-title">PENDING APPROVALS</span>
+              </div>
+              <span className="expense-summary-pill">Fully Audited</span>
             </div>
-            <div className="expense-summary-value">0</div>
+            <div className="expense-summary-value">0 Approvals</div>
             <div className="expense-summary-foot">
               <span>All claims reconciled</span>
-              <svg className="expense-sparkline-green" viewBox="0 0 96 34" aria-hidden="true">
-                <path d="M2 28 L94 28" />
-              </svg>
+              <span className="expense-summary-bar" aria-hidden="true" />
             </div>
           </article>
         </section>
@@ -488,7 +558,7 @@ function ExpansePage() {
             <Input
               allowClear
               prefix={<MdSearch aria-hidden="true" />}
-              placeholder="Search expenses by name, reference no, type..."
+              placeholder="Search expenses by name, reference no., ..."
               value={searchText}
               onChange={(event) => {
                 const value = event.target.value;
@@ -505,10 +575,32 @@ function ExpansePage() {
               allowClear
               placeholder="Expense Type: All Types"
               value={selectedType}
-              onChange={(value) => setSelectedType(value ?? null)}
+              onChange={(value) => {
+                const next = value ?? null;
+                setSelectedType(next);
+                setAppliedType(next);
+                setPagination((prev) => ({ ...prev, current: 1 }));
+              }}
               className="expense-filter-select"
               aria-label="Filter by expense type"
               options={typeOptions}
+            />
+            <Select
+              allowClear
+              placeholder="Status"
+              value={selectedStatus}
+              onChange={(value) => {
+                const next = value ?? null;
+                setSelectedStatus(next);
+                setAppliedStatus(next);
+                setPagination((prev) => ({ ...prev, current: 1 }));
+              }}
+              className="expense-filter-status"
+              aria-label="Filter by status"
+              options={[
+                { label: "Processed (Payroll)", value: "processed" },
+                { label: "Approved (Operational)", value: "approved" },
+              ]}
             />
             <Button
               className="expense-primary-button"
@@ -520,20 +612,62 @@ function ExpansePage() {
             </Button>
           </div>
           <div className="expense-action-controls">
-            <Button
-              className="expense-secondary-button"
-              icon={<MdTableChart className="expense-excel-icon" />}
-              onClick={exportToExcel}
-            >
-              Export Excel
-            </Button>
-            <Button
-              className="expense-secondary-button"
-              icon={<MdPictureAsPdf className="expense-pdf-icon" />}
-              onClick={exportToPdf}
-            >
-              Export PDF
-            </Button>
+            <div className="expense-export-wrap" ref={exportMenuRef}>
+              <button
+                type="button"
+                className={`expense-export-trigger ${exportMenuOpen ? "is-open" : ""}`}
+                aria-haspopup="menu"
+                aria-expanded={exportMenuOpen}
+                onClick={() => setExportMenuOpen((open) => !open)}
+              >
+                <DownloadOutlined style={{ fontSize: 15 }} aria-hidden="true" />
+                <span>Export Data</span>
+                <DownOutlined
+                  style={{ fontSize: 11 }}
+                  className={`expense-export-chevron ${exportMenuOpen ? "is-open" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {exportMenuOpen && (
+                <div className="expense-export-menu" role="menu" aria-label="Export expenses">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="expense-export-option"
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      exportToExcel();
+                    }}
+                  >
+                    <span className="expense-export-ico is-excel" aria-hidden="true">
+                      <MdTableView />
+                    </span>
+                    <span className="expense-export-option-text">
+                      <strong>Export as Excel</strong>
+                      <small>Spreadsheet format (.xlsx)</small>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="expense-export-option"
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      exportToPdf();
+                    }}
+                  >
+                    <span className="expense-export-ico is-pdf" aria-hidden="true">
+                      <MdPictureAsPdf />
+                    </span>
+                    <span className="expense-export-option-text">
+                      <strong>Export as PDF</strong>
+                      <small>Printable document (.pdf)</small>
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
             <Button
               className="expense-new-button"
               type="primary"
@@ -554,9 +688,10 @@ function ExpansePage() {
           pagination={{
             current: pagination.current,
             pageSize: pagination.pageSize,
-            showSizeChanger: false,
+            showSizeChanger: true,
+            pageSizeOptions: ["8", "10", "20", "50"],
             showTotal: (total, range) =>
-              total ? `Showing ${range[0]}–${range[1]} of ${total} expenses` : "0 expenses",
+              total ? `Showing ${range[0]} to ${range[1]} of ${total} entries` : "0 entries",
             onChange: (page, pageSize) => setPagination({ current: page, pageSize }),
           }}
           columns={[
@@ -575,7 +710,7 @@ function ExpansePage() {
               sorter: (a, b) => String(a.name ?? "").localeCompare(String(b.name ?? "")),
               render: (value, expense) => (
                 <div className="expense-name-cell">
-                  <span className="expense-item-icon">
+                  <span className={`expense-item-icon ${getTypeToneClass(expense.expense_type_name)}`}>
                     {getExpenseIcon(value, expense.expense_type_name)}
                   </span>
                   <span>{value}</span>
@@ -669,31 +804,52 @@ function ExpansePage() {
       </div>
 
       <Modal
-        title={editingId === null ? "New Expense" : "Edit Expense"}
+        className="expense-form-modal"
+        title={null}
         open={visible}
         onCancel={closeModal}
         footer={null}
-        width={720}
+        width={620}
+        centered
+        closeIcon={<MdClose />}
         forceRender
       >
-        <Form form={form} layout="vertical" onFinish={saveExpense}>
-          <Row gutter={16}>
+        <div className="expense-modal-head">
+          <div className="expense-modal-badge">
+            <MdAccountBalanceWallet />
+          </div>
+          <div className="expense-modal-title-wrap">
+            <h3>{editingId === null ? "New Expense" : "Edit Expense"}</h3>
+            <p>Record an operational or payroll expense entry with type, amount, and date.</p>
+          </div>
+        </div>
+
+        <Form form={form} layout="vertical" onFinish={saveExpense} className="expense-modal-form">
+          <Row gutter={[16, 4]}>
             <Col xs={24} md={12}>
               <Form.Item
                 name="ref_no"
                 label="Reference No."
                 rules={[{ required: true, message: "Please enter a reference number." }]}
               >
-                <Input placeholder="Expense reference number" maxLength={50} />
+                <Input
+                  prefix={<MdLabelOutline className="expense-input-ico" />}
+                  placeholder="e.g., EXP016"
+                  maxLength={50}
+                />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
               <Form.Item
                 name="name"
-                label="Name"
+                label="Expense Name"
                 rules={[{ required: true, message: "Please enter an expense name." }]}
               >
-                <Input placeholder="Expense name" maxLength={120} />
+                <Input
+                  prefix={<MdReceiptLong className="expense-input-ico" />}
+                  placeholder="Enter expense name"
+                  maxLength={120}
+                />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
@@ -717,8 +873,10 @@ function ExpansePage() {
                 <InputNumber
                   min={0}
                   precision={2}
-                  prefix="$"
-                  style={{ width: "100%" }}
+                  controls={false}
+                  prefix={<span className="expense-currency-prefix">$</span>}
+                  placeholder="0.00"
+                  className="expense-modal-number"
                 />
               </Form.Item>
             </Col>
@@ -728,28 +886,38 @@ function ExpansePage() {
                 label="Expense Date"
                 rules={[{ required: true, message: "Please select a date." }]}
               >
-                <DatePicker style={{ width: "100%" }} format="YYYY-MM-DD" />
+                <DatePicker className="expense-modal-date" format="YYYY-MM-DD" />
               </Form.Item>
             </Col>
             <Col span={24}>
-              <Form.Item name="remark" label="Remark">
-                <Input.TextArea placeholder="Expense note" rows={3} maxLength={255} />
+              <Form.Item name="remark" label="Note / Remark">
+                <div className="expense-textarea-wrap">
+                  <MdDescription className="expense-textarea-ico" />
+                  <Input.TextArea
+                    placeholder="Enter expense note or details..."
+                    rows={3}
+                    maxLength={255}
+                    showCount
+                  />
+                </div>
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item>
-            <Space>
-              <Button onClick={closeModal}>Cancel</Button>
-              <Button
-                className="expense-primary-button"
-                type="primary"
-                htmlType="submit"
-                loading={loading}
-              >
-                {editingId === null ? "Save" : "Update"}
-              </Button>
-            </Space>
-          </Form.Item>
+
+          <div className="expense-modal-footer">
+            <Button className="expense-modal-cancel" onClick={closeModal}>
+              Cancel
+            </Button>
+            <Button
+              className="expense-modal-submit"
+              type="primary"
+              htmlType="submit"
+              icon={<MdAdd />}
+              loading={loading}
+            >
+              {editingId === null ? "Save Expense" : "Update Expense"}
+            </Button>
+          </div>
         </Form>
       </Modal>
     </MainPage>

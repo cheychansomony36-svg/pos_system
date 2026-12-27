@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Button,
   Card,
+  Descriptions,
   Form,
   Input,
-  InputNumber,
+  Modal,
   Select,
   Space,
   Table,
@@ -12,25 +13,67 @@ import {
   message,
 } from "antd";
 import {
-  CheckCircleOutlined,
+  BranchesOutlined,
+  CalendarOutlined,
   CarOutlined,
-  ShareAltOutlined,
-  SwapOutlined,
-  ShopOutlined,
+  CheckCircleOutlined,
+  CheckOutlined,
+  CodeSandboxOutlined,
+  DeleteOutlined,
+  DownOutlined,
+  EnvironmentOutlined,
+  FileTextOutlined,
   PlusOutlined,
   SearchOutlined,
-  DeleteOutlined,
-  FileTextOutlined,
+  ShareAltOutlined,
+  SwapOutlined,
+  UnorderedListOutlined,
 } from "@ant-design/icons";
+import {
+  MdCheckCircleOutline,
+  MdFormatListBulleted,
+  MdLocalShipping,
+} from "react-icons/md";
 import MainPage from "../../component/layout/MainPage";
 import { request } from "../../util/helper";
 import "./StockTransferPage.css";
 
-const formatDate = (value) => {
-  if (!value) return "-";
+const formatTransferDate = (value) => {
+  if (!value) return "—";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "-" : date.toLocaleString();
+  if (Number.isNaN(date.getTime())) return "—";
+  const dateStr = date.toLocaleDateString("en-US");
+  const timeStr = date.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  return `${dateStr} • ${timeStr}`;
 };
+
+function TransferSparkline({ color = "#8b5cf6", gradientId }) {
+  return (
+    <svg className="transfer-stat-spark" viewBox="0 0 76 30" aria-hidden="true">
+      <defs>
+        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.22" />
+          <stop offset="100%" stopColor={color} stopOpacity="0.01" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M 2 24 C 14 23, 22 14, 34 16 C 46 18, 54 6, 74 4 L 74 29 L 2 29 Z"
+        fill={`url(#${gradientId})`}
+      />
+      <path
+        d="M 2 24 C 14 23, 22 14, 34 16 C 46 18, 54 6, 74 4"
+        fill="none"
+        stroke={color}
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        opacity="0.7"
+      />
+    </svg>
+  );
+}
 
 function StockTransferPage() {
   const [form] = Form.useForm();
@@ -42,6 +85,9 @@ function StockTransferPage() {
   const [saving, setSaving] = useState(false);
   const [searchText, setSearchText] = useState("");
   const [statusFilter, setStatusFilter] = useState("Completed");
+  const [statusPickerOpen, setStatusPickerOpen] = useState(false);
+  const statusPickerRef = useRef(null);
+  const [detailTransfer, setDetailTransfer] = useState(null);
   const sourceBranchId = Form.useWatch("source_branch_id", form);
   const destinationBranchId = Form.useWatch("destination_branch_id", form);
 
@@ -78,6 +124,26 @@ function StockTransferPage() {
     return () =>
       window.removeEventListener("stock_transfer_global_search", handleHeaderSearch);
   }, []);
+
+  useEffect(() => {
+    if (!statusPickerOpen) return undefined;
+    const handleOutside = (event) => {
+      if (statusPickerRef.current && !statusPickerRef.current.contains(event.target)) {
+        setStatusPickerOpen(false);
+      }
+    };
+    const handleKey = (event) => {
+      if (event.key === "Escape") {
+        setStatusPickerOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [statusPickerOpen]);
 
   const loadSourceStock = async (branchId) => {
     setItems([{ key: `source-${Date.now()}`, product_id: null, qty: 1 }]);
@@ -164,7 +230,10 @@ function StockTransferPage() {
   };
 
   const removeItem = (key) => {
-    setItems((current) => current.filter((item) => item.key !== key));
+    setItems((current) => {
+      const next = current.filter((item) => item.key !== key);
+      return next.length ? next : [{ key: `empty-${Date.now()}`, product_id: null, qty: 1 }];
+    });
   };
 
   const resetForm = () => {
@@ -172,6 +241,12 @@ function StockTransferPage() {
     setItems([{ key: `reset-${Date.now()}`, product_id: null, qty: 1 }]);
     setSourceStock([]);
   };
+
+  const getAvailableQty = (productId) =>
+    Number(
+      sourceStock.find((product) => Number(product.product_id) === Number(productId))
+        ?.qty
+    ) || 0;
 
   const saveTransfer = async (values) => {
     if (!items.length) {
@@ -228,58 +303,90 @@ function StockTransferPage() {
     await loadHistory();
   };
 
-  const getAvailableQty = (productId) =>
-    Number(
-      sourceStock.find((product) => Number(product.product_id) === Number(productId))
-        ?.qty
-    ) || 0;
-
   const historyColumns = [
     {
-      title: "Transfer",
+      title: (
+        <span className="transfer-th-label">
+          <CalendarOutlined /> Transfer ID
+        </span>
+      ),
       key: "transfer",
       width: 190,
       render: (_, item) => (
-        <div>
+        <div className="transfer-id-cell">
           <strong>{item.transfer_no}</strong>
-          <div>{formatDate(item.create_at)}</div>
+          <small>{formatTransferDate(item.create_at)}</small>
         </div>
       ),
     },
     {
-      title: "Route",
+      title: (
+        <span className="transfer-th-label">
+          <BranchesOutlined /> Route
+        </span>
+      ),
       key: "route",
       render: (_, item) => (
-        <span>
-          {item.source_branch_name || "-"} → {item.destination_branch_name || "-"}
-        </span>
+        <div className="transfer-route-cell">
+          <BranchesOutlined />
+          <span>
+            {item.source_branch_name || "—"} <em aria-hidden="true">→</em>{" "}
+            {item.destination_branch_name || "—"}
+          </span>
+        </div>
       ),
     },
     {
-      title: "Products",
+      title: (
+        <span className="transfer-th-label">
+          <CodeSandboxOutlined /> Products
+        </span>
+      ),
       key: "items",
-      render: (_, item) =>
-        (item.items || []).map((row) => (
-          <Tag key={`${item.id}-${row.product_id}`}>
-            {row.product_name || row.barcode || `Product ${row.product_id}`} × {row.qty}
-          </Tag>
-        )),
+      render: (_, item) => (
+        <div className="transfer-products-cell">
+          {(item.items || []).map((row, idx) => (
+            <span className="transfer-product-inline" key={`${item.id}-${row.product_id}`}>
+              {idx > 0 && <span className="transfer-product-sep">•</span>}
+              {row.product_name || row.barcode || `Product ${row.product_id}`}{" "}
+              <small>× {row.qty}</small>
+            </span>
+          ))}
+        </div>
+      ),
     },
     {
-      title: "Status",
+      title: (
+        <span className="transfer-th-label">
+          <CheckCircleOutlined /> Status
+        </span>
+      ),
       dataIndex: "status",
       key: "status",
-      width: 110,
-      render: (value) => <Tag color="green">{value || "Completed"}</Tag>,
+      width: 125,
+      render: (value) => {
+        const statusText = value || "Completed";
+        const isTransit = statusText.toLowerCase().includes("transit");
+        return (
+          <span className={`transfer-status-pill ${isTransit ? "is-transit" : "is-completed"}`}>
+            <i aria-hidden="true" />
+            {statusText}
+          </span>
+        );
+      },
     },
     {
       title: "Actions",
       key: "actions",
-      width: 120,
+      width: 128,
       align: "right",
-      render: () => (
-        <Space>
-          <Button size="small" className="stock-transfer-details-button">
+      render: (_, item) => (
+        <Space size={6}>
+          <Button
+            size="small"
+            className="stock-transfer-details-button"
+            onClick={() => setDetailTransfer(item)}
+          >
             Details
           </Button>
           <Button
@@ -287,6 +394,7 @@ function StockTransferPage() {
             icon={<FileTextOutlined />}
             aria-label="Transfer document"
             className="stock-transfer-document-button"
+            onClick={() => setDetailTransfer(item)}
           />
         </Space>
       ),
@@ -300,45 +408,92 @@ function StockTransferPage() {
     (item) => String(item.status || "").toLowerCase().includes("transit")
   ).length;
   const routeCount = new Set(
-    history.flatMap((item) => [
-      `${item.source_branch_name || ""}->${item.destination_branch_name || ""}`,
-    ])
+    history.map((item) =>
+      `${item.source_branch_name || ""}->${item.destination_branch_name || ""}`
+    )
   ).size;
+
+  const statusFilterOptions = [
+    {
+      value: "All",
+      label: "All Statuses",
+      triggerLabel: "Status: All",
+      badge: `${history.length} Transfers`,
+      tone: "all",
+      icon: <MdFormatListBulleted size={15} />,
+    },
+    {
+      value: "Completed",
+      label: "Completed",
+      triggerLabel: "Status: Completed",
+      badge: `${completedCount} Completed`,
+      tone: "completed",
+      icon: <MdCheckCircleOutline size={15} />,
+    },
+    {
+      value: "In Transit",
+      label: "In Transit",
+      triggerLabel: "Status: In Transit",
+      badge: `${inTransitCount} Active`,
+      tone: "transit",
+      icon: <MdLocalShipping size={15} />,
+    },
+  ];
+
+  const selectedStatusOption =
+    statusFilterOptions.find((opt) => opt.value === statusFilter) ||
+    statusFilterOptions[1];
 
   return (
     <MainPage>
       <div className="stock-transfer-page">
         <section className="stock-transfer-summary" aria-label="Stock transfer summary">
-          <div className="stock-transfer-summary-card">
-            <span className="stock-transfer-summary-icon violet"><SwapOutlined /></span>
-            <div>
-              <span>Total Transfers</span>
-              <strong>{history.length} Transfers</strong>
+          <article className="stock-transfer-summary-card card-violet">
+            <span className="stock-transfer-summary-icon violet">
+              <SwapOutlined />
+            </span>
+            <div className="summary-copy">
+              <span className="summary-label">TOTAL TRANSFERS</span>
+              <strong>{history.length} {history.length === 1 ? "Transfer" : "Transfers"}</strong>
+              <span className="summary-pill is-violet">+12% MoM</span>
             </div>
-            <i className="summary-dot violet" />
-          </div>
-          <div className="stock-transfer-summary-card">
-            <span className="stock-transfer-summary-icon amber"><CarOutlined /></span>
-            <div>
-              <span>In Transit</span>
+            {/* <TransferSparkline color="#8b5cf6" gradientId="trTotalSpark" /> */}
+          </article>
+
+          <article className="stock-transfer-summary-card card-amber">
+            <span className="stock-transfer-summary-icon amber">
+              <CarOutlined />
+            </span>
+            <div className="summary-copy">
+              <span className="summary-label">IN TRANSIT</span>
               <strong>{inTransitCount} Active</strong>
+              <span className="summary-pill is-amber">On Route</span>
             </div>
-            <i className="summary-dot amber" />
-          </div>
-          <div className="stock-transfer-summary-card">
-            <span className="stock-transfer-summary-icon green"><CheckCircleOutlined /></span>
-            <div>
-              <span>Completed</span>
+            {/* <TransferSparkline color="#f59e0b" gradientId="trTransitSpark" /> */}
+          </article>
+
+          <article className="stock-transfer-summary-card card-green">
+            <span className="stock-transfer-summary-icon green">
+              <CheckCircleOutlined />
+            </span>
+            <div className="summary-copy">
+              <span className="summary-label">COMPLETED</span>
               <strong>{completedCount} Completed</strong>
+              <span className="summary-pill is-green">100% Success</span>
             </div>
-          </div>
-          <div className="stock-transfer-summary-card">
-            <span className="stock-transfer-summary-icon cyan"><ShareAltOutlined /></span>
-            <div>
-              <span>Route Coverage</span>
-              <strong>{routeCount} Main Routes</strong>
+            {/* <TransferSparkline color="#10b981" gradientId="trDoneSpark" /> */}
+          </article>
+
+          <article className="stock-transfer-summary-card card-cyan">
+            <span className="stock-transfer-summary-icon cyan">
+              <ShareAltOutlined />
+            </span>
+            <div className="summary-copy">
+              <span className="summary-label">ROUTE COVERAGE</span>
+              <strong>{routeCount} Main {routeCount === 1 ? "Route" : "Routes"}</strong>
             </div>
-          </div>
+            {/* <TransferSparkline color="#06b6d4" gradientId="trRouteSpark" /> */}
+          </article>
         </section>
 
         <section className="stock-transfer-toolbar">
@@ -355,16 +510,65 @@ function StockTransferPage() {
               onChange={(event) => setSearchText(event.target.value)}
               className="stock-transfer-search"
             />
-            <Select
-              value={statusFilter}
-              onChange={setStatusFilter}
-              className="stock-transfer-status"
-              options={[
-                { value: "Completed", label: "Status: Completed" },
-                { value: "In Transit", label: "Status: In Transit" },
-                { value: "All", label: "Status: All" },
-              ]}
-            />
+            <div className="stock-transfer-status-filter-wrap" ref={statusPickerRef}>
+              <button
+                type="button"
+                className={`stock-transfer-status-trigger ${
+                  statusPickerOpen ? "is-open" : ""
+                }`}
+                onClick={() => setStatusPickerOpen((prev) => !prev)}
+                aria-haspopup="listbox"
+                aria-expanded={statusPickerOpen}
+              >
+                <span className="stock-transfer-status-trigger-text">
+                  {selectedStatusOption.triggerLabel}
+                </span>
+                <DownOutlined className="stock-transfer-status-arrow" />
+              </button>
+
+              {statusPickerOpen && (
+                <div
+                  className="stock-transfer-status-dropdown"
+                  role="listbox"
+                  aria-label="Filter by transfer status"
+                >
+                  <div className="stock-transfer-status-kicker">
+                    FILTER BY TRANSFER STATUS
+                  </div>
+                  <div className="stock-transfer-status-list">
+                    {statusFilterOptions.map((opt) => {
+                      const isActive = opt.value === statusFilter;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          className={`stock-transfer-status-option ${
+                            isActive ? "is-active" : ""
+                          }`}
+                          onClick={() => {
+                            setStatusFilter(opt.value);
+                            setStatusPickerOpen(false);
+                          }}
+                        >
+                          <span className={`stock-transfer-status-ico tone-${opt.tone}`}>
+                            {opt.icon}
+                          </span>
+                          <span className="stock-transfer-status-name">{opt.label}</span>
+                          <span className={`stock-transfer-status-pill tone-${opt.tone}`}>
+                            {opt.badge}
+                          </span>
+                          {isActive && (
+                            <CheckOutlined className="stock-transfer-status-check" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
             <Button
               className="stock-transfer-reset"
               onClick={() => {
@@ -386,118 +590,216 @@ function StockTransferPage() {
         </section>
 
         <div className="stock-transfer-layout">
-        <Card className="stock-transfer-form-card" styles={{ body: { padding: 18 } }}>
-          <div className="stock-transfer-card-title">
-            <SwapOutlined />
-            <strong>New Stock Transfer</strong>
-          </div>
-          <Form
-            form={form}
-            layout="vertical"
-            onFinish={saveTransfer}
-            preserve={false}
-          >
-            <Form.Item
-              name="source_branch_id"
-              label="From Branch"
-              rules={[{ required: true, message: "Please select a source branch." }]}
-            >
-              <Select
-                placeholder="Select source branch"
-                options={sourceBranchOptions}
-                loading={loading}
-                onChange={loadSourceStock}
-                suffixIcon={<ShopOutlined />}
-              />
-            </Form.Item>
-
-            <Form.Item
-              name="destination_branch_id"
-              label="To Branch"
-              rules={[{ required: true, message: "Please select a destination branch." }]}
-            >
-              <Select
-                placeholder="Select destination branch"
-                options={destinationBranchOptions}
-                loading={loading}
-                suffixIcon={<ShopOutlined />}
-              />
-            </Form.Item>
-
-            <Form.Item name="remark" label="Remark">
-              <Input.TextArea rows={2} maxLength={255} placeholder="Transferring stock for Q4 demand fulfillment..." />
-            </Form.Item>
-
-            <div style={{ marginBottom: 12 }}>
-              <strong>Products to Transfer</strong>
-            </div>
-            {items.map((item) => (
-              <div className="stock-transfer-item-row" key={item.key}>
-                <Select
-                  showSearch
-                  optionFilterProp="label"
-                  placeholder="Select product"
-                  value={item.product_id ?? undefined}
-                  options={stockOptions}
-                  onChange={(value) =>
-                    updateItem(item.key, "product_id", Number(value))
-                  }
-                />
-                <InputNumber
-                  min={1}
-                  max={item.product_id ? getAvailableQty(item.product_id) : undefined}
-                  precision={0}
-                  placeholder="Qty"
-                  value={item.qty}
-                  onChange={(value) =>
-                    updateItem(item.key, "qty", Number(value) || 1)
-                  }
-                />
-                <Button
-                  type="text"
-                  danger
-                  icon={<DeleteOutlined />}
-                  onClick={() => removeItem(item.key)}
-                />
+          <Card className="stock-transfer-form-card" styles={{ body: { padding: 18 } }}>
+            <div className="stock-transfer-card-head">
+              <div className="stock-transfer-card-title">
+                <SwapOutlined />
+                <strong>New Stock Transfer</strong>
               </div>
-            ))}
-            <Button icon={<PlusOutlined />} onClick={addItem} block className="stock-transfer-add-product">
-              Add Product
-            </Button>
+              <span className="quick-form-badge">Quick Form</span>
+            </div>
 
-            <Space className="stock-transfer-form-actions">
-              <Button onClick={resetForm}>Reset</Button>
-              <Button
-                className="stock-transfer-primary-button"
-                type="primary"
-                htmlType="submit"
-                loading={saving}
-                icon={<SwapOutlined />}
+            <Form
+              form={form}
+              layout="vertical"
+              onFinish={saveTransfer}
+              preserve={false}
+            >
+              <div className="transfer-label-row">
+                <span className="transfer-required-hint">Required</span>
+              </div>
+              <Form.Item
+                name="source_branch_id"
+                label="From Branch"
+                rules={[{ required: true, message: "Please select a source branch." }]}
               >
-                Transfer Stock
-              </Button>
-            </Space>
-          </Form>
-        </Card>
+                <Select
+                  placeholder={
+                    <span className="select-placeholder-with-icon">
+                      <EnvironmentOutlined /> Select source branch
+                    </span>
+                  }
+                  options={sourceBranchOptions}
+                  loading={loading}
+                  onChange={loadSourceStock}
+                />
+              </Form.Item>
 
-        <Card className="stock-transfer-history-card" styles={{ body: { padding: 0 } }}>
-          <div className="stock-transfer-history-heading">
-            <strong>Transfer History</strong>
-            <span>{filteredHistory.length} Records</span>
+              <Form.Item
+                name="destination_branch_id"
+                label="To Branch"
+                rules={[{ required: true, message: "Please select a destination branch." }]}
+              >
+                <Select
+                  placeholder={
+                    <span className="select-placeholder-with-icon">
+                      <EnvironmentOutlined /> Select destination branch
+                    </span>
+                  }
+                  options={destinationBranchOptions}
+                  loading={loading}
+                />
+              </Form.Item>
+
+              <Form.Item name="remark" label="Remark" className="transfer-remark-item">
+                <Input.TextArea
+                  rows={2}
+                  maxLength={250}
+                  showCount
+                  placeholder="Transferring stock for Q4 demand fulfillment..."
+                />
+              </Form.Item>
+
+              <div className="transfer-products-heading">
+                <CodeSandboxOutlined />
+                <strong>Products to Transfer</strong>
+              </div>
+
+              {items.map((item) => {
+                const maxQty = item.product_id ? getAvailableQty(item.product_id) : undefined;
+                return (
+                  <div className="stock-transfer-item-row" key={item.key}>
+                    <Select
+                      showSearch
+                      optionFilterProp="label"
+                      placeholder="Select product"
+                      value={item.product_id ?? undefined}
+                      options={stockOptions}
+                      onChange={(value) =>
+                        updateItem(item.key, "product_id", Number(value))
+                      }
+                    />
+                    <div className="transfer-qty-stepper">
+                      <button
+                        type="button"
+                        aria-label="Decrease quantity"
+                        disabled={Number(item.qty) <= 1}
+                        onClick={() =>
+                          updateItem(item.key, "qty", Math.max(1, Number(item.qty || 1) - 1))
+                        }
+                      >
+                        −
+                      </button>
+                      <span>{Number(item.qty) || 1}</span>
+                      <button
+                        type="button"
+                        aria-label="Increase quantity"
+                        disabled={maxQty !== undefined && Number(item.qty) >= maxQty}
+                        onClick={() =>
+                          updateItem(item.key, "qty", Number(item.qty || 1) + 1)
+                        }
+                      >
+                        +
+                      </button>
+                    </div>
+                    <Button
+                      type="text"
+                      danger
+                      className="transfer-delete-item"
+                      icon={<DeleteOutlined />}
+                      onClick={() => removeItem(item.key)}
+                    />
+                  </div>
+                );
+              })}
+
+              <Button
+                icon={<PlusOutlined />}
+                onClick={addItem}
+                className="stock-transfer-add-product"
+              >
+                Add Product
+              </Button>
+
+              <div className="stock-transfer-form-actions">
+                <Button onClick={resetForm} className="transfer-form-reset">Reset</Button>
+                <Button
+                  className="stock-transfer-primary-button"
+                  type="primary"
+                  htmlType="submit"
+                  loading={saving}
+                  icon={<SwapOutlined />}
+                >
+                  Transfer Stock
+                </Button>
+              </div>
+            </Form>
+          </Card>
+
+          <Card className="stock-transfer-history-card" styles={{ body: { padding: 0 } }}>
+            <div className="stock-transfer-history-heading">
+              <div className="history-heading-left">
+                <strong>Transfer History</strong>
+                <span>{filteredHistory.length} Records Found</span>
+              </div>
+              <Button
+                type="text"
+                className="history-view-btn"
+                icon={<UnorderedListOutlined />}
+                aria-label="List view"
+              />
+            </div>
+            <Table
+              columns={historyColumns}
+              dataSource={filteredHistory}
+              loading={loading}
+              rowKey="id"
+              pagination={{
+                defaultPageSize: 10,
+                pageSizeOptions: ["10", "20", "50"],
+                showSizeChanger: true,
+                showTotal: (total, range) =>
+                  total > 0
+                    ? `Showing ${range[0]} to ${range[1]} of ${total} entries`
+                    : "Showing 0 entries",
+              }}
+              scroll={{ x: 760 }}
+              locale={{ emptyText: "No stock transfers found" }}
+              className="stock-transfer-history-table"
+            />
+          </Card>
+        </div>
+      </div>
+
+      <Modal
+        title={`Stock Transfer — ${detailTransfer?.transfer_no || ""}`}
+        open={Boolean(detailTransfer)}
+        onCancel={() => setDetailTransfer(null)}
+        footer={<Button onClick={() => setDetailTransfer(null)}>Close</Button>}
+        width={580}
+      >
+        {detailTransfer && (
+          <div className="transfer-detail-modal">
+            <Descriptions bordered column={1} size="small">
+              <Descriptions.Item label="Transfer ID">
+                <strong>{detailTransfer.transfer_no}</strong>
+              </Descriptions.Item>
+              <Descriptions.Item label="Date">
+                {formatTransferDate(detailTransfer.create_at)}
+              </Descriptions.Item>
+              <Descriptions.Item label="Route">
+                {detailTransfer.source_branch_name || "—"} →{" "}
+                {detailTransfer.destination_branch_name || "—"}
+              </Descriptions.Item>
+              <Descriptions.Item label="Status">
+                <Tag color="green">{detailTransfer.status || "Completed"}</Tag>
+              </Descriptions.Item>
+              <Descriptions.Item label="Remark">
+                {detailTransfer.remark || "—"}
+              </Descriptions.Item>
+            </Descriptions>
+            <div className="transfer-detail-items">
+              <strong>Transferred Products</strong>
+              {(detailTransfer.items || []).map((row) => (
+                <div className="transfer-detail-item" key={row.product_id}>
+                  <span>{row.product_name || row.barcode || `Product ${row.product_id}`}</span>
+                  <b>× {row.qty}</b>
+                </div>
+              ))}
+            </div>
           </div>
-          <Table
-            columns={historyColumns}
-            dataSource={filteredHistory}
-            loading={loading}
-            rowKey="id"
-            pagination={{ pageSize: 10, showSizeChanger: true }}
-            scroll={{ x: 900 }}
-            locale={{ emptyText: "No stock transfers found" }}
-            className="stock-transfer-history-table"
-          />
-        </Card>
-      </div>
-      </div>
+        )}
+      </Modal>
     </MainPage>
   );
 }

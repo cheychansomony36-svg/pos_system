@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { DownloadOutlined, DownOutlined } from "@ant-design/icons";
 import {
   Button,
   Form,
@@ -21,21 +22,25 @@ import {
   MdBolt,
   MdBuild,
   MdCampaign,
-  MdCancel,
   MdCategory,
   MdCheckCircleOutline,
+  MdCreateNewFolder,
   MdDelete,
   MdDirectionsCar,
   MdEdit,
+  MdEmojiEvents,
   MdFilterAlt,
+  MdFolderOpen,
   MdInventory2,
+  MdLabelOutline,
   MdPayments,
   MdPictureAsPdf,
   MdReceiptLong,
   MdRestaurant,
   MdSearch,
+  MdShowChart,
   MdTableChart,
-  MdTrendingUp,
+  MdTableView,
   MdVerifiedUser,
   MdWifi,
 } from "react-icons/md";
@@ -77,12 +82,47 @@ const categoryIconRules = [
   [/stock|wholesale|supply|inventory|package/i, MdInventory2],
 ];
 
+const COLOR_SWATCHES = [
+  "#7c3aed",
+  "#10b981",
+  "#3b82f6",
+  "#facc15",
+  "#ef4444",
+  "#06b6d4",
+];
+
+const ICON_CHOICES = [
+  { key: "folder", label: "Folder", icon: MdFolderOpen },
+  { key: "payroll", label: "Payroll", icon: MdPayments },
+  { key: "office", label: "Office", icon: MdApartment },
+  { key: "electric", label: "Utility", icon: MdBolt },
+  { key: "receipt", label: "Receipt", icon: MdReceiptLong },
+  { key: "wifi", label: "Internet", icon: MdWifi },
+  { key: "food", label: "Food & Beverage", icon: MdRestaurant },
+];
+
 const getCategoryIcon = (name) => {
   const label = String(name ?? "");
   const match = categoryIconRules.find(([pattern]) => pattern.test(label));
   const Icon = match ? match[1] : MdCategory;
   return <Icon aria-hidden="true" />;
 };
+
+function WhiteSparkline({ points = "M 3 23 C 16 21, 22 14, 34 17 C 46 20, 56 8, 74 5" }) {
+  return (
+    <svg className="expense-type-sparkline-svg" viewBox="0 0 78 30" aria-hidden="true">
+      <path d={`${points} L 74 29 L 3 29 Z`} fill="rgba(255, 255, 255, 0.14)" />
+      <path
+        d={points}
+        fill="none"
+        stroke="rgba(255, 255, 255, 0.92)"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      <circle cx="74" cy="5" r="2.8" fill="#ffffff" />
+    </svg>
+  );
+}
 
 const fetchExpenseTypes = async () => {
   const res = await request("expanse_type", "get");
@@ -113,13 +153,47 @@ function ExpanseTypePage() {
   const [loading, setLoading] = useState(false);
   const [visible, setVisible] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [selectedSwatch, setSelectedSwatch] = useState("#7c3aed");
+  const [selectedIconKey, setSelectedIconKey] = useState("folder");
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const exportMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return undefined;
+    const handleOutside = (event) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setExportMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [exportMenuOpen]);
   const [searchText, setSearchText] = useState("");
   const [selectedStatus, setSelectedStatus] = useState(null);
   const [appliedFilters, setAppliedFilters] = useState({
     searchText: "",
     status: null,
   });
-  const [pagination, setPagination] = useState({ current: 1, pageSize: 8 });
+  const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
+
+  useEffect(() => {
+    const handleGlobalSearch = (event) => {
+      const value = String(event.detail ?? "");
+      setSearchText(value);
+      setAppliedFilters((prev) => ({ ...prev, searchText: value }));
+      setPagination((prev) => ({ ...prev, current: 1 }));
+    };
+    window.addEventListener("expanse_type_global_search", handleGlobalSearch);
+    return () =>
+      window.removeEventListener("expanse_type_global_search", handleGlobalSearch);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -170,6 +244,8 @@ function ExpanseTypePage() {
 
   const openNewModal = () => {
     setEditingId(null);
+    setSelectedSwatch("#7c3aed");
+    setSelectedIconKey("folder");
     setVisible(true);
   };
 
@@ -405,44 +481,44 @@ function ExpanseTypePage() {
     <MainPage>
       <div className="expense-type-page">
         <section className="expense-type-summary-grid" aria-label="Expense type overview">
-          <article className="expense-type-summary-card">
-            <div className="expense-type-summary-heading">
-              <span>Total Expense Types</span>
-              <span className="expense-type-summary-badge expense-type-summary-badge-blue">
-                <MdTrendingUp aria-hidden="true" /> Directory
+          <article className="expense-type-summary-card tone-purple">
+            <div className="expense-type-summary-top">
+              <span className="expense-type-summary-icon">
+                <MdFolderOpen aria-hidden="true" />
               </span>
+              <span className="expense-type-summary-title">TOTAL EXPENSE TYPES</span>
             </div>
-            <div className="expense-type-summary-value">{summary.totalTypes}</div>
+            <div className="expense-type-summary-value">
+              {summary.totalTypes} {summary.totalTypes === 1 ? "Category" : "Categories"}
+            </div>
             <div className="expense-type-summary-foot">
-              <span>Categories tracked</span>
-              <svg viewBox="0 0 96 34" aria-hidden="true">
-                <path d="M2 28 C14 24 18 13 29 18 S43 30 55 15 S72 24 94 4" />
-              </svg>
+              <span className="expense-type-summary-pill">+12% MoM</span>
+              <WhiteSparkline points="M 3 23 C 16 19, 24 12, 36 16 C 48 20, 58 8, 74 5" />
             </div>
           </article>
 
-          <article className="expense-type-summary-card">
-            <div className="expense-type-summary-heading">
-              <span>Active Categories</span>
-              <span className="expense-type-summary-badge expense-type-summary-badge-green">
-                {summary.inactiveCount === 0 ? "All Active" : `${summary.activePercentage}% Active`}
+          <article className="expense-type-summary-card tone-green">
+            <div className="expense-type-summary-top">
+              <span className="expense-type-summary-icon">
+                <MdCheckCircleOutline aria-hidden="true" />
               </span>
+              <span className="expense-type-summary-title">ACTIVE CATEGORIES</span>
             </div>
-            <div className="expense-type-summary-value">{summary.activeCount}</div>
+            <div className="expense-type-summary-value">{summary.activeCount} Active</div>
             <div className="expense-type-summary-foot">
-              <span>{summary.activePercentage}% operational</span>
-              <svg className="expense-type-sparkline-green" viewBox="0 0 96 34" aria-hidden="true">
-                <path d="M2 25 C14 22 17 13 29 17 S44 24 55 14 S73 25 94 6" />
-              </svg>
+              <span className="expense-type-summary-pill">
+                {summary.activePercentage}% Operational
+              </span>
+              <WhiteSparkline points="M 3 24 C 15 21, 25 14, 37 16 C 50 18, 59 9, 74 5" />
             </div>
           </article>
 
-          <article className="expense-type-summary-card">
-            <div className="expense-type-summary-heading">
-              <span>Monthly Expense Volume</span>
-              <span className="expense-type-summary-badge expense-type-summary-badge-purple">
-                {summary.monthLabel}
+          <article className="expense-type-summary-card tone-blue">
+            <div className="expense-type-summary-top">
+              <span className="expense-type-summary-icon">
+                <MdShowChart aria-hidden="true" />
               </span>
+              <span className="expense-type-summary-title">MONTHLY EXPENSE VOLUME</span>
             </div>
             <div className="expense-type-summary-value">
               ${summary.monthlyVolume.toLocaleString("en-US", {
@@ -451,35 +527,31 @@ function ExpanseTypePage() {
               })}
             </div>
             <div className="expense-type-summary-foot">
-              <span>Across all types</span>
-              <svg className="expense-type-sparkline-purple" viewBox="0 0 96 34" aria-hidden="true">
-                <path d="M2 26 C13 19 18 15 28 20 S43 29 52 15 S68 24 77 13 S87 13 94 3" />
-              </svg>
+              <span className="expense-type-summary-pill">{summary.monthLabel}</span>
+              <WhiteSparkline points="M 3 25 C 16 20, 26 16, 38 14 C 52 12, 60 8, 74 5" />
             </div>
           </article>
 
-          <article className="expense-type-summary-card">
-            <div className="expense-type-summary-heading">
-              <span>Top Expense Type</span>
-              <span className="expense-type-summary-badge expense-type-summary-badge-amber">
-                Highest outlay
+          <article className="expense-type-summary-card tone-amber">
+            <div className="expense-type-summary-top">
+              <span className="expense-type-summary-icon">
+                <MdEmojiEvents aria-hidden="true" />
               </span>
+              <span className="expense-type-summary-title">TOP EXPENSE TYPE</span>
             </div>
             <div className="expense-type-summary-value" title={summary.topTypeName}>
               {summary.topTypeName}
             </div>
             <div className="expense-type-summary-foot">
-              <span>
+              <span className="expense-type-summary-pill">
                 {summary.topTypeAmount > 0
                   ? `$${summary.topTypeAmount.toLocaleString("en-US", {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
-                    })} outlay`
-                  : "Largest monthly outlay"}
+                    })} Outlay`
+                  : "Largest Outlay"}
               </span>
-              <svg className="expense-type-sparkline-amber" viewBox="0 0 96 34" aria-hidden="true">
-                <path d="M2 26 C16 24 26 20 38 14 S58 19 72 10 S84 12 94 4" />
-              </svg>
+              <WhiteSparkline points="M 3 24 C 17 22, 28 18, 40 13 C 54 17, 62 9, 74 5" />
             </div>
           </article>
         </section>
@@ -524,20 +596,66 @@ function ExpanseTypePage() {
             </Button>
           </div>
           <div className="expense-type-action-controls">
-            <Button
-              className="expense-type-secondary-button"
-              icon={<MdTableChart className="expense-type-excel-icon" />}
-              onClick={exportToExcel}
-            >
-              Export Excel
-            </Button>
-            <Button
-              className="expense-type-secondary-button"
-              icon={<MdPictureAsPdf className="expense-type-pdf-icon" />}
-              onClick={exportToPdf}
-            >
-              Export PDF
-            </Button>
+            <div className="expense-type-export-wrap" ref={exportMenuRef}>
+              <button
+                type="button"
+                className={`expense-type-export-trigger ${exportMenuOpen ? "is-open" : ""}`}
+                aria-haspopup="menu"
+                aria-expanded={exportMenuOpen}
+                onClick={() => setExportMenuOpen((open) => !open)}
+              >
+                <DownloadOutlined style={{ fontSize: 15 }} aria-hidden="true" />
+                <span>Export Data</span>
+                <DownOutlined
+                  style={{ fontSize: 11 }}
+                  className={`expense-type-export-chevron ${exportMenuOpen ? "is-open" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {exportMenuOpen && (
+                <div
+                  className="expense-type-export-menu"
+                  role="menu"
+                  aria-label="Export expense types"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="expense-type-export-option"
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      exportToExcel();
+                    }}
+                  >
+                    <span className="expense-type-export-ico is-excel" aria-hidden="true">
+                      <MdTableView />
+                    </span>
+                    <span className="expense-type-export-option-text">
+                      <strong>Export as Excel</strong>
+                      <small>Spreadsheet format (.xlsx)</small>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="expense-type-export-option"
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      exportToPdf();
+                    }}
+                  >
+                    <span className="expense-type-export-ico is-pdf" aria-hidden="true">
+                      <MdPictureAsPdf />
+                    </span>
+                    <span className="expense-type-export-option-text">
+                      <strong>Export as PDF</strong>
+                      <small>Printable document (.pdf)</small>
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
             <Button
               className="expense-type-new-button"
               type="primary"
@@ -557,9 +675,10 @@ function ExpanseTypePage() {
           pagination={{
             current: pagination.current,
             pageSize: pagination.pageSize,
-            showSizeChanger: false,
+            pageSizeOptions: ["10", "20", "50"],
+            showSizeChanger: true,
             showTotal: (total, range) =>
-              total ? `Showing ${range[0]}–${range[1]} of ${total} expense types` : "0 expense types",
+              total ? `Showing ${range[0]} to ${range[1]} of ${total} entries` : "Showing 0 entries",
             onChange: (page, pageSize) => setPagination({ current: page, pageSize }),
           }}
           columns={[
@@ -609,19 +728,19 @@ function ExpanseTypePage() {
               render: (status) =>
                 Number(status) === 1 ? (
                   <Tag className="expense-type-status-tag is-active">
-                    <MdCheckCircleOutline aria-hidden="true" /> Active
+                    <i aria-hidden="true" /> Active
                   </Tag>
                 ) : (
                   <Tag className="expense-type-status-tag is-inactive">
-                    <MdCancel aria-hidden="true" /> Inactive
+                    <i aria-hidden="true" /> Inactive
                   </Tag>
                 ),
             },
             {
               key: "action",
-              title: "Action",
+              title: "Actions",
               align: "center",
-              width: 130,
+              width: 172,
               render: (_, expenseType) => (
                 <Space size={8}>
                   <Button
@@ -630,7 +749,9 @@ function ExpanseTypePage() {
                     icon={<MdEdit />}
                     aria-label={`Edit ${expenseType.name}`}
                     onClick={() => editExpenseType(expenseType)}
-                  />
+                  >
+                    Edit
+                  </Button>
                   <Button
                     className="expense-type-delete-button"
                     type="primary"
@@ -638,7 +759,9 @@ function ExpanseTypePage() {
                     icon={<MdDelete />}
                     aria-label={`Delete ${expenseType.name}`}
                     onClick={() => deleteExpenseType(expenseType)}
-                  />
+                  >
+                    Delete
+                  </Button>
                 </Space>
               ),
             },
@@ -647,18 +770,39 @@ function ExpanseTypePage() {
       </div>
 
       <Modal
-        title={editingId === null ? "New Expense Type" : "Edit Expense Type"}
+        className="expense-type-modal"
+        title={null}
         open={visible}
         onCancel={closeModal}
         footer={null}
+        width={520}
+        centered
         forceRender
       >
+        <div className="expense-type-modal-head">
+          <span className="expense-type-modal-badge" aria-hidden="true">
+            <MdCreateNewFolder />
+          </span>
+          <div>
+            <h3>{editingId === null ? "New Expense Type" : "Edit Expense Type"}</h3>
+            <p>
+              {editingId === null
+                ? "Create a new category to organize and track business expenses."
+                : "Update this expense category name, details, and status."}
+            </p>
+          </div>
+        </div>
+
         <Form
           form={form}
           layout="vertical"
           preserve={false}
           onFinish={saveExpenseType}
+          className="expense-type-modal-form"
         >
+          <div className="expense-type-label-wrap">
+            <span className="expense-type-required-hint">Required</span>
+          </div>
           <Form.Item
             name="name"
             label="Expense Type Name"
@@ -669,36 +813,95 @@ function ExpanseTypePage() {
               },
             ]}
           >
-            <Input placeholder="Expense type name" maxLength={100} />
-          </Form.Item>
-          <Form.Item name="description" label="Description">
-            <Input.TextArea
-              placeholder="Expense type description"
-              rows={3}
-              maxLength={255}
+            <Input
+              prefix={<MdLabelOutline className="expense-type-input-prefix" />}
+              placeholder="Enter expense category name (e.g., Marketing, Equipment, Travel...)"
+              maxLength={100}
             />
           </Form.Item>
-          <Form.Item name="status" label="Status">
+          <Form.Item name="description" label="Description / Details">
+            <Input.TextArea
+              placeholder="Describe what kinds of expenses fall into this category..."
+              rows={3}
+              maxLength={250}
+              showCount
+            />
+          </Form.Item>
+          <Form.Item
+            name="status"
+            label="Status"
+            extra="Active categories can be selected immediately across all expense entries."
+          >
             <Select
               options={[
-                { label: "Active", value: 1 },
-                { label: "Inactive", value: 0 },
+                {
+                  label: (
+                    <span className="expense-type-select-option">
+                      <i className="is-green" aria-hidden="true" /> Active
+                    </span>
+                  ),
+                  value: 1,
+                },
+                {
+                  label: (
+                    <span className="expense-type-select-option">
+                      <i className="is-red" aria-hidden="true" /> Inactive
+                    </span>
+                  ),
+                  value: 0,
+                },
               ]}
             />
           </Form.Item>
-          <Form.Item>
-            <Space>
-              <Button onClick={closeModal}>Cancel</Button>
-              <Button
-                className="expense-type-primary-button"
-                type="primary"
-                htmlType="submit"
-                loading={loading}
-              >
-                {editingId === null ? "Save" : "Update"}
-              </Button>
-            </Space>
-          </Form.Item>
+
+          <div className="expense-type-appearance-row">
+            <span className="expense-type-appearance-label">Category Color &amp; Icon</span>
+            <div className="expense-type-appearance-controls">
+              <div className="expense-type-swatches" role="radiogroup" aria-label="Category color">
+                {COLOR_SWATCHES.map((hex) => (
+                  <button
+                    key={hex}
+                    type="button"
+                    aria-label={`Color ${hex}`}
+                    className={`expense-type-swatch ${selectedSwatch === hex ? "is-selected" : ""}`}
+                    style={{ background: hex }}
+                    onClick={() => setSelectedSwatch(hex)}
+                  />
+                ))}
+              </div>
+              <Select
+                className="expense-type-icon-picker"
+                value={selectedIconKey}
+                onChange={setSelectedIconKey}
+                popupMatchSelectWidth={false}
+                aria-label="Category icon"
+                options={ICON_CHOICES.map(({ key, label, icon: IconComp }) => ({
+                  value: key,
+                  label: (
+                    <span className="expense-type-icon-choice">
+                      <IconComp />
+                      <span className="expense-type-icon-choice-text">{label}</span>
+                    </span>
+                  ),
+                }))}
+              />
+            </div>
+          </div>
+
+          <div className="expense-type-modal-footer">
+            <Button className="expense-type-modal-cancel" onClick={closeModal}>
+              Cancel
+            </Button>
+            <Button
+              className="expense-type-modal-submit"
+              type="primary"
+              htmlType="submit"
+              icon={<MdCheckCircleOutline />}
+              loading={loading}
+            >
+              {editingId === null ? "Save Expense Type" : "Update Expense Type"}
+            </Button>
+          </div>
         </Form>
       </Modal>
     </MainPage>

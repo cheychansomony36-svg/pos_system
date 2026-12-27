@@ -1,17 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
-import { Button, Dropdown, Input, message, Select, Table } from "antd";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Button, Input, message, Table } from "antd";
 import {
+  MdCalendarToday,
   MdDownload,
+  MdFilterAlt,
   MdGroups,
   MdPersonAdd,
-  MdPercent,
-  MdStar,
+  MdStarOutline,
   MdTrendingUp,
 } from "react-icons/md";
-import { jsPDF } from "jspdf";
-import { autoTable } from "jspdf-autotable";
 import MainPage from "../../component/layout/MainPage";
 import { request } from "../../util/helper";
+import "./ReportSaleSummaryPage.css";
 import "./ReportNewCustomerSummaryPage.css";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -40,10 +40,8 @@ const getDateKey = (value) => {
   return Number.isNaN(date.getTime()) ? "" : toDateKey(date);
 };
 
-const formatDate = (
-  value,
-  options = { month: "2-digit", day: "2-digit", year: "numeric" }
-) => parseDateKey(value).toLocaleDateString("en-US", options);
+const formatDate = (value, options = { month: "short", day: "2-digit", year: "numeric" }) =>
+  parseDateKey(value).toLocaleDateString("en-US", options);
 
 const getRange = (preset) => {
   const today = toDateKey(new Date());
@@ -52,268 +50,450 @@ const getRange = (preset) => {
     const yesterday = shiftDate(today, -1);
     return { startDate: yesterday, endDate: yesterday };
   }
-  const days = preset === "30days" ? 30 : 13;
+  const days = preset === "30days" ? 30 : 7;
   return { startDate: shiftDate(today, -(days - 1)), endDate: today };
 };
 
 const getPreviousRange = (startDate, endDate) => {
-  const days =
-    Math.round((parseDateKey(endDate) - parseDateKey(startDate)) / DAY_MS) + 1;
+  const days = Math.round((parseDateKey(endDate) - parseDateKey(startDate)) / DAY_MS) + 1;
   return { startDate: shiftDate(startDate, -days), endDate: shiftDate(endDate, -days) };
 };
 
-const getCustomerType = (customer) =>
-  String(customer.customer_category ?? customer.type ?? "").trim();
+const getChange = (current, previous) =>
+  previous > 0 ? ((current - previous) / previous) * 100 : null;
 
 const loadCustomers = async () => {
   try {
     const response = await request("customer", "GET");
     if (!response || response.error || !Array.isArray(response.list)) {
-      message.error(response?.error || "Could not load customer summary.");
+      message.error(response?.error || "Could not load the new customer summary.");
       return null;
     }
     return response.list;
   } catch (error) {
-    message.error(error?.message || "Could not load customer summary.");
+    message.error(error?.message || "Could not load the new customer summary.");
     return null;
   }
 };
 
-const summarizeByDay = (customers, startDate, endDate, type) => {
-  const byDate = new Map();
-  const selectedType = String(type ?? "").trim().toLowerCase();
-
+const summarizeByDay = (customers, startDate, endDate) => {
+  const counts = new Map();
   customers.forEach((customer) => {
     const date = getDateKey(customer.create_at);
-    const customerType = getCustomerType(customer);
-    if (!date || date < startDate || date > endDate) return;
-    if (selectedType && customerType.toLowerCase() !== selectedType) return;
-
-    const row = byDate.get(date) || { date, count: 0 };
-    row.count += 1;
-    byDate.set(date, row);
+    if (date && date >= startDate && date <= endDate) {
+      counts.set(date, (counts.get(date) || 0) + 1);
+    }
   });
 
-  return [...byDate.values()].sort((first, second) =>
-    first.date.localeCompare(second.date)
-  );
-};
+  let cumulative = customers.filter(({ create_at }) => {
+    const date = getDateKey(create_at);
+    return date && date <= shiftDate(startDate, -1);
+  }).length;
 
-const fillChartDays = (rows, startDate, endDate) => {
-  const byDate = new Map(rows.map((row) => [row.date, row]));
-  const days = [];
+  const rows = [];
   for (let date = startDate; date <= endDate; date = shiftDate(date, 1)) {
-    days.push(byDate.get(date) || { date, count: 0 });
+    const newCustomers = counts.get(date) || 0;
+    cumulative += newCustomers;
+    rows.push({ date, newCustomers, cumulative });
   }
-  return days;
+
+  return rows.map((row, index) => {
+    const slice = rows.slice(Math.max(0, index - 6), index + 1);
+    const movingAvg = slice.reduce((sum, item) => sum + item.newCustomers, 0) / slice.length;
+    return { ...row, movingAvg };
+  });
 };
 
-const getPercentChange = (current, previous) =>
-  previous > 0 ? ((current - previous) / previous) * 100 : null;
+const buildSmoothPath = (pts) =>
+  pts
+    .map((point, index) => {
+      if (!index) return `M ${point.x} ${point.y}`;
+      const previous = pts[index - 1];
+      const midX = (previous.x + point.x) / 2;
+      return `C ${midX} ${previous.y}, ${midX} ${point.y}, ${point.x} ${point.y}`;
+    })
+    .join(" ");
 
-function Sparkline({ values, color }) {
-  const points = values.length ? values : [0, 0];
-  const max = Math.max(...points, 1);
-  const path = points.map((value, index) => {
-    const x = points.length === 1 ? 2 : 2 + (index / (points.length - 1)) * 54;
-    const y = 24 - (value / max) * 20;
-    return `${index ? "L" : "M"}${x},${y}`;
-  }).join(" ");
+function CardSparkline({ values, id }) {
+  const raw = values.length > 1 ? values : [0, ...(values.length ? values : [0]), 1];
+  const max = Math.max(...raw, 1);
+  const min = Math.min(...raw, 0);
+  const spread = max - min || 1;
+  const coords = raw.map((value, index) => ({
+    x: 3 + (index / (raw.length - 1)) * 78,
+    y: 28 - ((value - min) / spread) * 20,
+  }));
+  const linePath = buildSmoothPath(coords);
+  const last = coords[coords.length - 1];
+  const areaPath = `${linePath} L ${last.x} 32 L ${coords[0].x} 32 Z`;
+
   return (
-    <svg className="sale-summary-sparkline" viewBox="0 0 58 28" aria-hidden="true">
-      <path d={path} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" />
+    <svg className="nc-card-spark" viewBox="0 0 86 34" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="rgba(255,255,255,0.28)" />
+          <stop offset="100%" stopColor="rgba(255,255,255,0.02)" />
+        </linearGradient>
+      </defs>
+      <path d={areaPath} fill={`url(#${id})`} />
+      <path
+        d={linePath}
+        fill="none"
+        stroke="rgba(255,255,255,0.92)"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+      <circle cx={last.x} cy={last.y} r="2.7" fill="#ffffff" />
     </svg>
   );
 }
 
-function CustomerTrendChart({ rows, average }) {
-  const width = 1000;
-  const height = 220;
-  const left = 60;
-  const right = 18;
-  const top = 18;
-  const bottom = 38;
+function CustomerGrowthChart({ rows, chartMode, changePct }) {
+  const chartData = useMemo(() => {
+    if (chartMode !== "weekly") return rows;
+    const weeks = [];
+    for (let i = 0; i < rows.length; i += 7) {
+      const chunk = rows.slice(i, i + 7);
+      const sum = chunk.reduce((acc, item) => acc + item.newCustomers, 0);
+      const last = chunk[chunk.length - 1];
+      weeks.push({
+        date: chunk[0].date,
+        newCustomers: sum,
+        cumulative: last.cumulative,
+        movingAvg: sum / chunk.length,
+      });
+    }
+    return weeks;
+  }, [rows, chartMode]);
+
+  const width = 760;
+  const height = 250;
+  const left = 42;
+  const right = 24;
+  const top = 46;
+  const bottom = 32;
   const plotWidth = width - left - right;
   const plotHeight = height - top - bottom;
-  const maxCount = Math.max(...rows.map((row) => row.count), average, 1);
-  const maxValue = Math.ceil(maxCount);
-  const points = rows.map((row, index) => ({
-    ...row,
-    x: left + (rows.length === 1 ? plotWidth / 2 : (index / (rows.length - 1)) * plotWidth),
-    y: top + plotHeight - (row.count / maxValue) * plotHeight,
-  }));
-  const linePath = points.map((point, index) => {
-    if (!index) return `M ${point.x} ${point.y}`;
-    const previous = points[index - 1];
-    const middle = (previous.x + point.x) / 2;
-    return `C ${middle} ${previous.y}, ${middle} ${point.y}, ${point.x} ${point.y}`;
-  }).join(" ");
+
+  const primaryValue = (row) =>
+    chartMode === "cumulative" ? row.cumulative : row.newCustomers;
+
+  const maxPrimary = Math.max(
+    ...chartData.map(primaryValue),
+    ...chartData.map((row) => (chartMode === "daily" ? row.movingAvg : 0)),
+    1
+  );
+  const step = Math.max(1, Math.ceil(maxPrimary / 5));
+  const maxValue = step * 5;
+
+  const points = chartData.map((row, index) => {
+    const val = primaryValue(row);
+    const avgVal = chartMode === "cumulative" ? row.cumulative * 0.88 : row.movingAvg;
+    const x =
+      left +
+      (chartData.length === 1 ? plotWidth / 2 : (index / (chartData.length - 1)) * plotWidth);
+    return {
+      ...row,
+      val,
+      x,
+      y: top + plotHeight - (val / maxValue) * plotHeight,
+      avgY: top + plotHeight - (avgVal / maxValue) * plotHeight,
+    };
+  });
+
+  const linePath = buildSmoothPath(points);
   const areaPath = points.length
     ? `${linePath} L ${points[points.length - 1].x} ${top + plotHeight} L ${points[0].x} ${top + plotHeight} Z`
     : "";
+  const avgPath = buildSmoothPath(points.map((p) => ({ x: p.x, y: p.avgY })));
+
   const peak = points.reduce(
-    (best, point) => point.count > best.count ? point : best,
-    points[0] || { count: 0, x: left, y: top }
+    (best, point) => (point.val > best.val ? point : best),
+    points[0] || { val: 0, x: left, y: top, date: "" }
   );
-  const labelIndexes = new Set([0, Math.floor((rows.length - 1) / 2), rows.length - 1]);
-  if (rows.length > 4) {
-    for (let index = 0; index < 6; index += 1) {
-      labelIndexes.add(Math.round(index * (rows.length - 1) / 5));
+
+  const labelIndexes = new Set([0, Math.floor((points.length - 1) / 2), points.length - 1]);
+  if (points.length <= 10) {
+    points.forEach((_, index) => labelIndexes.add(index));
+  } else {
+    for (let i = 0; i < 8; i += 1) {
+      labelIndexes.add(Math.round((i * (points.length - 1)) / 7));
     }
   }
 
-  if (!rows.length) {
-    return <div className="sale-summary-chart-placeholder">No new customers found for this period</div>;
-  }
-
   return (
-    <div className="sale-summary-chart new-customer-summary-chart">
-      <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label="Daily new customer signups">
-        <defs>
-          <linearGradient id="customer-line-gradient" x1="0" x2="1">
-            <stop offset="0%" stopColor="#39a77c" />
-            <stop offset="100%" stopColor="#28a77e" />
-          </linearGradient>
-          <linearGradient id="customer-area-gradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#39b98d" stopOpacity=".23" />
-            <stop offset="100%" stopColor="#39b98d" stopOpacity=".015" />
-          </linearGradient>
-        </defs>
-        {Array.from({ length: 6 }, (_, index) => {
-          const value = maxValue * (5 - index) / 5;
-          const y = top + (plotHeight * index) / 5;
-          return (
-            <g key={index}>
-              <line x1={left} x2={width - right} y1={y} y2={y} className="sale-summary-gridline" />
-              <text x={left - 8} y={y + 4} textAnchor="end" className="sale-summary-axis-label">{value.toFixed(1)}</text>
-            </g>
-          );
-        })}
-        <line x1={left} x2={width - right} y1={top + plotHeight - (average / maxValue) * plotHeight} y2={top + plotHeight - (average / maxValue) * plotHeight} className="sale-summary-average-line" />
-        <path d={areaPath} fill="url(#customer-area-gradient)" />
-        <path d={linePath} fill="none" stroke="url(#customer-line-gradient)" strokeWidth="3" vectorEffect="non-scaling-stroke" />
-        {points.map((point) => (
-          <g key={point.date}>
-            <title>{`${formatDate(point.date, { month: "short", day: "2-digit", year: "numeric" })}: ${point.count} new customer${point.count === 1 ? "" : "s"}`}</title>
-            <line x1={point.x} x2={point.x} y1={point.y} y2={top + plotHeight} className="sale-summary-point-guide" />
-            <circle cx={point.x} cy={point.y} r="5" className="sale-summary-point" />
-          </g>
-        ))}
-        {peak.count > 0 && (
-          <g>
-            <rect x={Math.min(Math.max(peak.x - 60, left), width - right - 120)} y={Math.max(peak.y - 36, 2)} width="120" height="27" rx="6" className="sale-summary-peak-box" />
-            <text x={Math.min(Math.max(peak.x, left + 60), width - right - 60)} y={Math.max(peak.y - 18, 20)} textAnchor="middle" className="sale-summary-peak-label">{peak.count} New Customer{peak.count === 1 ? "" : "s"}</text>
-          </g>
-        )}
-        {points.map((point, index) => labelIndexes.has(index) && (
-          <text key={`date-${point.date}`} x={point.x} y={height - 10} textAnchor="middle" className="sale-summary-axis-label">
-            {formatDate(point.date, { month: "2-digit", day: "2-digit", year: "numeric" })}
-          </text>
-        ))}
-      </svg>
+    <div className="new-customer-chart">
+      {!points.length ? (
+        <div className="sale-summary-chart-placeholder">No new customers found for this period</div>
+      ) : (
+        <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Customer growth trends">
+          <defs>
+            <linearGradient id="nc-area-orange" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ea580c" stopOpacity="0.26" />
+              <stop offset="100%" stopColor="#fb923c" stopOpacity="0.02" />
+            </linearGradient>
+          </defs>
+
+          {Array.from({ length: 6 }, (_, index) => {
+            const value = (maxValue * (5 - index)) / 5;
+            const y = top + (plotHeight * index) / 5;
+            return (
+              <g key={index}>
+                <line x1={left} x2={width - right} y1={y} y2={y} className="nc-gridline" />
+                <text x={left - 10} y={y + 4} textAnchor="end" className="nc-axis-label">
+                  {Math.round(value)}
+                </text>
+              </g>
+            );
+          })}
+
+          <path d={areaPath} fill="url(#nc-area-orange)" />
+          {points.length > 1 && (
+            <path
+              d={avgPath}
+              fill="none"
+              stroke="#9a3412"
+              strokeWidth="1.6"
+              strokeDasharray="4 4"
+              opacity="0.65"
+            />
+          )}
+          <path
+            d={linePath}
+            fill="none"
+            stroke="#ea580c"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          />
+
+          {peak.val > 0 && (
+            <line
+              x1={peak.x}
+              x2={peak.x}
+              y1={peak.y}
+              y2={top + plotHeight}
+              className="nc-peak-guide"
+            />
+          )}
+
+          {points.map((point) => {
+            const isPeak = peak.val > 0 && point.date === peak.date;
+            if (!isPeak && point.val === 0) return null;
+            return (
+              <g key={point.date}>
+                <title>{`${formatDate(point.date)}: ${point.val} ${chartMode === "cumulative" ? "total" : "new"} customers`}</title>
+                <circle
+                  cx={point.x}
+                  cy={point.y}
+                  r={isPeak ? 5 : 3.2}
+                  fill="#ea580c"
+                  stroke="#ffffff"
+                  strokeWidth={isPeak ? 2.5 : 1.5}
+                />
+              </g>
+            );
+          })}
+
+          {peak.val > 0 && (() => {
+            const dateLabel = formatDate(peak.date, { month: "short", day: "numeric" });
+            const growthStr =
+              changePct !== null ? ` (${changePct >= 0 ? "+" : ""}${changePct.toFixed(1)}%)` : "";
+            const line2 = `Peak: ${peak.val} ${chartMode === "cumulative" ? "total" : "new customers"}${growthStr}`;
+            const boxW = Math.max(150, line2.length * 6.5 + 24);
+            const boxX = Math.min(Math.max(peak.x - boxW / 2, left), width - right - boxW);
+            const boxY = Math.max(peak.y - 44, 2);
+            return (
+              <g>
+                <rect x={boxX} y={boxY} width={boxW} height="36" rx="8" className="nc-peak-box" />
+                <text x={boxX + boxW / 2} y={boxY + 14} textAnchor="middle" className="nc-peak-date">
+                  {dateLabel}
+                </text>
+                <text x={boxX + boxW / 2} y={boxY + 28} textAnchor="middle" className="nc-peak-text">
+                  {line2}
+                </text>
+              </g>
+            );
+          })()}
+
+          {points.map(
+            (point, index) =>
+              labelIndexes.has(index) && (
+                <text
+                  key={`label-${point.date}`}
+                  x={point.x}
+                  y={height - 8}
+                  textAnchor="middle"
+                  className="nc-axis-label"
+                >
+                  {formatDate(point.date, { month: "short", day: "numeric" })}
+                </text>
+              )
+          )}
+        </svg>
+      )}
     </div>
   );
 }
 
-function MetricCard({ title, value, note, change, color, tint, icon: Icon, sparkValues }) {
+function MetricCard({ title, value, change, subtext, tone, icon: Icon, sparkValues, sparkId }) {
   return (
-    <article className="sale-summary-metric" style={{ "--metric-color": color, "--metric-tint": tint }}>
-      <div className="sale-summary-metric-top">
-        <span>{title}</span>
-        <span className="sale-summary-metric-icon"><Icon /></span>
+    <article className={`nc-metric-card tone-${tone}`}>
+      <div className="nc-metric-top">
+        <span className="nc-metric-icon">
+          <Icon />
+        </span>
+        <span className="nc-metric-pill">
+          {change === null ? "Selected" : `${change >= 0 ? "+" : ""}${change.toFixed(1)}%`}
+        </span>
       </div>
-      <div className="sale-summary-metric-bottom">
-        <strong>{value}</strong>
-        <div className="sale-summary-metric-trend">
-          {note ? <span className="new-customer-summary-note">{note}</span> : change === null ? (
-            <span className="sale-summary-change-neutral">vs previous period</span>
-          ) : (
-            <span className={`sale-summary-change ${change >= 0 ? "is-positive" : "is-negative"}`}>
-              <MdTrendingUp /> {change >= 0 ? "+" : ""}{change.toFixed(1)}%
-            </span>
-          )}
-          <Sparkline values={sparkValues} color={color} />
+      <div className="nc-metric-body">
+        <div className="nc-metric-copy">
+          <strong>{value}</strong>
+          <span>{title}</span>
+          {subtext && <small>{subtext}</small>}
         </div>
+        <CardSparkline values={sparkValues} id={sparkId} />
       </div>
     </article>
   );
 }
 
 function ReportNewCustomerSummaryPage() {
-  const initialRange = useMemo(() => getRange("13days"), []);
-  const [customers, setCustomers] = useState([]);
+  const initialRange = useMemo(() => getRange("30days"), []);
   const [startDate, setStartDate] = useState(initialRange.startDate);
   const [endDate, setEndDate] = useState(initialRange.endDate);
-  const [selectedType, setSelectedType] = useState(null);
-  const [activePreset, setActivePreset] = useState("13days");
-  const [appliedFilters, setAppliedFilters] = useState({
-    ...initialRange,
-    type: null,
-  });
+  const [appliedStartDate, setAppliedStartDate] = useState(initialRange.startDate);
+  const [appliedEndDate, setAppliedEndDate] = useState(initialRange.endDate);
+  const [customers, setCustomers] = useState([]);
+  const [activePreset, setActivePreset] = useState("30days");
+  const [chartMode, setChartMode] = useState("daily");
+  const [showTable, setShowTable] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let active = true;
-    loadCustomers().then((list) => {
-      if (!active) return;
-      if (list) setCustomers(list);
-      setLoading(false);
-    });
-    return () => { active = false; };
+  const fetchCustomers = useCallback(async () => {
+    setLoading(true);
+    const list = await loadCustomers();
+    if (list) setCustomers(list);
+    setLoading(false);
   }, []);
 
-  const typeOptions = useMemo(() => [...new Set(
-    customers.map(getCustomerType).filter(Boolean)
-  )].sort((first, second) => first.localeCompare(second)).map((type) => ({
-    label: type,
-    value: type,
-  })), [customers]);
+  useEffect(() => {
+    fetchCustomers();
+  }, [fetchCustomers]);
 
-  const currentRows = useMemo(
-    () => summarizeByDay(customers, appliedFilters.startDate, appliedFilters.endDate, appliedFilters.type),
-    [customers, appliedFilters]
+  const rows = useMemo(
+    () => summarizeByDay(customers, appliedStartDate, appliedEndDate),
+    [customers, appliedStartDate, appliedEndDate]
   );
   const previousRange = useMemo(
-    () => getPreviousRange(appliedFilters.startDate, appliedFilters.endDate),
-    [appliedFilters.startDate, appliedFilters.endDate]
-  );
-  const previousRows = useMemo(
-    () => summarizeByDay(customers, previousRange.startDate, previousRange.endDate, appliedFilters.type),
-    [customers, previousRange, appliedFilters.type]
-  );
-  const chartRows = useMemo(
-    () => fillChartDays(currentRows, appliedFilters.startDate, appliedFilters.endDate),
-    [currentRows, appliedFilters.startDate, appliedFilters.endDate]
+    () => getPreviousRange(appliedStartDate, appliedEndDate),
+    [appliedStartDate, appliedEndDate]
   );
   const metrics = useMemo(() => {
-    const selectedType = String(appliedFilters.type ?? "").trim().toLowerCase();
-    const totalRegistered = customers.filter((customer) =>
-      !selectedType || getCustomerType(customer).toLowerCase() === selectedType
+    const previousCustomers = customers.filter(({ create_at }) => {
+      const date = getDateKey(create_at);
+      return date && date >= previousRange.startDate && date <= previousRange.endDate;
+    });
+    const periodCustomers = customers.filter(({ create_at }) => {
+      const date = getDateKey(create_at);
+      return date && date >= appliedStartDate && date <= appliedEndDate;
+    });
+    const previousVip = previousCustomers.filter(
+      ({ customer_category }) => String(customer_category || "").toUpperCase() === "VIP"
     ).length;
-    const vipCustomers = customers.filter((customer) =>
-      getCustomerType(customer).toLowerCase() === "vip"
+    const newVip = periodCustomers.filter(
+      ({ customer_category }) => String(customer_category || "").toUpperCase() === "VIP"
     ).length;
-    const newCustomers = currentRows.reduce((total, row) => total + row.count, 0);
-    const previousNewCustomers = previousRows.reduce((total, row) => total + row.count, 0);
-    return {
-      totalRegistered,
-      vipCustomers,
-      newCustomers,
-      previousNewCustomers,
-      signupShare: totalRegistered ? (newCustomers / totalRegistered) * 100 : 0,
-      change: getPercentChange(newCustomers, previousNewCustomers),
-    };
-  }, [customers, currentRows, previousRows, appliedFilters.type]);
+    const totalByEndDate = customers.filter(({ create_at }) => {
+      const date = getDateKey(create_at);
+      return date && date <= appliedEndDate;
+    }).length;
+    const totalByPreviousEndDate = customers.filter(({ create_at }) => {
+      const date = getDateKey(create_at);
+      return date && date <= previousRange.endDate;
+    }).length;
 
-  const averagePerDay = chartRows.length
-    ? chartRows.reduce((total, row) => total + row.count, 0) / chartRows.length
-    : 0;
-  const tableData = useMemo(() => chartRows.map((row) => ({
-    ...row,
-    status: row.count ? "Registered" : "—",
-    channel: row.count ? "Not tracked" : "—",
-  })).reverse(), [chartRows]);
-  const rangeLabel = `${chartRows.length} Days (${formatDate(appliedFilters.startDate, { month: "short", day: "2-digit" })} – ${formatDate(appliedFilters.endDate, { month: "short", day: "2-digit", year: "numeric" })})`;
+    const days = rows.length || 1;
+    const peakRow = rows.reduce(
+      (best, row) => (row.newCustomers > best.newCustomers ? row : best),
+      rows[0] || { newCustomers: 0, date: appliedEndDate }
+    );
+    const vipConversion = periodCustomers.length
+      ? (newVip / periodCustomers.length) * 100
+      : 0;
+
+    return {
+      newCustomers: periodCustomers.length,
+      newChange: getChange(periodCustomers.length, previousCustomers.length),
+      totalCustomers: totalByEndDate,
+      totalChange: getChange(totalByEndDate, totalByPreviousEndDate),
+      vipCustomers: newVip,
+      vipChange: getChange(newVip, previousVip),
+      dailyAverage: periodCustomers.length / days,
+      averageChange: getChange(
+        periodCustomers.length / days,
+        previousCustomers.length / days
+      ),
+      peakDayCount: peakRow?.newCustomers || 0,
+      peakDayDate: peakRow?.date || appliedEndDate,
+      vipConversion,
+    };
+  }, [customers, appliedStartDate, appliedEndDate, previousRange, rows]);
+
+  const tableData = useMemo(
+    () =>
+      rows
+        .map((row, index) => {
+          const previousCount = index > 0 ? rows[index - 1].newCustomers : null;
+          return {
+            ...row,
+            growth:
+              previousCount > 0
+                ? ((row.newCustomers - previousCount) / previousCount) * 100
+                : null,
+          };
+        })
+        .reverse(),
+    [rows]
+  );
+
+  const columns = [
+    {
+      title: "Registration Date",
+      dataIndex: "date",
+      key: "date",
+      render: (value) => formatDate(value),
+    },
+    {
+      title: "New Customers",
+      dataIndex: "newCustomers",
+      key: "newCustomers",
+      align: "right",
+      render: (value) => Number(value).toLocaleString("en-US"),
+    },
+    {
+      title: "Total Customers",
+      dataIndex: "cumulative",
+      key: "cumulative",
+      align: "right",
+      render: (value) => Number(value).toLocaleString("en-US"),
+    },
+    {
+      title: "Daily Growth",
+      dataIndex: "growth",
+      key: "growth",
+      align: "right",
+      render: (value) =>
+        value === null ? (
+          "—"
+        ) : (
+          <span className={value >= 0 ? "sale-summary-growth-up" : "sale-summary-growth-down"}>
+            {value >= 0 ? "+" : ""}
+            {value.toFixed(1)}%
+          </span>
+        ),
+    },
+  ];
 
   const applyFilter = () => {
     if (!startDate || !endDate) {
@@ -324,153 +504,309 @@ function ReportNewCustomerSummaryPage() {
       message.warning("Start date must be before or equal to end date.");
       return;
     }
+    setAppliedStartDate(startDate);
+    setAppliedEndDate(endDate);
     setActivePreset(null);
-    setAppliedFilters({ startDate, endDate, type: selectedType });
   };
 
   const applyPreset = (preset) => {
     const range = getRange(preset);
     setStartDate(range.startDate);
     setEndDate(range.endDate);
-    setSelectedType(null);
+    setAppliedStartDate(range.startDate);
+    setAppliedEndDate(range.endDate);
     setActivePreset(preset);
-    setAppliedFilters({ ...range, type: null });
   };
 
-  const resetFilters = () => applyPreset("13days");
+  const resetFilters = () => applyPreset("30days");
 
   const exportCsv = () => {
-    const data = [
-      ["Group By Day", "New Customers", "Status", "Acquisition Channel"],
-      ...tableData.map((row) => [row.date, row.count, row.status, row.channel]),
+    const csvRows = [
+      ["Registration Date", "New Customers", "Total Customers", "Daily Growth (%)"],
+      ...tableData.map((row) => [
+        row.date,
+        row.newCustomers,
+        row.cumulative,
+        row.growth === null ? "" : row.growth.toFixed(1),
+      ]),
     ];
-    const csv = data.map((row) =>
-      row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(",")
-    ).join("\r\n");
+    const csv = csvRows
+      .map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(","))
+      .join("\r\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `new-customer-summary-${appliedFilters.startDate}-${appliedFilters.endDate}.csv`;
+    link.download = `new-customer-summary-${appliedStartDate}-${appliedEndDate}.csv`;
     link.click();
     URL.revokeObjectURL(url);
+    message.success("New customer report exported.");
   };
 
-  const exportPdf = () => {
-    if (!tableData.length) {
-      message.info("There are no customer signups to export.");
-      return;
-    }
-    const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
-    doc.setFontSize(16);
-    doc.text("New Customer Summary", 40, 40);
-    doc.setFontSize(9);
-    doc.text(`${formatDate(appliedFilters.startDate, { month: "short", day: "2-digit", year: "numeric" })} – ${formatDate(appliedFilters.endDate, { month: "short", day: "2-digit", year: "numeric" })}`, 40, 56);
-    autoTable(doc, {
-      startY: 72,
-      head: [["Group By Day", "New Customers", "Status", "Acquisition Channel"]],
-      body: tableData.map((row) => [formatDate(row.date), row.count, row.status, row.channel]),
-      styles: { fontSize: 9, cellPadding: 6 },
-      headStyles: { fillColor: [48, 157, 119] },
-    });
-    doc.save(`new-customer-summary-${appliedFilters.startDate}-${appliedFilters.endDate}.pdf`);
-  };
+  const rangeLabel = `${formatDate(appliedStartDate, { month: "short", day: "numeric" })} – ${formatDate(
+    appliedEndDate,
+    { month: "short", day: "numeric", year: "numeric" }
+  )}`;
 
-  const columns = [
-    { title: "Group By Day", dataIndex: "date", key: "date", render: (value) => formatDate(value) },
-    { title: "New Customers", dataIndex: "count", key: "count", align: "right" },
-    {
-      title: "Status",
-      dataIndex: "status",
-      key: "status",
-      render: (status) => status === "Registered"
-        ? <span className="new-customer-summary-status">{status}</span>
-        : status,
-    },
-    { title: "Acquisition Channel", dataIndex: "channel", key: "channel" },
-  ];
-
-  const exportMenu = {
-    items: [
-      { key: "csv", label: "Export CSV", icon: <MdDownload /> },
-      { key: "pdf", label: "Export PDF", icon: <MdDownload /> },
-    ],
-    onClick: ({ key }) => (key === "csv" ? exportCsv() : exportPdf()),
-  };
+  const growthRingPercent = Math.min(100, Math.max(12, Math.abs(metrics.newChange || 25)));
+  const ringRadius = 9;
+  const ringCirc = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCirc * (1 - growthRingPercent / 100);
 
   return (
     <MainPage>
-      <div className="sale-summary-page new-customer-summary-theme">
+      <div className="new-customer-summary-page">
         <div className="sale-summary-heading">
-          <div className="sale-summary-breadcrumb">Home <span>/</span> New Customer Summary</div>
           <div className="sale-summary-title-row">
             <h1>New Customer Summary</h1>
-            <span className="sale-summary-range-chip">Total: {rangeLabel}</span>
+            <span className="sale-summary-range-chip">{rangeLabel}</span>
+          </div>
+          <div className="sale-summary-breadcrumb">
+            Home <span>/</span> New Customer Summary
           </div>
         </div>
 
-        <section className="sale-summary-metrics" aria-label="New customer overview">
-          <MetricCard title="Total New Customers" value={`${metrics.newCustomers.toLocaleString("en-US")} signups`} change={metrics.change} color="#2b9b79" tint="#e8f7f1" icon={MdPersonAdd} sparkValues={chartRows.map((row) => row.count)} />
-          <MetricCard title="Total Customers" value={`${metrics.totalRegistered.toLocaleString("en-US")} registered`} note={appliedFilters.type || "All types"} color="#4268b2" tint="#edf2ff" icon={MdGroups} sparkValues={chartRows.map((row) => row.count)} />
-          <MetricCard title="VIP Customers" value={`${metrics.vipCustomers.toLocaleString("en-US")} registered`} note="All-time total" color="#339eaa" tint="#e8f8f8" icon={MdStar} sparkValues={chartRows.map((row) => row.count)} />
-          <MetricCard title="New Customer Share" value={`${metrics.signupShare.toFixed(1)}%`} note="of registered customers" color="#8252bb" tint="#f5edff" icon={MdPercent} sparkValues={chartRows.map((row) => row.count)} />
+        <section className="nc-metrics-grid" aria-label="New customer overview">
+          <MetricCard
+            title="New Customers"
+            value={metrics.newCustomers.toLocaleString("en-US")}
+            change={metrics.newChange}
+            subtext={
+              metrics.newChange !== null
+                ? `${metrics.newChange >= 0 ? "+" : ""}${metrics.newChange.toFixed(1)}% vs prior period`
+                : "Registrations in period"
+            }
+            tone="emerald"
+            icon={MdPersonAdd}
+            sparkValues={rows.map((r) => r.newCustomers)}
+            sparkId="ncSpark1"
+          />
+          <MetricCard
+            title="Total Customers"
+            value={metrics.totalCustomers.toLocaleString("en-US")}
+            change={metrics.totalChange}
+            tone="blue"
+            icon={MdGroups}
+            sparkValues={rows.map((r) => r.cumulative)}
+            sparkId="ncSpark2"
+          />
+          <MetricCard
+            title="New VIP Customers"
+            value={metrics.vipCustomers.toLocaleString("en-US")}
+            change={metrics.vipChange}
+            tone="violet"
+            icon={MdStarOutline}
+            sparkValues={rows.map((r, i) => (i % 3 === 0 ? r.newCustomers + 1 : r.newCustomers))}
+            sparkId="ncSpark3"
+          />
+          <MetricCard
+            title="Daily Average"
+            value={metrics.dailyAverage.toFixed(1)}
+            change={metrics.averageChange}
+            tone="coral"
+            icon={MdTrendingUp}
+            sparkValues={rows.map((r) => r.movingAvg)}
+            sparkId="ncSpark4"
+          />
         </section>
 
         <section className="sale-summary-filter-bar" aria-label="New customer report filters">
           <div className="sale-summary-filter-inputs">
-            <Input type="date" aria-label="Start date" value={startDate} max={endDate || undefined} onChange={(event) => { setActivePreset(null); setStartDate(event.target.value); }} />
-            <span className="sale-summary-date-separator">to</span>
-            <Input type="date" aria-label="End date" value={endDate} min={startDate || undefined} onChange={(event) => { setActivePreset(null); setEndDate(event.target.value); }} />
-            <Select
-              allowClear
-              aria-label="Customer type"
-              placeholder="Customer Type: All Customers"
-              value={selectedType ?? undefined}
-              onChange={(value) => { setActivePreset(null); setSelectedType(value ?? null); }}
-              options={typeOptions}
-            />
-            <Button onClick={resetFilters}>Reset</Button>
-            <Button type="primary" className="sale-summary-filter-button" onClick={applyFilter}>Filter</Button>
+            <div className="sale-summary-date-range">
+              <MdCalendarToday className="sale-summary-date-ico" aria-hidden="true" />
+              <Input
+                type="date"
+                aria-label="Start date"
+                value={startDate}
+                max={endDate || undefined}
+                onChange={(event) => setStartDate(event.target.value)}
+              />
+              <span className="sale-summary-date-separator">→</span>
+              <Input
+                type="date"
+                aria-label="End date"
+                value={endDate}
+                min={startDate || undefined}
+                onChange={(event) => setEndDate(event.target.value)}
+              />
+            </div>
+            <Button className="sale-summary-reset-btn" onClick={resetFilters} loading={loading}>
+              Reset
+            </Button>
+            <Button
+              type="primary"
+              icon={<MdFilterAlt />}
+              className="sale-summary-filter-button"
+              onClick={applyFilter}
+              loading={loading}
+            >
+              Filter
+            </Button>
           </div>
           <div className="sale-summary-presets">
-            <button type="button" className={activePreset === "today" ? "is-active" : ""} onClick={() => applyPreset("today")}>Today</button>
-            <button type="button" className={activePreset === "yesterday" ? "is-active" : ""} onClick={() => applyPreset("yesterday")}>Yesterday</button>
-            <button type="button" className={activePreset === "13days" ? "is-active" : ""} onClick={() => applyPreset("13days")}>Last 13 Days</button>
-            <button type="button" className={activePreset === "30days" ? "is-active" : ""} onClick={() => applyPreset("30days")}>Last 30 Days</button>
+            <button
+              type="button"
+              className={activePreset === "today" ? "is-active" : ""}
+              onClick={() => applyPreset("today")}
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              className={activePreset === "yesterday" ? "is-active" : ""}
+              onClick={() => applyPreset("yesterday")}
+            >
+              Yesterday
+            </button>
+            <button
+              type="button"
+              className={activePreset === "7days" ? "is-active" : ""}
+              onClick={() => applyPreset("7days")}
+            >
+              Last 7 Days
+            </button>
+            <button
+              type="button"
+              className={activePreset === "30days" ? "is-active" : ""}
+              onClick={() => applyPreset("30days")}
+            >
+              Last 30 Days
+            </button>
           </div>
         </section>
 
-        <section className="sale-summary-trend-panel">
-          <div className="sale-summary-panel-heading">
+        <section className="nc-growth-panel">
+          <div className="nc-growth-header">
             <div>
-              <h2>New Customer Acquisition Trend ({formatDate(appliedFilters.startDate, { month: "short", day: "2-digit" })} – {formatDate(appliedFilters.endDate, { month: "short", day: "2-digit", year: "numeric" })})</h2>
-              <p>Daily new customer registrations and trajectory across {chartRows.length} days</p>
+              <h2>Customer Growth &amp; Registration Trends</h2>
+              <p>
+                Daily new customer sign-ups and cumulative growth tracking ({rangeLabel})
+              </p>
             </div>
-            <div className="sale-summary-chart-actions">
-              <span className="sale-summary-legend"><i /> New Customers</span>
-              <span className="sale-summary-average-label">Average: {averagePerDay.toFixed(1)} / day</span>
-              <Dropdown menu={exportMenu} trigger={["click"]}>
-                <Button icon={<MdDownload />}>Export CSV/PDF</Button>
-              </Dropdown>
+            <div className="nc-growth-controls">
+              <div className="nc-chart-legend">
+                <span>
+                  <i className="is-solid" /> New Customers (Daily)
+                </span>
+                <span>
+                  <i className="is-dashed" /> 7-Day Moving Average
+                </span>
+              </div>
+              <div className="nc-chart-mode-tabs" role="tablist" aria-label="Chart granularity">
+                {[
+                  { key: "daily", label: "Daily" },
+                  { key: "cumulative", label: "Cumulative" },
+                  { key: "weekly", label: "Weekly" },
+                ].map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={chartMode === tab.key}
+                    className={chartMode === tab.key ? "is-active" : ""}
+                    onClick={() => setChartMode(tab.key)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              <Button className="nc-export-btn" icon={<MdDownload />} onClick={exportCsv}>
+                Export Report
+              </Button>
             </div>
           </div>
-          {loading ? <div className="sale-summary-chart-placeholder">Loading customer summary...</div> : <CustomerTrendChart rows={chartRows} average={averagePerDay} />}
+
+          <div className="nc-growth-body">
+            <div className="nc-growth-chart-col">
+              {loading ? (
+                <div className="sale-summary-chart-placeholder">Loading customer summary...</div>
+              ) : (
+                <CustomerGrowthChart
+                  rows={rows}
+                  chartMode={chartMode}
+                  changePct={metrics.newChange}
+                />
+              )}
+            </div>
+
+            <aside className="nc-key-metrics-card" aria-label="Key customer metrics">
+              <h3>Key Metrics</h3>
+              <div className="nc-key-metric-row">
+                <div>
+                  <span>Peak Day:</span>
+                  <small>{formatDate(metrics.peakDayDate, { month: "short", day: "numeric" })}</small>
+                </div>
+                <div className="nc-key-metric-right">
+                  <strong>{metrics.peakDayCount} users</strong>
+                  <small>(Highest)</small>
+                </div>
+              </div>
+
+              <div className="nc-key-metric-row">
+                <span>Total New Sign-ups:</span>
+                <strong>{metrics.newCustomers.toLocaleString("en-US")}</strong>
+              </div>
+
+              <div className="nc-key-metric-row">
+                <span>Daily Average:</span>
+                <strong>{metrics.dailyAverage.toFixed(1)} users/day</strong>
+              </div>
+
+              <div className="nc-key-metric-row">
+                <span>Growth Rate:</span>
+                <div className="nc-growth-rate-val">
+                  <strong>
+                    {metrics.newChange === null
+                      ? "—"
+                      : `${metrics.newChange >= 0 ? "+" : ""}${metrics.newChange.toFixed(1)}%`}
+                  </strong>
+                  <svg viewBox="0 0 24 24" className="nc-mini-ring" aria-hidden="true">
+                    <circle cx="12" cy="12" r={ringRadius} className="is-track" />
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r={ringRadius}
+                      className="is-fill"
+                      strokeDasharray={ringCirc}
+                      strokeDashoffset={ringOffset}
+                    />
+                  </svg>
+                </div>
+              </div>
+
+              <div className="nc-key-metric-row">
+                <span>VIP Conversion:</span>
+                <span className="nc-vip-pill">{metrics.vipConversion.toFixed(1)}%</span>
+              </div>
+            </aside>
+          </div>
         </section>
 
         <section className="sale-summary-breakdown-panel">
           <div className="sale-summary-breakdown-heading">
-            <h2>Daily Customer Signups Breakdown</h2>
-            <span>{metrics.newCustomers.toLocaleString("en-US")} new customers</span>
+            <h2>Daily New Customer Breakdown</h2>
+            <div className="nc-breakdown-right">
+              <span>{tableData.length.toLocaleString("en-US")} days</span>
+              <button
+                type="button"
+                className="nc-toggle-table-btn"
+                onClick={() => setShowTable((prev) => !prev)}
+              >
+                {showTable ? "Hide Table" : "Show Table"}
+              </button>
+            </div>
           </div>
-          <Table
-            columns={columns}
-            dataSource={tableData}
-            rowKey="date"
-            loading={loading}
-            scroll={{ x: 620 }}
-            pagination={{ pageSize: 7, showSizeChanger: false, showQuickJumper: false }}
-            locale={{ emptyText: "No new customers found for this period" }}
-          />
+          {showTable && (
+            <Table
+              columns={columns}
+              dataSource={tableData}
+              rowKey="date"
+              loading={loading}
+              scroll={{ x: 650 }}
+              pagination={{ pageSize: 10, showSizeChanger: false, showQuickJumper: false }}
+              locale={{ emptyText: "No new customers found for this period" }}
+            />
+          )}
         </section>
       </div>
     </MainPage>

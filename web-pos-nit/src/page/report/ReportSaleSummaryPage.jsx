@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, Input, message, Select, Table } from "antd";
 import {
+  MdAccountBalanceWallet,
   MdAttachMoney,
+  MdCalendarToday,
   MdDownload,
-  MdInventory2,
+  MdFilterAlt,
   MdReceiptLong,
+  MdShoppingBag,
+  MdShoppingCart,
+  MdSwapHoriz,
   MdTrendingUp,
+  MdWhatshot,
 } from "react-icons/md";
 import MainPage from "../../component/layout/MainPage";
 import { request } from "../../util/helper";
@@ -115,78 +121,160 @@ const getChange = (current, previous) => {
   return ((current - previous) / Math.abs(previous)) * 100;
 };
 
-function Sparkline({ values, color }) {
-  const points = values.length ? values : [0, 0];
-  const max = Math.max(...points, 1);
-  const min = Math.min(...points, 0);
+function Sparkline({ values, id }) {
+  const raw = values.length > 1 ? values : [0, ...(values.length ? values : [0]), 1];
+  const max = Math.max(...raw, 1);
+  const min = Math.min(...raw, 0);
   const spread = max - min || 1;
-  const path = points.map((value, index) => {
-    const x = points.length === 1 ? 2 : 2 + (index / (points.length - 1)) * 54;
-    const y = 24 - ((value - min) / spread) * 20;
-    return `${index ? "L" : "M"}${x},${y}`;
-  }).join(" ");
-  return <svg className="sale-summary-sparkline" viewBox="0 0 58 28" aria-hidden="true"><path d={path} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" /></svg>;
+  const coords = raw.map((value, index) => {
+    const x = 3 + (index / (raw.length - 1)) * 72;
+    const y = 26 - ((value - min) / spread) * 20;
+    return [x, y];
+  });
+  const linePath = coords
+    .map(([x, y], index) => {
+      if (!index) return `M ${x} ${y}`;
+      const [px, py] = coords[index - 1];
+      const midX = (px + x) / 2;
+      return `C ${midX} ${py}, ${midX} ${y}, ${x} ${y}`;
+    })
+    .join(" ");
+  const last = coords[coords.length - 1];
+  const areaPath = `${linePath} L ${last[0]} 30 L ${coords[0][0]} 30 Z`;
+
+  return (
+    <svg className="sale-summary-sparkline" viewBox="0 0 78 32" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="rgba(255,255,255,0.28)" />
+          <stop offset="100%" stopColor="rgba(255,255,255,0.02)" />
+        </linearGradient>
+      </defs>
+      <path d={areaPath} fill={`url(#${id})`} />
+      <path
+        d={linePath}
+        fill="none"
+        stroke="rgba(255,255,255,0.92)"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      <circle cx={last[0]} cy={last[1]} r="2.8" fill="#ffffff" />
+    </svg>
+  );
 }
 
 function SalesTrendChart({ rows, average }) {
-  const width = 1000;
-  const height = 270;
-  const left = 60;
-  const right = 18;
-  const top = 18;
-  const bottom = 40;
+  const width = 940;
+  const height = 205;
+  const left = 52;
+  const right = 22;
+  const top = 50;
+  const bottom = 26;
   const plotWidth = width - left - right;
   const plotHeight = height - top - bottom;
   const maxSales = Math.max(...rows.map((row) => row.sales), average, 1);
   const maxValue = Math.ceil(maxSales / 1000) * 1000 || 1000;
+
+  const getPointColor = (index, total) => {
+    const ratio = total <= 1 ? 0 : index / (total - 1);
+    if (ratio < 0.4) return "#7c3aed";
+    if (ratio < 0.72) return "#3b82f6";
+    return "#14b8a6";
+  };
+
   const points = rows.map((row, index) => ({
     ...row,
+    color: getPointColor(index, rows.length),
     x: left + (rows.length === 1 ? plotWidth / 2 : (index / (rows.length - 1)) * plotWidth),
     y: top + plotHeight - (row.sales / maxValue) * plotHeight,
   }));
-  const linePath = points.map((point, index) => {
-    if (!index) return `M ${point.x} ${point.y}`;
-    const previous = points[index - 1];
-    const midX = (previous.x + point.x) / 2;
-    return `C ${midX} ${previous.y}, ${midX} ${point.y}, ${point.x} ${point.y}`;
-  }).join(" ");
+
+  const linePath = points
+    .map((point, index) => {
+      if (!index) return `M ${point.x} ${point.y}`;
+      const previous = points[index - 1];
+      const midX = (previous.x + point.x) / 2;
+      return `C ${midX} ${previous.y}, ${midX} ${point.y}, ${point.x} ${point.y}`;
+    })
+    .join(" ");
+
   const areaPath = points.length
     ? `${linePath} L ${points[points.length - 1].x} ${top + plotHeight} L ${points[0].x} ${top + plotHeight} Z`
     : "";
-  const peak = points.reduce((best, point) => point.sales > best.sales ? point : best, points[0] || { sales: 0, x: left, y: top });
+
+  const peak = points.reduce(
+    (best, point) => (point.sales > best.sales ? point : best),
+    points[0] || { sales: 0, x: left, y: top, date: "" }
+  );
+
   const labelIndexes = new Set([0, Math.floor((rows.length - 1) / 2), rows.length - 1]);
-  if (rows.length > 4) {
-    for (let index = 0; index < 5; index += 1) {
-      labelIndexes.add(Math.round(index * (rows.length - 1) / 5));
+  if (rows.length <= 14) {
+    rows.forEach((_, idx) => labelIndexes.add(idx));
+  } else {
+    for (let index = 0; index < 6; index += 1) {
+      labelIndexes.add(Math.round((index * (rows.length - 1)) / 5));
     }
   }
+
+  const formatCompactTick = (val) => {
+    if (val === 0) return "$0";
+    if (val >= 1000) return `$${Number((val / 1000).toFixed(1))}k`;
+    return `$${Math.round(val)}`;
+  };
+
+  const colWidth = rows.length
+    ? Math.max(16, Math.min(58, (plotWidth / Math.max(rows.length, 1)) * 0.44))
+    : 40;
 
   return (
     <div className="sale-summary-chart">
       {!rows.length ? (
         <div className="sale-summary-chart-placeholder">No sales found for this period</div>
       ) : (
-        <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label="Daily sales trend">
+        <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Daily sales trend">
           <defs>
-            <linearGradient id="sales-line-gradient" x1="0" x2="1">
-              <stop offset="0%" stopColor="#5b4bd8" />
-              <stop offset="100%" stopColor="#28a6a0" />
+            <linearGradient id="sales-line-gradient" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#7c3aed" />
+              <stop offset="52%" stopColor="#4f46e5" />
+              <stop offset="76%" stopColor="#3b82f6" />
+              <stop offset="100%" stopColor="#14b8a6" />
             </linearGradient>
-            <linearGradient id="sales-area-gradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#6958e8" stopOpacity=".24" />
-              <stop offset="100%" stopColor="#6958e8" stopOpacity=".015" />
+            <linearGradient id="sales-bg-bar" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#818cf8" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#e0e7ff" stopOpacity="0.06" />
             </linearGradient>
+            <linearGradient id="sales-peak-card-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#6366f1" />
+              <stop offset="100%" stopColor="#8b5cf6" />
+            </linearGradient>
+            <linearGradient id="sales-area-h" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.24" />
+              <stop offset="52%" stopColor="#6366f1" stopOpacity="0.3" />
+              <stop offset="80%" stopColor="#38bdf8" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="#2dd4bf" stopOpacity="0.2" />
+            </linearGradient>
+            <linearGradient id="sales-area-fade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0.05" />
+            </linearGradient>
+            <mask id="sales-area-mask">
+              <rect x={left} y={top} width={plotWidth} height={plotHeight} fill="url(#sales-area-fade)" />
+            </mask>
           </defs>
-          {Array.from({ length: 6 }, (_, index) => {
-            const value = maxValue * (5 - index) / 5;
-            const y = top + (plotHeight * index) / 5;
+
+          {Array.from({ length: 5 }, (_, index) => {
+            const value = (maxValue * (4 - index)) / 4;
+            const y = top + (plotHeight * index) / 4;
             return (
               <g key={index}>
                 <line x1={left} x2={width - right} y1={y} y2={y} className="sale-summary-gridline" />
-                <text x={left - 8} y={y + 4} textAnchor="end" className="sale-summary-axis-label">{formatMoney(value).replace(".00", "")}</text>
+                <text x={left - 10} y={y + 4} textAnchor="end" className="sale-summary-axis-label">
+                  {formatCompactTick(value)}
+                </text>
               </g>
             );
           })}
+
           <line
             x1={left}
             x2={width - right}
@@ -194,49 +282,141 @@ function SalesTrendChart({ rows, average }) {
             y2={top + plotHeight - (average / maxValue) * plotHeight}
             className="sale-summary-average-line"
           />
-          <path d={areaPath} fill="url(#sales-area-gradient)" />
-          <path d={linePath} fill="none" stroke="url(#sales-line-gradient)" strokeWidth="3" vectorEffect="non-scaling-stroke" />
-          {points.map((point) => (
-            <g key={point.date}>
-              <title>{`${formatDate(point.date, { month: "short", day: "2-digit", year: "numeric" })}: ${formatMoney(point.sales)}`}</title>
-              <line x1={point.x} x2={point.x} y1={point.y} y2={top + plotHeight} className="sale-summary-point-guide" />
-              <circle cx={point.x} cy={point.y} r="5" className="sale-summary-point" />
-            </g>
-          ))}
+
+          {rows.length <= 16 &&
+            points.map((point) => {
+              const barH = Math.max((point.sales / maxValue) * plotHeight * 0.65, 18);
+              return (
+                <rect
+                  key={`bg-${point.date}`}
+                  x={point.x - colWidth / 2}
+                  y={top + plotHeight - barH}
+                  width={colWidth}
+                  height={barH}
+                  rx="5"
+                  fill="url(#sales-bg-bar)"
+                />
+              );
+            })}
+
+          <path d={areaPath} fill="url(#sales-area-h)" mask="url(#sales-area-mask)" />
+          <path
+            d={linePath}
+            fill="none"
+            stroke="url(#sales-line-gradient)"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+
           {peak.sales > 0 && (
-            <g>
-              <rect x={Math.min(Math.max(peak.x - 56, left), width - right - 112)} y={Math.max(peak.y - 38, 2)} width="112" height="27" rx="6" className="sale-summary-peak-box" />
-              <text x={Math.min(Math.max(peak.x, left + 56), width - right - 56)} y={Math.max(peak.y - 20, 20)} textAnchor="middle" className="sale-summary-peak-label">{formatMoney(peak.sales)}</text>
-            </g>
+            <line
+              x1={peak.x}
+              x2={peak.x}
+              y1={peak.y}
+              y2={top + plotHeight}
+              className="sale-summary-peak-guide"
+            />
           )}
-          {points.map((point, index) => labelIndexes.has(index) && (
-            <text key={`label-${point.date}`} x={point.x} y={height - 10} textAnchor="middle" className="sale-summary-axis-label">
-              {formatDate(point.date, { month: "2-digit", day: "2-digit" })}
-            </text>
-          ))}
+
+          {points.map((point) => {
+            const isPeak = peak.sales > 0 && point.date === peak.date;
+            const dateChip = `${formatDate(point.date, { month: "2-digit", day: "2-digit" })}: ${
+              point.sales > 0 ? formatMoney(point.sales) : "$0"
+            }`;
+            const chipW = Math.max(54, dateChip.length * 5.2 + 12);
+            const chipX = Math.min(Math.max(point.x - chipW / 2, left), width - right - chipW);
+            const chipY = Math.max(point.y - 24, top - 8);
+            return (
+              <g key={point.date}>
+                <title>{`${formatDate(point.date, { month: "short", day: "2-digit", year: "numeric" })}: ${formatMoney(point.sales)}`}</title>
+                <circle
+                  cx={point.x}
+                  cy={point.y}
+                  r={isPeak ? 5 : 4.2}
+                  fill={point.color}
+                  className="sale-summary-point-dot"
+                />
+                {!isPeak && rows.length <= 10 && (
+                  <g>
+                    <rect
+                      x={chipX}
+                      y={chipY}
+                      width={chipW}
+                      height="16"
+                      rx="4.5"
+                      className="sale-summary-mini-chip"
+                    />
+                    <text
+                      x={chipX + chipW / 2}
+                      y={chipY + 11}
+                      textAnchor="middle"
+                      className="sale-summary-mini-chip-text"
+                    >
+                      {dateChip}
+                    </text>
+                  </g>
+                )}
+              </g>
+            );
+          })}
+
+          {peak.sales > 0 && (() => {
+            const peakText = formatMoney(peak.sales);
+            const mult = average > 0 ? `${(peak.sales / average).toFixed(1)}x average` : "Highest day";
+            const subText = `${formatDate(peak.date, { month: "short", day: "numeric" })} · ${mult}`;
+            const boxW = Math.max(108, peakText.length * 7.5 + 26, subText.length * 5.5 + 20);
+            const boxX = Math.min(Math.max(peak.x - boxW / 2, left), width - right - boxW);
+            const boxY = Math.max(peak.y - 49, 2);
+            return (
+              <g className="sale-summary-peak-callout">
+                <rect x={boxX} y={boxY} width={boxW} height="42" rx="8" fill="url(#sales-peak-card-grad)" />
+                <text x={boxX + boxW / 2} y={boxY + 12} textAnchor="middle" className="sale-summary-peak-kicker">
+                  ★ Peak Sales
+                </text>
+                <text x={boxX + boxW / 2} y={boxY + 26.5} textAnchor="middle" className="sale-summary-peak-amount">
+                  {peakText}
+                </text>
+                <text x={boxX + boxW / 2} y={boxY + 37.5} textAnchor="middle" className="sale-summary-peak-sub">
+                  {subText}
+                </text>
+              </g>
+            );
+          })()}
+
+          {points.map((point, index) =>
+            labelIndexes.has(index) && (
+              <text key={`label-${point.date}`} x={point.x} y={height - 7} textAnchor="middle" className="sale-summary-axis-label">
+                {rows.length <= 10
+                  ? formatDate(point.date, { weekday: "short", month: "short", day: "numeric" })
+                  : formatDate(point.date, { month: "2-digit", day: "2-digit" })}
+              </text>
+            )
+          )}
         </svg>
       )}
     </div>
   );
 }
 
-function MetricCard({ title, value, change, color, tint, icon: Icon, sparkValues }) {
+function MetricCard({ title, value, change, tone, icon: Icon, sparkValues, sparkId }) {
   return (
-    <article className="sale-summary-metric" style={{ "--metric-color": color, "--metric-tint": tint }}>
+    <article className={`sale-summary-metric tone-${tone}`}>
       <div className="sale-summary-metric-top">
-        <span>{title}</span>
-        <span className="sale-summary-metric-icon"><Icon /></span>
+        <div className="sale-summary-metric-title-wrap">
+          <span className="sale-summary-metric-icon"><Icon /></span>
+          <span>{title}</span>
+        </div>
+        {change === null ? (
+          <span className="sale-summary-change-neutral">Selected</span>
+        ) : (
+          <span className="sale-summary-change">
+            {change >= 0 ? "+" : ""}{change.toFixed(1)}%
+          </span>
+        )}
       </div>
       <div className="sale-summary-metric-bottom">
         <strong>{value}</strong>
-        <div className="sale-summary-metric-trend">
-          {change === null ? <span className="sale-summary-change-neutral">Selected period</span> : (
-            <span className={`sale-summary-change ${change >= 0 ? "is-positive" : "is-negative"}`}>
-              <MdTrendingUp /> {change >= 0 ? "+" : ""}{change.toFixed(1)}%
-            </span>
-          )}
-          <Sparkline values={sparkValues} color={color} />
-        </div>
+        <Sparkline values={sparkValues} id={sparkId} />
       </div>
     </article>
   );
@@ -339,6 +519,14 @@ function ReportSaleSummaryPage() {
   const averageSales = currentRows.length
     ? currentRows.reduce((sum, row) => sum + row.sales, 0) / currentRows.length
     : 0;
+  const peakDay = useMemo(
+    () =>
+      currentRows.reduce(
+        (best, row) => (row.sales > best.sales ? row : best),
+        currentRows[0] || { date: "", sales: 0 }
+      ),
+    [currentRows]
+  );
   const tableData = useMemo(() => currentRows.map((row, index) => {
     const prior = index > 0 ? currentRows[index - 1].sales : null;
     return { ...row, growth: prior > 0 ? ((row.sales - prior) / prior) * 100 : null };
@@ -420,17 +608,52 @@ function ReportSaleSummaryPage() {
         </div>
 
         <section className="sale-summary-metrics" aria-label="Sales overview">
-          <MetricCard title="Total Revenue" value={formatMoney(metrics.revenue)} change={metrics.revenueChange} color="#2b9b79" tint="#e8f7f1" icon={MdAttachMoney} sparkValues={currentRows.map((row) => row.sales)} />
-          <MetricCard title="Items Sold" value={`${metrics.items.toLocaleString("en-US")} units`} change={metrics.itemChange} color="#339eaa" tint="#e8f8f8" icon={MdInventory2} sparkValues={currentRows.map((row) => row.quantity)} />
-          <MetricCard title="Total Orders" value={`${metrics.orders.toLocaleString("en-US")} orders`} change={metrics.orderChange} color="#4d62b8" tint="#eef0ff" icon={MdReceiptLong} sparkValues={currentRows.map((row) => row.orders)} />
-          <MetricCard title="Average Order Value" value={formatMoney(metrics.average)} change={metrics.averageChange} color="#8252bb" tint="#f5edff" icon={MdTrendingUp} sparkValues={currentRows.map((row) => row.orders ? row.sales / row.orders : 0)} />
+          <MetricCard
+            title="Total Revenue"
+            value={formatMoney(metrics.revenue)}
+            change={metrics.revenueChange}
+            tone="emerald"
+            icon={MdAttachMoney}
+            sparkValues={currentRows.map((row) => row.sales)}
+            sparkId="saleSumSpark1"
+          />
+          <MetricCard
+            title="Items Sold"
+            value={`${metrics.items.toLocaleString("en-US")} units`}
+            change={metrics.itemChange}
+            tone="cyan"
+            icon={MdShoppingCart}
+            sparkValues={currentRows.map((row) => row.quantity)}
+            sparkId="saleSumSpark2"
+          />
+          <MetricCard
+            title="Total Orders"
+            value={`${metrics.orders.toLocaleString("en-US")} orders`}
+            change={metrics.orderChange}
+            tone="violet"
+            icon={MdShoppingBag}
+            sparkValues={currentRows.map((row) => row.orders)}
+            sparkId="saleSumSpark3"
+          />
+          <MetricCard
+            title="Average Order Value"
+            value={formatMoney(metrics.average)}
+            change={metrics.averageChange}
+            tone="coral"
+            icon={MdAccountBalanceWallet}
+            sparkValues={currentRows.map((row) => row.orders ? row.sales / row.orders : 0)}
+            sparkId="saleSumSpark4"
+          />
         </section>
 
         <section className="sale-summary-filter-bar" aria-label="Sales report filters">
           <div className="sale-summary-filter-inputs">
-            <Input type="date" aria-label="Start date" value={startDate} max={endDate || undefined} onChange={(event) => setStartDate(event.target.value)} />
-            <span className="sale-summary-date-separator">to</span>
-            <Input type="date" aria-label="End date" value={endDate} min={startDate || undefined} onChange={(event) => setEndDate(event.target.value)} />
+            <div className="sale-summary-date-range">
+              <MdCalendarToday className="sale-summary-date-ico" aria-hidden="true" />
+              <Input type="date" aria-label="Start date" value={startDate} max={endDate || undefined} onChange={(event) => setStartDate(event.target.value)} />
+              <span className="sale-summary-date-separator">→</span>
+              <Input type="date" aria-label="End date" value={endDate} min={startDate || undefined} onChange={(event) => setEndDate(event.target.value)} />
+            </div>
             <Select
               allowClear
               aria-label="Category"
@@ -447,8 +670,16 @@ function ReportSaleSummaryPage() {
               onChange={(value) => setSelectedBrand(value ?? null)}
               options={brands.map((brand) => ({ label: brand.name, value: brand.name }))}
             />
-            <Button onClick={resetFilters} loading={loading}>Reset</Button>
-            <Button type="primary" className="sale-summary-filter-button" onClick={applyFilter} loading={loading}>Filter</Button>
+            <Button className="sale-summary-reset-btn" onClick={resetFilters} loading={loading}>Reset</Button>
+            <Button
+              type="primary"
+              icon={<MdFilterAlt />}
+              className="sale-summary-filter-button"
+              onClick={applyFilter}
+              loading={loading}
+            >
+              Filter
+            </Button>
           </div>
           <div className="sale-summary-presets">
             <button type="button" className={activePreset === "today" ? "is-active" : ""} onClick={() => applyPreset("today")}>Today</button>
@@ -461,16 +692,57 @@ function ReportSaleSummaryPage() {
         <section className="sale-summary-trend-panel">
           <div className="sale-summary-panel-heading">
             <div>
+              <span className="sale-summary-kicker">SALES PERFORMANCE</span>
               <h2>Sales Trend ({formatDate(startDate, { month: "short", day: "2-digit" })} – {formatDate(endDate, { month: "short", day: "2-digit", year: "numeric" })})</h2>
-              <p>Daily revenue and transaction trajectory</p>
+              <p>Daily revenue and transaction trajectory · {currentRows.length}-Day Performance</p>
             </div>
             <div className="sale-summary-chart-actions">
               <span className="sale-summary-legend"><i /> Sale Amount ($)</span>
-              <span className="sale-summary-average-label">Average: {formatMoney(averageSales)}</span>
-              <Button icon={<MdDownload />} onClick={exportCsv}>Export</Button>
+              <span className="sale-summary-stat-pill is-avg">
+                Average: <strong>{formatMoney(averageSales)}</strong>
+              </span>
+              <span className="sale-summary-stat-pill is-peak">
+                <MdWhatshot aria-hidden="true" />
+                Peak: <strong>{formatMoney(peakDay.sales)}</strong>
+              </span>
+              <Button icon={<MdDownload />} onClick={exportCsv}>Export Report</Button>
             </div>
           </div>
           {loading ? <div className="sale-summary-chart-placeholder">Loading sales summary...</div> : <SalesTrendChart rows={currentRows} average={averageSales} />}
+          <div className="sale-summary-trend-summary-strip">
+            <div className="sale-summary-strip-item">
+              <span className="sale-summary-strip-icon is-purple"><MdReceiptLong /></span>
+              <div>
+                <small>Total Sales</small>
+                <strong>{formatMoney(metrics.revenue)}</strong>
+              </div>
+            </div>
+            <div className="sale-summary-strip-item">
+              <span className="sale-summary-strip-icon is-blue"><MdTrendingUp /></span>
+              <div>
+                <small>Daily Average</small>
+                <strong>{formatMoney(averageSales)}</strong>
+              </div>
+            </div>
+            <div className="sale-summary-strip-item">
+              <span className="sale-summary-strip-icon is-amber"><MdWhatshot /></span>
+              <div>
+                <small>High / Peak Day</small>
+                <strong>
+                  {peakDay.sales > 0 && peakDay.date
+                    ? `${formatMoney(peakDay.sales)} (${formatDate(peakDay.date, { month: "short", day: "numeric" })})`
+                    : "$0.00"}
+                </strong>
+              </div>
+            </div>
+            <div className="sale-summary-strip-item">
+              <span className="sale-summary-strip-icon is-green"><MdSwapHoriz /></span>
+              <div>
+                <small>Transactions</small>
+                <strong>{metrics.orders.toLocaleString("en-US")} Sales</strong>
+              </div>
+            </div>
+          </div>
         </section>
 
         <section className="sale-summary-breakdown-panel">

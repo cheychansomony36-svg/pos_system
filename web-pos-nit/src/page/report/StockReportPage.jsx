@@ -14,8 +14,8 @@ import MainPage from "../../component/layout/MainPage";
 import { request } from "../../util/helper";
 import "./StockReportPage.css";
 
-const LOW_STOCK_THRESHOLD = 10;
-const PAGE_SIZE = 6;
+const LOW_STOCK_THRESHOLD = 5;
+const PAGE_SIZE = 8;
 
 const formatAmount = (value) =>
   `$${Number(value || 0).toLocaleString("en-US", {
@@ -42,20 +42,39 @@ const getStockValue = (product) =>
 
 const csvValue = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
 
-function Sparkline({ values, color }) {
-  const series = values.length ? values : [0, 0];
+function Sparkline({ values, id }) {
+  const raw = values.length > 1 ? values : [0, ...(values.length ? values : [0]), 0];
+  const series = raw.slice(-14);
   const min = Math.min(...series, 0);
   const max = Math.max(...series, 0);
-  const span = max - min || 1;
-  const path = series.map((value, index) => {
+  const span = max - min;
+  const coords = series.map((value, index) => {
     const x = series.length === 1 ? 2 : 2 + (index / (series.length - 1)) * 84;
-    const y = 31 - ((value - min) / span) * 25;
-    return `${index ? "L" : "M"}${x},${y}`;
-  }).join(" ");
+    const y = span === 0 ? 28 : 30 - ((value - min) / span) * 23;
+    return { x, y };
+  });
+  const path = coords
+    .map(({ x, y }, index) => `${index ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`)
+    .join(" ");
+  const last = coords[coords.length - 1];
 
   return (
     <svg className="stock-report-sparkline" viewBox="0 0 90 36" aria-hidden="true">
-      <path d={path} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" />
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="rgba(255,255,255,0.28)" />
+          <stop offset="100%" stopColor="rgba(255,255,255,0.02)" />
+        </linearGradient>
+      </defs>
+      <path d={`${path} L ${last.x.toFixed(1)} 34 L ${coords[0].x.toFixed(1)} 34 Z`} fill={`url(#${id})`} />
+      <path
+        d={path}
+        fill="none"
+        stroke="#ffffff"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -69,13 +88,9 @@ function StockMetricCard({ title, value, note, icon: Icon, tone, values, currenc
       </div>
       <div className="stock-report-metric-main">
         <strong>{currency ? formatAmount(value) : Number(value || 0).toLocaleString("en-US")}</strong>
-        <Sparkline values={values} color={`var(--stock-${tone})`} />
+        <Sparkline values={values} id={`stock-spark-${tone}`} />
       </div>
-      <p className={tone === "amber" || tone === "red" ? "has-status-note" : ""}>
-        {tone === "amber" && <span className="stock-note-pill">Requires reorder</span>}
-        {tone === "red" && <span className="stock-note-pill">! Urgent restocking</span>}
-        {tone !== "amber" && tone !== "red" && note}
-      </p>
+      <p>{note}</p>
     </article>
   );
 }
@@ -100,32 +115,32 @@ function StockReportPage() {
   useEffect(() => {
     let active = true;
 
-    Promise.all([
-      request("product", "GET"),
-      request("config", "GET"),
-    ]).then(([productResponse, config]) => {
-      if (!active) return;
-      if (!productResponse || productResponse.error || !Array.isArray(productResponse.list)) {
-        message.error(productResponse?.error || "Could not load stock data.");
-        setProducts([]);
-      } else {
-        setProducts(productResponse.list);
-      }
+    Promise.all([request("product", "get"), request("config", "get")])
+      .then(([productResponse, config]) => {
+        if (!active) return;
+        if (productResponse?.error || !Array.isArray(productResponse?.list)) {
+          message.error(productResponse?.error || "Could not load stock data.");
+        } else {
+          setProducts(productResponse.list);
+        }
 
-      if (config && !config.error) {
-        setCategories(Array.isArray(config.category) ? config.category : []);
-        setBrands(Array.isArray(config.brand) ? config.brand : []);
-      } else {
-        message.error(config?.error || "Could not load stock filter options.");
-      }
-      setLoading(false);
-    }).catch((error) => {
-      if (!active) return;
-      setLoading(false);
-      message.error(error?.message || "Could not load stock report.");
-    });
+        if (config && !config.error) {
+          setCategories(Array.isArray(config.category) ? config.category : []);
+          setBrands(Array.isArray(config.brand) ? config.brand : []);
+        } else {
+          message.error(config?.error || "Could not load stock filter options.");
+        }
+        setLoading(false);
+      })
+      .catch((error) => {
+        if (!active) return;
+        message.error(error?.message || "Could not load stock report.");
+        setLoading(false);
+      });
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
 
   const filteredProducts = useMemo(() => {
@@ -133,13 +148,11 @@ function StockReportPage() {
 
     return products.filter((product) => {
       const quantity = Number(product.qty) || 0;
-      const status = getStockStatus(quantity);
-      const matchesSearch = !keyword || [
-        product.name,
-        product.barcode,
-        product.brand,
-        product.category_name,
-      ].some((value) => String(value || "").toLowerCase().includes(keyword));
+      const matchesSearch =
+        !keyword ||
+        [product.name, product.barcode, product.brand, product.category_name].some((value) =>
+          String(value || "").toLowerCase().includes(keyword)
+        );
       const matchesCategory =
         appliedFilters.categoryId === null ||
         Number(product.category_id) === appliedFilters.categoryId;
@@ -147,23 +160,24 @@ function StockReportPage() {
         !appliedFilters.brand ||
         String(product.brand || "").toLowerCase() === appliedFilters.brand.toLowerCase();
       const matchesStatus =
-        !appliedFilters.stockStatus || status === appliedFilters.stockStatus;
+        !appliedFilters.stockStatus || getStockStatus(quantity) === appliedFilters.stockStatus;
 
       return matchesSearch && matchesCategory && matchesBrand && matchesStatus;
     });
   }, [products, appliedFilters]);
 
   const summary = useMemo(
-    () => filteredProducts.reduce(
-      (totals, product) => {
-        const quantity = Number(product.qty) || 0;
-        totals.stockValue += getStockValue(product);
-        if (quantity <= 0) totals.outOfStock += 1;
-        else if (quantity <= LOW_STOCK_THRESHOLD) totals.lowStock += 1;
-        return totals;
-      },
-      { totalProducts: filteredProducts.length, lowStock: 0, outOfStock: 0, stockValue: 0 }
-    ),
+    () =>
+      filteredProducts.reduce(
+        (totals, product) => {
+          const quantity = Number(product.qty) || 0;
+          totals.stockValue += getStockValue(product);
+          if (quantity <= 0) totals.outOfStock += 1;
+          else if (quantity <= LOW_STOCK_THRESHOLD) totals.lowStock += 1;
+          return totals;
+        },
+        { totalProducts: filteredProducts.length, lowStock: 0, outOfStock: 0, stockValue: 0 }
+      ),
     [filteredProducts]
   );
 
@@ -189,25 +203,22 @@ function StockReportPage() {
   const chooseStatus = (status) => {
     setStockStatus(status);
     setCurrentPage(1);
-    setAppliedFilters({ searchText, categoryId, brand, stockStatus: status });
+    setAppliedFilters({ ...appliedFilters, stockStatus: status });
   };
-
-  const visibleStart = filteredProducts.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0;
-  const visibleEnd = Math.min(currentPage * PAGE_SIZE, filteredProducts.length);
 
   const columns = [
     {
       title: "Barcode",
       dataIndex: "barcode",
       key: "barcode",
-      width: 115,
+      width: 130,
       render: (value) => value || "—",
     },
     {
-      title: "Product Name",
+      title: "Product",
       dataIndex: "name",
       key: "name",
-      render: (value) => value || "—",
+      render: (value) => <span className="stock-report-product-name">{value || "—"}</span>,
     },
     {
       title: "Category",
@@ -215,27 +226,22 @@ function StockReportPage() {
       key: "category_name",
       render: (value) => value || "—",
     },
-    {
-      title: "Brand",
-      dataIndex: "brand",
-      key: "brand",
-      render: (value) => value || "—",
-    },
+    { title: "Brand", dataIndex: "brand", key: "brand", render: (value) => value || "—" },
     {
       title: "Quantity",
       dataIndex: "qty",
       key: "qty",
       align: "right",
-      width: 105,
+      width: 110,
       render: (value) => (Number(value) || 0).toLocaleString("en-US"),
       sorter: (first, second) => (Number(first.qty) || 0) - (Number(second.qty) || 0),
     },
     {
-      title: "Price",
+      title: "Unit Price",
       dataIndex: "price",
       key: "price",
       align: "right",
-      width: 120,
+      width: 130,
       render: formatAmount,
     },
     {
@@ -248,15 +254,12 @@ function StockReportPage() {
     {
       title: "Status",
       key: "status",
-      width: 125,
-      render: (_, product) => {
-        const status = getStockStatus(Number(product.qty) || 0);
-        return (
-          <Tag className={`stock-status-tag stock-status-${status}`}>
-            {getStatusLabel(product)}
-          </Tag>
-        );
-      },
+      width: 140,
+      render: (_, product) => (
+        <Tag className={`stock-status-tag stock-status-${getStockStatus(Number(product.qty) || 0)}`}>
+          {getStatusLabel(product)}
+        </Tag>
+      ),
     },
   ];
 
@@ -274,8 +277,11 @@ function StockReportPage() {
         getStatusLabel(product),
       ]),
     ];
-    const csv = rows.map((row) => row.map(csvValue).join(",")).join("\r\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+    const blob = new Blob(
+      [rows.map((row) => row.map(csvValue).join(",")).join("\r\n")],
+      { type: "text/csv;charset=utf-8;" }
+    );
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
     link.download = "stock-report.csv";
@@ -307,7 +313,7 @@ function StockReportPage() {
         getStatusLabel(product),
       ]),
       styles: { fontSize: 8, cellPadding: 6 },
-      headStyles: { fillColor: [39, 157, 119] },
+      headStyles: { fillColor: [13, 148, 136] },
     });
     doc.save("stock-report.pdf");
   };
@@ -329,31 +335,99 @@ function StockReportPage() {
     ...brands.map((item) => ({ label: item.name, value: item.name })),
   ];
   const statusOptions = [
-    { label: "All Status", value: "" },
+    { label: "All Statuses", value: "" },
     { label: "Low Stock", value: "low" },
     { label: "Out of Stock", value: "out" },
     { label: "In Stock", value: "available" },
   ];
+  const visibleStart = filteredProducts.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0;
+  const visibleEnd = Math.min(currentPage * PAGE_SIZE, filteredProducts.length);
 
   return (
     <MainPage>
       <div className="stock-report-page">
         <header className="stock-report-heading">
-          <h1>Stock Report</h1>
-          <p>Total: {summary.totalProducts} Products</p>
+          <div>
+            <span className="stock-report-eyebrow">INVENTORY OVERVIEW</span>
+            <h1>Stock Report</h1>
+            <p>Monitor product availability and inventory value at a glance.</p>
+          </div>
+          <Dropdown menu={exportMenu} trigger={["click"]}>
+            <Button className="stock-report-export-button" icon={<MdDownload />}>Export Report</Button>
+          </Dropdown>
         </header>
 
+        <section className="stock-report-summary" aria-label="Stock overview">
+          <StockMetricCard
+            title="Total Products"
+            value={summary.totalProducts}
+            note="Products in current view"
+            icon={MdTrendingUp}
+            tone="green"
+            values={filteredProducts.map((product) => Number(product.qty) || 0)}
+          />
+          <StockMetricCard
+            title="Low Stock"
+            value={summary.lowStock}
+            note={`At or below ${LOW_STOCK_THRESHOLD} units`}
+            icon={MdWarningAmber}
+            tone="amber"
+            values={filteredProducts.filter((product) => getStockStatus(Number(product.qty) || 0) === "low").map((product) => Number(product.qty) || 0)}
+          />
+          <StockMetricCard
+            title="Out of Stock"
+            value={summary.outOfStock}
+            note="Items that need restocking"
+            icon={MdErrorOutline}
+            tone="red"
+            values={filteredProducts.filter((product) => getStockStatus(Number(product.qty) || 0) === "out").map((product) => Number(product.qty) || 0)}
+          />
+          <StockMetricCard
+            title="Inventory Value"
+            value={summary.stockValue}
+            note="Quantity × unit price"
+            icon={MdInventory2}
+            tone="purple"
+            currency
+            values={filteredProducts.map(getStockValue).sort((a, b) => a - b)}
+          />
+        </section>
+
         <section className="stock-report-filter-panel" aria-label="Stock report filters">
+          <div className="stock-report-filter-title">
+            <div>
+              <h2>Find products</h2>
+              <p>Refine this report by name, category, brand, or stock level.</p>
+            </div>
+            <div className="stock-report-quick-filters" aria-label="Filter by stock status">
+              {[
+                { label: "All", value: null },
+                { label: "Low stock", value: "low" },
+                { label: "Out of stock", value: "out" },
+                { label: "In stock", value: "available" },
+              ].map((item) => (
+                <button
+                  type="button"
+                  key={item.label}
+                  className={appliedFilters.stockStatus === item.value ? "is-active" : ""}
+                  onClick={() => chooseStatus(item.value)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="stock-report-filter-fields">
             <label>
               <span>Search</span>
               <Input
                 allowClear
                 aria-label="Search stock"
-                placeholder="Search product"
+                placeholder="Product name or barcode"
                 prefix={<MdSearch />}
                 value={searchText}
                 onChange={(event) => setSearchText(event.target.value)}
+                onPressEnter={applyFilters}
               />
             </label>
             <label>
@@ -384,79 +458,21 @@ function StockReportPage() {
               />
             </label>
             <div className="stock-report-filter-buttons">
-              <Button onClick={resetFilters} loading={loading}>Reset</Button>
-              <Button type="primary" className="stock-report-filter-button" onClick={applyFilters} loading={loading}>Filter</Button>
+              <Button onClick={resetFilters}>Reset</Button>
+              <Button type="primary" onClick={applyFilters} loading={loading}>Apply filters</Button>
             </div>
           </div>
-          <div className="stock-report-quick-actions">
-            <div className="stock-report-quick-filters" aria-label="Filter by stock status">
-              {[
-                { label: "All Products", value: null },
-                { label: "Low Stock", value: "low" },
-                { label: "Out of Stock", value: "out" },
-                { label: "In Stock", value: "available" },
-              ].map((item) => (
-                <button
-                  type="button"
-                  key={item.label}
-                  className={appliedFilters.stockStatus === item.value ? "is-active" : ""}
-                  onClick={() => chooseStatus(item.value)}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-            <Dropdown menu={exportMenu} trigger={["click"]}>
-              <Button icon={<MdDownload />}>Export CSV/PDF</Button>
-            </Dropdown>
-          </div>
-        </section>
-
-        <section className="stock-report-summary" aria-label="Stock overview">
-          <StockMetricCard
-            title="Total Products"
-            value={summary.totalProducts}
-            note="Total SKUs tracked"
-            icon={MdTrendingUp}
-            tone="green"
-            values={filteredProducts.map((product) => Number(product.qty) || 0)}
-          />
-          <StockMetricCard
-            title="Low Stock"
-            value={summary.lowStock}
-            note="Requires reorder"
-            icon={MdWarningAmber}
-            tone="amber"
-            values={filteredProducts.filter((product) => getStockStatus(Number(product.qty) || 0) === "low").map((product) => Number(product.qty) || 0)}
-          />
-          <StockMetricCard
-            title="Out of Stock"
-            value={summary.outOfStock}
-            note="Urgent restocking"
-            icon={MdErrorOutline}
-            tone="red"
-            values={filteredProducts.filter((product) => getStockStatus(Number(product.qty) || 0) === "out").map((product) => Number(product.qty) || 0)}
-          />
-          <StockMetricCard
-            title="Stock Value"
-            value={summary.stockValue}
-            note="Total inventory valuation"
-            icon={MdInventory2}
-            tone="purple"
-            currency
-            values={filteredProducts.map(getStockValue).sort((a, b) => a - b)}
-          />
         </section>
 
         <section className="stock-report-table-panel">
           <div className="stock-report-table-heading">
-            <h2>Stock Inventory Breakdown</h2>
             <div>
-              <span>Showing {visibleStart}–{visibleEnd} of {filteredProducts.length} products</span>
-              <Dropdown menu={exportMenu} trigger={["click"]}>
-                <Button icon={<MdDownload />}>Export CSV/PDF</Button>
-              </Dropdown>
+              <h2>Inventory Breakdown</h2>
+              <p>Detailed quantities, pricing, and stock status for each product.</p>
             </div>
+            <span className="stock-report-result-count">
+              {visibleStart}–{visibleEnd} of {filteredProducts.length} products
+            </span>
           </div>
           <Table
             columns={columns}

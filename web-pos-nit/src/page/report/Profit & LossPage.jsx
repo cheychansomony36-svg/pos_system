@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Dropdown, Input, message, Table } from "antd";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Alert, Button, Input, Modal, Table, message } from "antd";
 import {
   MdAccountBalanceWallet,
   MdAttachMoney,
+  MdCalendarToday,
   MdDownload,
   MdInventory2,
   MdReceiptLong,
   MdTrendingUp,
 } from "react-icons/md";
-import { Chart } from "react-google-charts";
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import MainPage from "../../component/layout/MainPage";
@@ -16,6 +16,7 @@ import { request } from "../../util/helper";
 import "./Profit & LossPage.css";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const PAGE_SIZE = 10;
 
 const toDateKey = (date) => [
   date.getFullYear(),
@@ -41,10 +42,8 @@ const getDateKey = (value) => {
   return Number.isNaN(date.getTime()) ? "" : toDateKey(date);
 };
 
-const formatDate = (
-  value,
-  options = { month: "2-digit", day: "2-digit", year: "numeric" }
-) => parseDateKey(value).toLocaleDateString("en-US", options);
+const formatDate = (value, options = { month: "short", day: "2-digit", year: "numeric" }) =>
+  parseDateKey(value).toLocaleDateString("en-US", options);
 
 const formatMoney = (value) => `$${Number(value || 0).toLocaleString("en-US", {
   minimumFractionDigits: 2,
@@ -59,64 +58,67 @@ const getMonthRange = () => {
 const getRange = (preset) => {
   const today = toDateKey(new Date());
   if (preset === "today") return { startDate: today, endDate: today };
-  if (preset === "yesterday") {
-    const yesterday = shiftDate(today, -1);
-    return { startDate: yesterday, endDate: yesterday };
-  }
-  const days = preset === "11days" ? 11 : 30;
-  return { startDate: shiftDate(today, -(days - 1)), endDate: today };
+  if (preset === "7days") return { startDate: shiftDate(today, -6), endDate: today };
+  if (preset === "30days") return { startDate: shiftDate(today, -29), endDate: today };
+  return getMonthRange();
 };
 
 const getPreviousRange = (startDate, endDate) => {
-  const days = Math.round(
-    (parseDateKey(endDate) - parseDateKey(startDate)) / DAY_MS
-  ) + 1;
-  return {
-    startDate: shiftDate(startDate, -days),
-    endDate: shiftDate(endDate, -days),
-  };
+  const days = Math.round((parseDateKey(endDate) - parseDateKey(startDate)) / DAY_MS) + 1;
+  return { startDate: shiftDate(startDate, -days), endDate: shiftDate(endDate, -days) };
 };
 
 const getChange = (current, previous) =>
-  previous > 0 ? ((current - previous) / previous) * 100 : null;
+  previous === 0 ? null : ((current - previous) / Math.abs(previous)) * 100;
 
-const loadList = async (resource, data = {}) => {
-  const response = await request(resource, "GET", data);
-  if (!response || response.error || !Array.isArray(response.list)) {
-    return null;
+const loadList = async (resource, params = {}) => {
+  try {
+    const response = await request(resource, "GET", params);
+    if (!response || response.error || !Array.isArray(response.list)) {
+      return { list: null, error: response?.error || `Could not load ${resource} data.` };
+    }
+    return { list: response.list, error: "" };
+  } catch (error) {
+    return { list: null, error: error?.message || `Could not load ${resource} data.` };
   }
-  return response.list;
 };
 
-const summarizeRange = (orders, expenses, costMap, startDate, endDate) => {
+const summarizeRange = (orders, expenses, startDate, endDate) => {
   const byDate = new Map();
-  const start = parseDateKey(startDate);
-  const end = parseDateKey(endDate);
-
-  for (let date = new Date(start); date <= end; date.setDate(date.getDate() + 1)) {
-    const dateKey = toDateKey(date);
-    byDate.set(dateKey, {
-      date: dateKey,
+  for (let date = startDate; date <= endDate; date = shiftDate(date, 1)) {
+    byDate.set(date, {
+      date,
       sales: 0,
       costOfGoodsSold: 0,
       expenses: 0,
+      missingCostItems: 0,
     });
   }
 
   orders.forEach((order) => {
-    const date = getDateKey(order.create_at);
-    const row = byDate.get(date);
+    const row = byDate.get(getDateKey(order.create_at));
     if (!row) return;
 
     row.sales += Number(order.total_amount) || 0;
     (Array.isArray(order.items) ? order.items : []).forEach((item) => {
       const quantity = Number(item.quantity ?? item.qty) || 0;
-      const itemCost = Number(item.cost);
-      const fallbackCost = costMap.get(String(item.product_id));
-      const unitCost =
-        item.cost !== null && item.cost !== undefined && Number.isFinite(itemCost)
-          ? itemCost
-          : Number(fallbackCost) || 0;
+      const hasCost = item.cost !== null && item.cost !== undefined && item.cost !== "";
+      const unitCost = Number(item.cost);
+      if (!hasCost || !Number.isFinite(unitCost)) {
+        if (quantity > 0) {
+          row.missingCostItems += 1;
+          row.missingCostDetails = row.missingCostDetails || [];
+          row.missingCostDetails.push({
+            key: `${order.id ?? order.order_no ?? row.date}-${item.product_id ?? item.name}-${row.missingCostDetails.length}`,
+            date: row.date,
+            orderNo: order.order_no || `#${order.id || "—"}`,
+            productName: item.name || `Product #${item.product_id || "—"}`,
+            quantity,
+            revenue: Number(item.total) || quantity * (Number(item.price) || 0),
+          });
+        }
+        return;
+      }
       row.costOfGoodsSold += quantity * unitCost;
     });
   });
@@ -129,65 +131,505 @@ const summarizeRange = (orders, expenses, costMap, startDate, endDate) => {
 
   return Array.from(byDate.values()).map((row) => {
     const grossProfit = row.sales - row.costOfGoodsSold;
-    return {
-      ...row,
-      grossProfit,
-      netProfit: grossProfit - row.expenses,
-    };
+    return { ...row, grossProfit, netProfit: grossProfit - row.expenses };
   });
 };
 
-const sumRows = (rows) => rows.reduce(
-  (totals, row) => ({
-    sales: totals.sales + row.sales,
-    costOfGoodsSold: totals.costOfGoodsSold + row.costOfGoodsSold,
-    grossProfit: totals.grossProfit + row.grossProfit,
-    expenses: totals.expenses + row.expenses,
-    netProfit: totals.netProfit + row.netProfit,
-  }),
-  { sales: 0, costOfGoodsSold: 0, grossProfit: 0, expenses: 0, netProfit: 0 }
-);
+const sumRows = (rows) => rows.reduce((totals, row) => ({
+  sales: totals.sales + row.sales,
+  costOfGoodsSold: totals.costOfGoodsSold + row.costOfGoodsSold,
+  grossProfit: totals.grossProfit + row.grossProfit,
+  expenses: totals.expenses + row.expenses,
+  netProfit: totals.netProfit + row.netProfit,
+  missingCostItems: totals.missingCostItems + row.missingCostItems,
+}), {
+  sales: 0,
+  costOfGoodsSold: 0,
+  grossProfit: 0,
+  expenses: 0,
+  netProfit: 0,
+  missingCostItems: 0,
+});
 
-function Sparkline({ values, color }) {
-  const width = 48;
-  const height = 25;
-  const min = Math.min(...values, 0);
-  const max = Math.max(...values, 0);
-  const span = max - min || 1;
-  const points = values.map((value, index) => {
-    const x = values.length < 2 ? width / 2 : (index / (values.length - 1)) * width;
-    const y = height - 2 - (((value || 0) - min) / span) * (height - 5);
-    return `${x},${y}`;
-  }).join(" ");
+const formatCompactMoney = (value) => {
+  const sign = value < 0 ? "-" : "";
+  const abs = Math.abs(Number(value) || 0);
+  if (abs >= 1000) return `${sign}$${(abs / 1000).toFixed(1)}k`;
+  return `${sign}$${Math.round(abs)}`;
+};
+
+const bucketChartRows = (rows, maxGroups = 10) => {
+  if (rows.length <= maxGroups) return rows;
+  const bucketSize = Math.ceil(rows.length / maxGroups);
+  const buckets = [];
+  for (let i = 0; i < rows.length; i += bucketSize) {
+    const slice = rows.slice(i, i + bucketSize);
+    const first = slice[0];
+    const last = slice[slice.length - 1];
+    const summed = slice.reduce(
+      (acc, r) => ({
+        sales: acc.sales + r.sales,
+        costOfGoodsSold: acc.costOfGoodsSold + r.costOfGoodsSold,
+        expenses: acc.expenses + r.expenses,
+        grossProfit: acc.grossProfit + r.grossProfit,
+        netProfit: acc.netProfit + r.netProfit,
+      }),
+      { sales: 0, costOfGoodsSold: 0, expenses: 0, grossProfit: 0, netProfit: 0 }
+    );
+    buckets.push({
+      date: first.date,
+      endDate: last.date,
+      ...summed,
+    });
+  }
+  return buckets;
+};
+
+const buildSmoothPath = (points) => {
+  if (!points.length) return "";
+  if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
+  let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[Math.max(i - 1, 0)];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[Math.min(i + 2, points.length - 1)];
+    const cp1x = p1.x + (p2.x - p0.x) / 6;
+    const cp1y = p1.y + (p2.y - p0.y) / 6;
+    const cp2x = p2.x - (p3.x - p1.x) / 6;
+    const cp2y = p2.y - (p3.y - p1.y) / 6;
+    d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  }
+  return d;
+};
+
+function Sparkline({ values, id, strokeColor = "#ffffff" }) {
+  const raw = values.length > 1 ? values : [0.2, 0.45, 0.35, ...(values.length ? values : [0.5]), 0.7];
+  const points = raw.slice(-12);
+  const max = Math.max(...points, 1);
+  const min = Math.min(...points, 0);
+  const spread = max - min || 1;
+  const coords = points.map((value, index) => ({
+    x: 2 + (index / Math.max(points.length - 1, 1)) * 74,
+    y: 26 - ((value - min) / spread) * 20,
+  }));
+  const line = buildSmoothPath(coords);
+  const last = coords[coords.length - 1];
 
   return (
-    <svg className="sale-summary-sparkline" viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
-      <polyline points={points} fill="none" stroke={color} strokeWidth="2" />
+    <svg className="profit-loss-sparkline" viewBox="0 0 78 32" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="rgba(255,255,255,0.34)" />
+          <stop offset="100%" stopColor="rgba(255,255,255,0.02)" />
+        </linearGradient>
+      </defs>
+      <path d={`${line} L ${last.x.toFixed(1)} 30 L ${coords[0].x.toFixed(1)} 30 Z`} fill={`url(#${id})`} />
+      <path d={line} fill="none" stroke={strokeColor} strokeWidth="2" strokeLinecap="round" />
+      <circle cx={last.x} cy={last.y} r="2.3" fill={strokeColor} />
     </svg>
   );
 }
 
-function MetricCard({ title, value, change, color, tint, icon: Icon, sparkValues }) {
+function MetricCard({ title, value, change, tone, icon: Icon, note, sparkValues, invertChange = false }) {
+  const isPositive = change !== null && (invertChange ? change <= 0 : change >= 0);
   return (
-    <article className="sale-summary-metric" style={{ "--metric-color": color, "--metric-tint": tint }}>
-      <div className="sale-summary-metric-top">
-        <span>{title}</span>
-        <span className="sale-summary-metric-icon"><Icon /></span>
+    <article className={`profit-loss-metric tone-${tone}`}>
+      <div className="profit-loss-metric-top">
+        <span className="profit-loss-metric-icon"><Icon aria-hidden="true" /></span>
+        {change === null ? (
+          <span className="profit-loss-change is-neutral">This period</span>
+        ) : (
+          <span className={`profit-loss-change ${isPositive ? "is-positive" : "is-negative"}`}>
+            {change >= 0 ? "+" : ""}{change.toFixed(1)}%
+          </span>
+        )}
       </div>
-      <div className="sale-summary-metric-bottom">
-        <strong>{formatMoney(value)}</strong>
-        <div className="sale-summary-metric-trend">
-          {change === null ? (
-            <span className="sale-summary-change-neutral">No comparison</span>
-          ) : (
-            <span className={`sale-summary-change ${change >= 0 ? "is-positive" : "is-negative"}`}>
-              <MdTrendingUp /> {change >= 0 ? "+" : ""}{change.toFixed(1)}%
-            </span>
-          )}
-          <Sparkline values={sparkValues} color={color} />
-        </div>
+      <div className="profit-loss-metric-middle">
+        <div className="profit-loss-metric-value">{formatMoney(value)}</div>
+        <Sparkline
+          values={sparkValues}
+          id={`pl-spark-${tone}`}
+          strokeColor={tone === "net" ? "#6ee7b7" : "#ffffff"}
+        />
+      </div>
+      <div className="profit-loss-metric-bottom">
+        <span>{title}</span>
+        <small>{note}</small>
       </div>
     </article>
+  );
+}
+
+function KpiPerformanceSidebar({ totals, previousTotals, revenueSeries }) {
+  const totalRev = totals.sales || 0;
+  const revChange = getChange(totals.sales, previousTotals.sales);
+  const netChange = getChange(totals.netProfit, previousTotals.netProfit);
+
+  const shareBase = totalRev > 0
+    ? totalRev
+    : Math.max(totals.costOfGoodsSold + totals.expenses + Math.max(totals.netProfit, 0), 1);
+
+  const netShare = Math.max((totals.netProfit / shareBase) * 100, 0);
+  const cogsShare = Math.max((totals.costOfGoodsSold / shareBase) * 100, 0);
+  const expShare = Math.max((totals.expenses / shareBase) * 100, 0);
+
+  const donutRadius = 24;
+  const circumference = 2 * Math.PI * donutRadius;
+  const totalShare = netShare + cogsShare + expShare || 100;
+  const segments = [
+    { key: "net", label: "Net Profit", value: netShare, color: "#10b981" },
+    { key: "cogs", label: "COGS", value: cogsShare, color: "#f59e0b" },
+    { key: "exp", label: "Expenses", value: expShare, color: "#ef4444" },
+  ];
+
+  let offsetAcc = 0;
+  const arcs = segments.map((seg) => {
+    const len = (seg.value / totalShare) * circumference;
+    const arc = { ...seg, len, offset: -offsetAcc };
+    offsetAcc += len;
+    return arc;
+  });
+
+  const cogsRatio = totalRev > 0 ? Math.min(Math.max(totals.costOfGoodsSold / totalRev, 0), 1) : 0;
+  const semiArcLen = Math.PI * 18;
+  const cogsArcLen = cogsRatio * semiArcLen;
+  const needleAngle = -180 + cogsRatio * 180;
+  const needleRad = (needleAngle * Math.PI) / 180;
+  const nx = 26 + Math.cos(needleRad) * 14;
+  const ny = 28 + Math.sin(needleRad) * 14;
+
+  const miniPoints = (revenueSeries.length > 1 ? revenueSeries : [1, 2, 1.5, 3]).slice(-8);
+  const miniMax = Math.max(...miniPoints, 1);
+  const miniMin = Math.min(...miniPoints, 0);
+  const miniSpan = miniMax - miniMin || 1;
+  const miniPath = miniPoints
+    .map((v, i) => {
+      const x = 2 + (i / Math.max(miniPoints.length - 1, 1)) * 42;
+      const y = 20 - ((v - miniMin) / miniSpan) * 16;
+      return `${i ? "L" : "M"} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    })
+    .join(" ");
+
+  return (
+    <aside className="profit-loss-kpi-sidebar">
+      <h2>KPI Performance Summary Cards</h2>
+
+      <div className="pl-sidebar-card">
+        <div>
+          <span className="pl-sidebar-label">Total Revenue</span>
+          <strong className="pl-sidebar-val is-blue">{formatMoney(totals.sales)}</strong>
+        </div>
+        <div className="pl-sidebar-right">
+          <svg width="46" height="24" viewBox="0 0 46 24" aria-hidden="true">
+            <path d={miniPath} fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          {revChange !== null && (
+            <span className={`pl-sidebar-trend ${revChange >= 0 ? "is-pos" : "is-neg"}`}>
+              {revChange >= 0 ? "+" : ""}{revChange.toFixed(1)}%
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="pl-sidebar-card">
+        <div>
+          <span className="pl-sidebar-label">Total COGS</span>
+          <strong className="pl-sidebar-val is-amber">{formatMoney(totals.costOfGoodsSold)}</strong>
+        </div>
+        <div className="pl-sidebar-right">
+          <svg width="52" height="32" viewBox="0 0 52 32" aria-hidden="true">
+            <path d="M 8 28 A 18 18 0 0 1 44 28" fill="none" stroke="#fde68a" strokeWidth="6" strokeLinecap="round" />
+            <path
+              d="M 8 28 A 18 18 0 0 1 44 28"
+              fill="none"
+              stroke="#f59e0b"
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeDasharray={`${cogsArcLen.toFixed(1)} ${semiArcLen.toFixed(1)}`}
+            />
+            <line x1="26" y1="28" x2={nx.toFixed(1)} y2={ny.toFixed(1)} stroke="#b45309" strokeWidth="2" strokeLinecap="round" />
+            <circle cx="26" cy="28" r="2.5" fill="#b45309" />
+          </svg>
+        </div>
+      </div>
+
+      <div className="pl-sidebar-card">
+        <div>
+          <span className="pl-sidebar-label">Expenses</span>
+          <strong className="pl-sidebar-val is-red">{formatMoney(totals.expenses)}</strong>
+        </div>
+        <div className="pl-sidebar-right">
+          <span className="pl-sidebar-exp-pill">
+            ${Math.round(totals.expenses).toLocaleString("en-US")}
+          </span>
+        </div>
+      </div>
+
+      <div className="pl-sidebar-card">
+        <div>
+          <span className="pl-sidebar-label">Net Profit</span>
+          <strong className={`pl-sidebar-val ${totals.netProfit < 0 ? "is-red" : "is-green"}`}>
+            {formatMoney(totals.netProfit)}
+          </strong>
+        </div>
+        <div className="pl-sidebar-right">
+          {netChange !== null ? (
+            <>
+              <span className={`pl-sidebar-pill ${netChange >= 0 ? "is-pos" : "is-neg"}`}>
+                {netChange >= 0 ? "+" : ""}{netChange.toFixed(1)}%
+              </span>
+              <small>vs previous period</small>
+            </>
+          ) : (
+            <span className="pl-sidebar-pill">Current period</span>
+          )}
+        </div>
+      </div>
+
+      <div className="pl-sidebar-share-card">
+        <h3>Margin &amp; Profit Share</h3>
+        <div className="pl-sidebar-share-body">
+          <svg width="72" height="72" viewBox="0 0 68 68" className="pl-sidebar-donut">
+            <g transform="rotate(-90 34 34)">
+              <circle cx="34" cy="34" r={donutRadius} fill="none" stroke="#f1f5f9" strokeWidth="11" />
+              {arcs.map((arc) => (
+                <circle
+                  key={arc.key}
+                  cx="34"
+                  cy="34"
+                  r={donutRadius}
+                  fill="none"
+                  stroke={arc.color}
+                  strokeWidth="11"
+                  strokeDasharray={`${Math.max(arc.len - 1.5, 0.5)} ${circumference}`}
+                  strokeDashoffset={arc.offset}
+                />
+              ))}
+            </g>
+          </svg>
+          <ul className="pl-sidebar-share-list">
+            {segments.map((seg) => (
+              <li key={seg.key}>
+                <span>
+                  <i style={{ backgroundColor: seg.color }} />
+                  {seg.label}
+                </span>
+                <strong>{seg.value.toFixed(1)}%</strong>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+function ProfitTrendChart({ rows }) {
+  const [hoveredIdx, setHoveredIdx] = useState(null);
+  const chartRows = useMemo(() => bucketChartRows(rows, 10), [rows]);
+
+  const width = 820;
+  const height = 310;
+  const left = 54;
+  const right = 20;
+  const top = 36;
+  const bottom = 36;
+  const plotWidth = width - left - right;
+  const plotHeight = height - top - bottom;
+
+  const allValues = chartRows.flatMap((row) => [
+    row.sales,
+    row.costOfGoodsSold,
+    row.expenses,
+    row.netProfit,
+  ]);
+  const minValue = Math.min(0, ...allValues);
+  const maxValue = Math.max(0, ...allValues, 100);
+  const paddedMax = maxValue * 1.12;
+  const spread = paddedMax - minValue || 1;
+  const yFor = (value) => top + ((paddedMax - value) / spread) * plotHeight;
+  const zeroY = yFor(0);
+
+  const groupWidth = chartRows.length ? plotWidth / chartRows.length : plotWidth;
+  const barWidth = Math.max(8, Math.min(20, (groupWidth * 0.64) / 3));
+  const barGap = Math.max(2, Math.min(4, barWidth * 0.22));
+  const totalGroupBarsWidth = barWidth * 3 + barGap * 2;
+
+  const groups = chartRows.map((row, index) => {
+    const cx = left + groupWidth * (index + 0.5);
+    const startX = cx - totalGroupBarsWidth / 2;
+    return {
+      ...row,
+      cx,
+      bars: [
+        { key: "sales", x: startX, val: row.sales, color: "url(#plBarBlue)" },
+        { key: "cogs", x: startX + barWidth + barGap, val: row.costOfGoodsSold, color: "url(#plBarAmber)" },
+        { key: "exp", x: startX + (barWidth + barGap) * 2, val: row.expenses, color: "url(#plBarRed)" },
+      ],
+      netY: yFor(row.netProfit),
+    };
+  });
+
+  const netPoints = groups.map((g) => ({ x: g.cx, y: g.netY }));
+  const netLinePath = buildSmoothPath(netPoints);
+  const netAreaPath = netPoints.length
+    ? `${netLinePath} L ${netPoints[netPoints.length - 1].x.toFixed(1)} ${zeroY.toFixed(1)} L ${netPoints[0].x.toFixed(1)} ${zeroY.toFixed(1)} Z`
+    : "";
+
+  let peakIndex = -1;
+  let peakVal = -Infinity;
+  groups.forEach((g, idx) => {
+    const topVal = Math.max(g.sales, g.netProfit);
+    if (topVal > peakVal) {
+      peakVal = topVal;
+      peakIndex = idx;
+    }
+  });
+  const peakGroup = peakIndex >= 0 ? groups[peakIndex] : null;
+  const activeGroup = hoveredIdx !== null ? groups[hoveredIdx] : null;
+
+  return (
+    <div className="profit-loss-chart">
+      {!chartRows.length ? (
+        <div className="profit-loss-empty">No transactions found for this period.</div>
+      ) : (
+        <div className="profit-loss-chart-wrap">
+          <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Daily profit and loss trend">
+            <defs>
+              <linearGradient id="plBarBlue" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#3b82f6" />
+                <stop offset="100%" stopColor="#60a5fa" />
+              </linearGradient>
+              <linearGradient id="plBarAmber" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#f59e0b" />
+                <stop offset="100%" stopColor="#fbbf24" />
+              </linearGradient>
+              <linearGradient id="plBarRed" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#ef4444" />
+                <stop offset="100%" stopColor="#f87171" />
+              </linearGradient>
+              <linearGradient id="plNetArea" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="rgba(16, 185, 129, 0.24)" />
+                <stop offset="100%" stopColor="rgba(16, 185, 129, 0.01)" />
+              </linearGradient>
+            </defs>
+
+            {Array.from({ length: 6 }, (_, index) => {
+              const value = paddedMax - (spread * index) / 5;
+              const y = top + (plotHeight * index) / 5;
+              return (
+                <g key={`grid-${index}`}>
+                  <line x1={left} x2={width - right} y1={y} y2={y} className="profit-loss-gridline" />
+                  <text x={left - 10} y={y + 4} textAnchor="end" className="profit-loss-axis-label">
+                    {formatCompactMoney(value)}
+                  </text>
+                </g>
+              );
+            })}
+
+            {minValue < 0 && (
+              <line x1={left} x2={width - right} y1={zeroY} y2={zeroY} className="profit-loss-zero-line" />
+            )}
+
+            {peakGroup && (
+              <line
+                x1={peakGroup.cx}
+                x2={peakGroup.cx}
+                y1={top}
+                y2={zeroY}
+                stroke="#cbd5e1"
+                strokeDasharray="4 4"
+                strokeWidth="1.2"
+              />
+            )}
+
+            {groups.map((g, idx) => (
+              <g
+                key={g.date}
+                onMouseEnter={() => setHoveredIdx(idx)}
+                onMouseLeave={() => setHoveredIdx(null)}
+                className="profit-loss-bar-group"
+              >
+                <rect
+                  x={g.cx - groupWidth / 2}
+                  y={top}
+                  width={groupWidth}
+                  height={plotHeight}
+                  fill="transparent"
+                />
+                {g.bars.map((bar) => {
+                  const barTop = Math.min(yFor(bar.val), zeroY);
+                  const barH = Math.max(Math.abs(zeroY - yFor(bar.val)), bar.val > 0 ? 3 : 0);
+                  return (
+                    <rect
+                      key={bar.key}
+                      x={bar.x}
+                      y={barTop}
+                      width={barWidth}
+                      height={barH}
+                      rx={Math.min(4, barWidth / 2)}
+                      fill={bar.color}
+                      opacity={hoveredIdx === null || hoveredIdx === idx ? 0.94 : 0.6}
+                    />
+                  );
+                })}
+              </g>
+            ))}
+
+            {netAreaPath && <path d={netAreaPath} fill="url(#plNetArea)" pointerEvents="none" />}
+            {netLinePath && (
+              <path
+                d={netLinePath}
+                fill="none"
+                stroke="#10b981"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                pointerEvents="none"
+              />
+            )}
+            {groups.map((g, idx) => (
+              <circle
+                key={`dot-${g.date}`}
+                cx={g.cx}
+                cy={g.netY}
+                r={hoveredIdx === idx ? 5 : 3.8}
+                fill="#10b981"
+                stroke="#ffffff"
+                strokeWidth="1.8"
+                pointerEvents="none"
+              />
+            ))}
+
+            {groups.map((g) => (
+              <text
+                key={`date-${g.date}`}
+                x={g.cx}
+                y={height - 10}
+                textAnchor="middle"
+                className="profit-loss-axis-label"
+              >
+                {formatDate(g.date, { month: "short", day: "numeric" })}
+              </text>
+            ))}
+          </svg>
+
+          {(activeGroup || (peakGroup && peakVal > 0)) && (() => {
+            const target = activeGroup || peakGroup;
+            const leftPct = Math.min(Math.max((target.cx / width) * 100, 14), 84);
+            const labelDate = target.endDate && target.endDate !== target.date
+              ? `${formatDate(target.date, { month: "short", day: "numeric" })}–${formatDate(target.endDate, { day: "numeric" })}`
+              : formatDate(target.date, { month: "short", day: "numeric" });
+            return (
+              <div className="profit-loss-peak-badge" style={{ left: `${leftPct}%` }}>
+                <strong>{labelDate} {activeGroup ? "" : "Peak"}: {formatCompactMoney(Math.max(target.sales, target.netProfit))}</strong>
+                <span>Net Profit: {formatMoney(target.netProfit)}</span>
+              </div>
+            );
+          })()}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -200,168 +642,109 @@ function ProfitLossPage() {
   const [orders, setOrders] = useState([]);
   const [previousOrders, setPreviousOrders] = useState([]);
   const [expenses, setExpenses] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [ordersLoading, setOrdersLoading] = useState(true);
+  const [expenseLoading, setExpenseLoading] = useState(true);
+  const [ordersError, setOrdersError] = useState("");
+  const [expenseError, setExpenseError] = useState("");
+  const [missingCostsOpen, setMissingCostsOpen] = useState(false);
+  const requestId = useRef(0);
+  const expenseRequestId = useRef(0);
+  const loading = ordersLoading || expenseLoading;
 
   const fetchRange = useCallback(async (range) => {
+    const currentRequest = ++requestId.current;
     const previousRange = getPreviousRange(range.startDate, range.endDate);
-    setLoading(true);
-    const current = await loadList("order", {
-      start_date: range.startDate,
-      end_date: range.endDate,
-    });
-    const previous = current
-      ? await loadList("order", {
-        start_date: previousRange.startDate,
-        end_date: previousRange.endDate,
-      })
-      : null;
-
-    if (!current || !previous) {
-      message.error("Could not load orders for the selected profit and loss period.");
+    setOrdersLoading(true);
+    setOrdersError("");
+    const [currentResult, previousResult] = await Promise.all([
+      loadList("order", { start_date: range.startDate, end_date: range.endDate }),
+      loadList("order", { start_date: previousRange.startDate, end_date: previousRange.endDate }),
+    ]);
+    if (currentRequest !== requestId.current) return;
+    if (!currentResult.list || !previousResult.list) {
+      const error = currentResult.error || previousResult.error;
+      setOrdersError(error || "Could not load profit and loss data.");
+      message.error(error || "Could not load profit and loss data.");
     } else {
-      setOrders(current);
-      setPreviousOrders(previous);
+      setOrders(currentResult.list);
+      setPreviousOrders(previousResult.list);
       setAppliedRange(range);
+      setStartDate(range.startDate);
+      setEndDate(range.endDate);
     }
-    setLoading(false);
+    setOrdersLoading(false);
+  }, []);
+
+  const fetchExpenses = useCallback(async () => {
+    const currentRequest = ++expenseRequestId.current;
+    setExpenseLoading(true);
+    setExpenseError("");
+    const result = await loadList("expanse");
+    if (currentRequest !== expenseRequestId.current) return;
+    if (!result.list) {
+      setExpenseError(result.error);
+      message.error(result.error);
+    } else {
+      setExpenses(result.list);
+    }
+    setExpenseLoading(false);
   }, []);
 
   useEffect(() => {
-    let active = true;
-    const previousRange = getPreviousRange(initialRange.startDate, initialRange.endDate);
-
-    Promise.all([
-      loadList("order", { start_date: initialRange.startDate, end_date: initialRange.endDate }),
-      loadList("expanse"),
-      loadList("product"),
-    ]).then(async ([current, expenseList, productList]) => {
-      if (!active) return;
-      const previous = current
-        ? await loadList("order", {
-          start_date: previousRange.startDate,
-          end_date: previousRange.endDate,
-        })
-        : null;
-      if (!active) return;
-      if (!current || !previous || !expenseList || !productList) {
-        message.error("Could not load all profit and loss report data.");
-      } else {
-        setOrders(current);
-        setPreviousOrders(previous);
-        setExpenses(expenseList);
-        setProducts(productList);
-      }
-      setLoading(false);
-    });
-
-    return () => { active = false; };
-  }, [initialRange]);
-
-  const productCostMap = useMemo(
-    () => new Map(products.map((product) => [
-      String(product.id),
-      Number(product.cost ?? product.purchase_price ?? product.buy_price) || 0,
-    ])),
-    [products]
-  );
+    fetchRange(initialRange);
+    fetchExpenses();
+    return () => {
+      requestId.current += 1;
+      expenseRequestId.current += 1;
+    };
+  }, [fetchExpenses, fetchRange, initialRange]);
 
   const currentRows = useMemo(
-    () => summarizeRange(orders, expenses, productCostMap, appliedRange.startDate, appliedRange.endDate),
-    [orders, expenses, productCostMap, appliedRange]
+    () => summarizeRange(orders, expenses, appliedRange.startDate, appliedRange.endDate),
+    [orders, expenses, appliedRange]
   );
   const previousRange = useMemo(
     () => getPreviousRange(appliedRange.startDate, appliedRange.endDate),
     [appliedRange]
   );
   const previousRows = useMemo(
-    () => summarizeRange(previousOrders, expenses, productCostMap, previousRange.startDate, previousRange.endDate),
-    [previousOrders, expenses, productCostMap, previousRange]
+    () => summarizeRange(previousOrders, expenses, previousRange.startDate, previousRange.endDate),
+    [previousOrders, expenses, previousRange]
   );
   const totals = useMemo(() => sumRows(currentRows), [currentRows]);
   const previousTotals = useMemo(() => sumRows(previousRows), [previousRows]);
-  const rangeLabel = `${currentRows.length} Days (${formatDate(appliedRange.startDate, { month: "short", day: "2-digit" })} – ${formatDate(appliedRange.endDate, { month: "short", day: "2-digit", year: "numeric" })})`;
-  const averageNetProfit = currentRows.length ? totals.netProfit / currentRows.length : 0;
+  const rangeLabel = `${formatDate(appliedRange.startDate, { month: "short", day: "numeric" })} – ${formatDate(appliedRange.endDate, { month: "short", day: "numeric", year: "numeric" })}`;
+  const tableData = useMemo(() => [...currentRows].reverse(), [currentRows]);
+  const missingCostRows = useMemo(
+    () => currentRows.flatMap((row) => row.missingCostDetails || []),
+    [currentRows]
+  );
 
-  const metricRows = [
-    { key: "sales", label: "Sales Revenue", value: totals.sales, color: "#5b4bd8", tint: "#f0edff", icon: MdAttachMoney },
-    { key: "costOfGoodsSold", label: "Cost of Goods Sold", value: totals.costOfGoodsSold, color: "#e19b36", tint: "#fff5e3", icon: MdInventory2 },
-    { key: "grossProfit", label: "Gross Profit", value: totals.grossProfit, color: "#2b9b79", tint: "#e8f7f1", icon: MdTrendingUp },
-    { key: "expenses", label: "Operating Expenses", value: totals.expenses, color: "#e46e58", tint: "#fff0ed", icon: MdReceiptLong },
-    { key: "netProfit", label: "Net Profit", value: totals.netProfit, color: "#339eaa", tint: "#e8f8f8", icon: MdAccountBalanceWallet },
+  const metrics = [
+    { key: "sales", label: "Sales Revenue", icon: MdAttachMoney, tone: "revenue", note: "After discounts" },
+    { key: "costOfGoodsSold", label: "Cost of Goods Sold", icon: MdInventory2, tone: "cost", note: "Historical item cost", invertChange: true },
+    { key: "grossProfit", label: "Gross Profit", icon: MdTrendingUp, tone: "gross", note: "Revenue less COGS" },
+    { key: "expenses", label: "Operating Expenses", icon: MdReceiptLong, tone: "expense", note: "Recorded expenses", invertChange: true },
+    { key: "netProfit", label: "Net Profit", icon: MdAccountBalanceWallet, tone: "net", note: "After costs & expenses" },
   ];
 
-  const statementRows = metricRows.map((metric) => {
-    const change = getChange(metric.value, previousTotals[metric.key]);
-    const revenuePercent = totals.sales ? (metric.value / totals.sales) * 100 : 0;
-    const status = change === null
-      ? "No comparison"
-      : metric.key === "costOfGoodsSold" || metric.key === "expenses"
-        ? change <= 0 ? "Optimal" : "Increased"
-        : change >= 0 ? "Upward trend" : "Downward trend";
-    return { ...metric, change, revenuePercent, status };
-  });
-
-  const chartData = useMemo(() => [
-    ["Date", "Sales Revenue", "Operating Expenses", "Net Profit"],
-    ...currentRows.map((row) => [
-      formatDate(row.date, { month: "short", day: "2-digit" }),
-      row.sales,
-      row.expenses,
-      row.netProfit,
-    ]),
-  ], [currentRows]);
-
-  const chartOptions = {
-    curveType: "function",
-    seriesType: "line",
-    series: {
-      0: { color: "#5b4bd8", lineWidth: 3 },
-      1: { color: "#e19b36", lineWidth: 3 },
-      2: { type: "area", color: "#2b9b79", lineWidth: 3, areaOpacity: 0.1 },
-    },
-    legend: { position: "none" },
-    backgroundColor: "transparent",
-    chartArea: { left: 70, top: 20, right: 24, bottom: 56, width: "90%", height: "78%" },
-    hAxis: {
-      textStyle: { color: "#737d8c", fontSize: 10 },
-      baselineColor: "#e1e5eb",
-      gridlines: { color: "transparent" },
-    },
-    vAxis: {
-      format: "$#,##0",
-      textStyle: { color: "#737d8c", fontSize: 10 },
-      baselineColor: "#e1e5eb",
-      gridlines: { count: 5, color: "#e7eaf0" },
-      minorGridlines: { count: 0 },
-    },
-    tooltip: { textStyle: { fontSize: 11 } },
-  };
-
-  const columns = [
+  const statementColumns = [
     {
-      title: "Metrics",
-      dataIndex: "label",
-      key: "label",
-      render: (value, row) => <span className="profit-loss-metric-label" style={{ "--metric-color": row.color }}>{value}</span>,
+      title: "Date",
+      dataIndex: "date",
+      key: "date",
+      render: (value) => formatDate(value),
     },
-    { title: "Period Total", dataIndex: "value", key: "value", align: "right", render: formatMoney },
+    { title: "Sales Revenue", dataIndex: "sales", key: "sales", align: "right", render: formatMoney },
+    { title: "Cost of Goods Sold", dataIndex: "costOfGoodsSold", key: "costOfGoodsSold", align: "right", render: formatMoney },
+    { title: "Gross Profit", dataIndex: "grossProfit", key: "grossProfit", align: "right", render: formatMoney },
+    { title: "Operating Expenses", dataIndex: "expenses", key: "expenses", align: "right", render: formatMoney },
     {
-      title: "% of Revenue",
-      dataIndex: "revenuePercent",
-      key: "revenuePercent",
+      title: "Net Profit",
+      dataIndex: "netProfit",
+      key: "netProfit",
       align: "right",
-      render: (value) => `${value.toFixed(1)}%`,
-    },
-    {
-      title: "Status",
-      dataIndex: "status",
-      key: "status",
-      render: (status, row) => (
-        <span className={`profit-loss-status ${row.change === null ? "is-neutral" : ["Downward trend", "Increased"].includes(status) ? "is-down" : ""}`}>
-          {status}
-        </span>
-      ),
+      render: (value) => <strong className={value < 0 ? "profit-loss-negative" : "profit-loss-positive"}>{formatMoney(value)}</strong>,
     },
   ];
 
@@ -379,22 +762,19 @@ function ProfitLossPage() {
   };
 
   const applyPreset = (preset) => {
-    const range = preset === "month" ? getMonthRange() : getRange(preset);
-    setStartDate(range.startDate);
-    setEndDate(range.endDate);
+    const range = getRange(preset);
     setActivePreset(preset);
     fetchRange(range);
   };
 
   const exportCsv = () => {
     const rows = [
-      ["Financial Statement Summary", `${appliedRange.startDate} to ${appliedRange.endDate}`],
-      ["Metrics", "Period Total", "% of Revenue", "Status"],
-      ...statementRows.map((row) => [
-        row.label,
-        row.value.toFixed(2),
-        `${row.revenuePercent.toFixed(1)}%`,
-        row.status,
+      ["Profit & Loss", `${appliedRange.startDate} to ${appliedRange.endDate}`],
+      ["Metric", "Period Total", "% of Revenue"],
+      ...metrics.map((metric) => [
+        metric.label,
+        totals[metric.key].toFixed(2),
+        `${(totals.sales ? (totals[metric.key] / totals.sales) * 100 : 0).toFixed(1)}%`,
       ]),
       [],
       ["Date", "Sales Revenue", "Cost of Goods Sold", "Gross Profit", "Operating Expenses", "Net Profit"],
@@ -407,7 +787,9 @@ function ProfitLossPage() {
         row.netProfit.toFixed(2),
       ]),
     ];
-    const csv = rows.map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    const csv = rows
+      .map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(","))
+      .join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
     const link = document.createElement("a");
     link.href = url;
@@ -417,26 +799,29 @@ function ProfitLossPage() {
   };
 
   const exportPdf = () => {
+    if (!currentRows.length) {
+      message.info("There is no profit and loss data to export.");
+      return;
+    }
     const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
-    doc.setFontSize(16);
+    doc.setFontSize(18);
     doc.text("Profit & Loss", 40, 40);
-    doc.setFontSize(9);
-    doc.text(`${appliedRange.startDate} to ${appliedRange.endDate}`, 40, 56);
+    doc.setFontSize(10);
+    doc.text(`${appliedRange.startDate} to ${appliedRange.endDate}`, 40, 58);
     autoTable(doc, {
-      startY: 72,
-      head: [["Metrics", "Period Total", "% of Revenue", "Status"]],
-      body: statementRows.map((row) => [
-        row.label,
-        formatMoney(row.value),
-        `${row.revenuePercent.toFixed(1)}%`,
-        row.status,
+      startY: 76,
+      head: [["Metric", "Period Total", "% of Revenue"]],
+      body: metrics.map((metric) => [
+        metric.label,
+        formatMoney(totals[metric.key]),
+        `${(totals.sales ? (totals[metric.key] / totals.sales) * 100 : 0).toFixed(1)}%`,
       ]),
       styles: { fontSize: 9, cellPadding: 6 },
-      headStyles: { fillColor: [91, 75, 216] },
+      headStyles: { fillColor: [82, 91, 218] },
     });
     autoTable(doc, {
-      startY: doc.lastAutoTable.finalY + 18,
-      head: [["Date", "Sales Revenue", "COGS", "Gross Profit", "Expenses", "Net Profit"]],
+      startY: doc.lastAutoTable.finalY + 16,
+      head: [["Date", "Sales Revenue", "Cost of Goods Sold", "Gross Profit", "Operating Expenses", "Net Profit"]],
       body: currentRows.map((row) => [
         row.date,
         formatMoney(row.sales),
@@ -446,106 +831,206 @@ function ProfitLossPage() {
         formatMoney(row.netProfit),
       ]),
       styles: { fontSize: 8, cellPadding: 5 },
-      headStyles: { fillColor: [91, 75, 216] },
+      headStyles: { fillColor: [82, 91, 218] },
     });
     doc.save(`profit-loss-${appliedRange.startDate}-${appliedRange.endDate}.pdf`);
   };
 
-  const exportMenu = {
-    items: [
-      { key: "csv", label: "Export CSV", icon: <MdDownload /> },
-      { key: "pdf", label: "Export PDF", icon: <MdDownload /> },
-    ],
-    onClick: ({ key }) => (key === "csv" ? exportCsv() : exportPdf()),
-  };
-
   return (
     <MainPage>
-      <div className="sale-summary-page profit-loss-theme">
-        <div className="sale-summary-heading">
-          <div className="sale-summary-breadcrumb">Home <span>/</span> Profit &amp; Loss</div>
-          <div className="sale-summary-title-row">
-            <h1>Profit &amp; Loss</h1>
-            <span className="sale-summary-range-chip">Total: {rangeLabel}</span>
+      <main className="profit-loss-page">
+        <header className="profit-loss-heading">
+          <div className="profit-loss-breadcrumb">Home <span>/</span> Reports <span>/</span> Profit &amp; Loss</div>
+          <div className="profit-loss-title-row">
+            <div>
+              <span className="profit-loss-eyebrow">FINANCIAL REPORT</span>
+              <h1>Profit &amp; Loss</h1>
+              <p>See how revenue, product costs, and expenses shape your bottom line.</p>
+            </div>
+            <div className="profit-loss-period">
+              <MdCalendarToday aria-hidden="true" />
+              <span>{rangeLabel}</span>
+            </div>
           </div>
-        </div>
+        </header>
 
-        <section className="sale-summary-metrics" aria-label="Profit and loss overview">
-          {metricRows.map((metric) => (
+        <section className="profit-loss-metrics" aria-label="Profit and loss overview">
+          {metrics.map((metric) => (
             <MetricCard
               key={metric.key}
               title={metric.label}
-              value={metric.value}
-              change={getChange(metric.value, previousTotals[metric.key])}
-              color={metric.color}
-              tint={metric.tint}
+              value={totals[metric.key]}
+              change={getChange(totals[metric.key], previousTotals[metric.key])}
+              tone={metric.tone}
               icon={metric.icon}
+              note={metric.note}
               sparkValues={currentRows.map((row) => row[metric.key])}
+              invertChange={metric.invertChange}
             />
           ))}
         </section>
 
-        <section className="sale-summary-filter-bar" aria-label="Profit and loss report filters">
-          <div className="sale-summary-filter-inputs">
-            <Input type="date" aria-label="Start date" value={startDate} max={endDate || undefined} onChange={(event) => setStartDate(event.target.value)} />
-            <span className="sale-summary-date-separator">to</span>
-            <Input type="date" aria-label="End date" value={endDate} min={startDate || undefined} onChange={(event) => setEndDate(event.target.value)} />
-            <Button onClick={() => applyPreset("month")} loading={loading}>This Month</Button>
-            <Button type="primary" className="sale-summary-filter-button" onClick={applyFilter} loading={loading}>Filter</Button>
+        <section className="profit-loss-filters" aria-label="Profit and loss report filters">
+          <div className="profit-loss-date-inputs">
+            <label>
+              <span>From</span>
+              <Input type="date" aria-label="Start date" value={startDate} max={endDate || undefined} onChange={(event) => setStartDate(event.target.value)} />
+            </label>
+            <label>
+              <span>To</span>
+              <Input type="date" aria-label="End date" value={endDate} min={startDate || undefined} onChange={(event) => setEndDate(event.target.value)} />
+            </label>
+            <Button type="primary" className="profit-loss-filter-button" onClick={applyFilter} loading={loading}>Apply dates</Button>
           </div>
-          <div className="sale-summary-presets">
-            <button type="button" className={activePreset === "today" ? "is-active" : ""} onClick={() => applyPreset("today")}>Today</button>
-            <button type="button" className={activePreset === "yesterday" ? "is-active" : ""} onClick={() => applyPreset("yesterday")}>Yesterday</button>
-            <button type="button" className={activePreset === "11days" ? "is-active" : ""} onClick={() => applyPreset("11days")}>Last 11 Days</button>
-            <button type="button" className={activePreset === "30days" ? "is-active" : ""} onClick={() => applyPreset("30days")}>Last 30 Days</button>
-          </div>
-        </section>
-
-        <section className="sale-summary-trend-panel">
-          <div className="sale-summary-panel-heading">
-            <div>
-              <h2>Profit &amp; Loss Performance</h2>
-              <p>Daily sales, expenses, and net profit for {rangeLabel}</p>
-            </div>
-            <div className="sale-summary-chart-actions profit-loss-chart-legend">
-              <span><i className="is-sales" /> Sales Revenue</span>
-              <span><i className="is-expenses" /> Expenses</span>
-              <span><i className="is-profit" /> Net Profit</span>
-              <Dropdown menu={exportMenu} trigger={["click"]}>
-                <Button icon={<MdDownload />}>Export CSV/PDF</Button>
-              </Dropdown>
-            </div>
-          </div>
-          {loading ? (
-            <div className="sale-summary-chart-placeholder">Loading profit and loss...</div>
-          ) : currentRows.length ? (
-            <div className="profit-loss-chart">
-              <Chart chartType="ComboChart" width="100%" height="100%" data={chartData} options={chartOptions} />
-            </div>
-          ) : (
-            <div className="sale-summary-chart-placeholder">No profit and loss data found for this period</div>
-          )}
-          <div className="profit-loss-chart-average">
-            Average net profit per day: <strong>{formatMoney(averageNetProfit)}</strong>
+          <div className="profit-loss-presets" aria-label="Quick date ranges">
+            {[
+              { label: "Today", value: "today" },
+              { label: "Last 7 days", value: "7days" },
+              { label: "Last 30 days", value: "30days" },
+              { label: "This month", value: "month" },
+            ].map((preset) => (
+              <button
+                key={preset.value}
+                type="button"
+                className={activePreset === preset.value ? "is-active" : ""}
+                onClick={() => applyPreset(preset.value)}
+                disabled={loading}
+              >
+                {preset.label}
+              </button>
+            ))}
           </div>
         </section>
 
-        <section className="sale-summary-breakdown-panel">
-          <div className="sale-summary-breakdown-heading">
-            <h2>Financial Statement Summary</h2>
-            <span>{rangeLabel}</span>
-          </div>
-          <Table
-            columns={columns}
-            dataSource={statementRows}
-            rowKey="key"
-            loading={loading}
-            pagination={false}
-            scroll={{ x: 680 }}
-            locale={{ emptyText: "No financial data found for this period" }}
+        {ordersError ? (
+          <Alert
+            className="profit-loss-alert"
+            type="error"
+            showIcon
+            message="Sales data is unavailable"
+            description={ordersError}
+            action={<Button size="small" onClick={() => fetchRange({ startDate, endDate })} loading={ordersLoading}>Retry</Button>}
           />
-        </section>
-      </div>
+        ) : expenseError ? (
+          <Alert
+            className="profit-loss-alert"
+            type="error"
+            showIcon
+            message="Expense data is unavailable"
+            description={expenseError}
+            action={<Button size="small" onClick={fetchExpenses} loading={expenseLoading}>Retry</Button>}
+          />
+        ) : (
+          <>
+            {totals.missingCostItems > 0 && !loading && (
+              <Alert
+                className="profit-loss-alert"
+                type="warning"
+                showIcon
+                message="Some product costs are missing"
+                description={`Cost of goods sold excludes ${totals.missingCostItems} sold product line${totals.missingCostItems === 1 ? "" : "s"} without a recorded historical cost. Gross and net profit may be overstated.`}
+                action={
+                  <Button
+                    size="small"
+                    className="profit-loss-review-btn"
+                    onClick={() => setMissingCostsOpen(true)}
+                  >
+                    Review missing costs →
+                  </Button>
+                }
+              />
+            )}
+
+            <section className="profit-loss-analytics-grid">
+              <KpiPerformanceSidebar
+                totals={totals}
+                previousTotals={previousTotals}
+                revenueSeries={currentRows.map((row) => row.sales)}
+              />
+
+              <section className="profit-loss-panel">
+                <div className="profit-loss-panel-heading">
+                  <div>
+                    <span className="profit-loss-section-kicker">PERFORMANCE</span>
+                    <h2>Income &amp; Expense Trend</h2>
+                    <p>Daily activity overview for {rangeLabel}</p>
+                  </div>
+                  <div className="profit-loss-export-actions">
+                    <Button icon={<MdDownload />} onClick={exportCsv} disabled={loading}>CSV</Button>
+                    <Button icon={<MdDownload />} onClick={exportPdf} disabled={loading}>PDF</Button>
+                  </div>
+                </div>
+                <div className="profit-loss-chart-subbar">
+                  <span className="profit-loss-chart-format-label">Chart Format</span>
+                  <div className="profit-loss-legend">
+                    <span><i className="legend-revenue" /> Revenue</span>
+                    <span><i className="legend-cost" /> COGS</span>
+                    <span><i className="legend-expense" /> Expenses</span>
+                    <span><i className="legend-profit" /> Net Profit ({formatMoney(totals.netProfit)})</span>
+                  </div>
+                </div>
+                {loading
+                  ? <div className="profit-loss-empty">Loading financial report…</div>
+                  : <ProfitTrendChart rows={currentRows} />}
+                <div className="profit-loss-chart-footnote">
+                  <span>Daily financial activity compared with the previous {currentRows.length}-day period</span>
+                  <strong>Net profit: {formatMoney(totals.netProfit)}</strong>
+                </div>
+              </section>
+            </section>
+
+            <Modal
+              title="Sold Lines Missing Historical Cost"
+              open={missingCostsOpen}
+              onCancel={() => setMissingCostsOpen(false)}
+              footer={[
+                <Button key="close" type="primary" onClick={() => setMissingCostsOpen(false)}>
+                  Close
+                </Button>,
+              ]}
+              width={680}
+            >
+              <Table
+                size="small"
+                rowKey="key"
+                dataSource={missingCostRows}
+                pagination={{ pageSize: 6, showSizeChanger: false }}
+                columns={[
+                  { title: "Date", dataIndex: "date", key: "date", render: (v) => formatDate(v) },
+                  { title: "Order", dataIndex: "orderNo", key: "orderNo" },
+                  { title: "Product", dataIndex: "productName", key: "productName" },
+                  { title: "Qty", dataIndex: "quantity", key: "quantity", align: "right" },
+                  { title: "Revenue", dataIndex: "revenue", key: "revenue", align: "right", render: formatMoney },
+                ]}
+              />
+            </Modal>
+
+            <section className="profit-loss-panel profit-loss-table-panel">
+              <div className="profit-loss-panel-heading">
+                <div>
+                  <span className="profit-loss-section-kicker">DETAILS</span>
+                  <h2>Daily statement</h2>
+                  <p>Revenue less cost of goods sold and recorded operating expenses</p>
+                </div>
+                <span className="profit-loss-row-count">{currentRows.length} days</span>
+              </div>
+              <Table
+                columns={statementColumns}
+                dataSource={tableData}
+                rowKey="date"
+                loading={loading}
+                pagination={{
+                  pageSize: PAGE_SIZE,
+                  showSizeChanger: false,
+                  showQuickJumper: false,
+                }}
+                scroll={{ x: 900 }}
+                locale={{ emptyText: "No transactions found for this period." }}
+              />
+            </section>
+          </>
+        )}
+      </main>
     </MainPage>
   );
 }

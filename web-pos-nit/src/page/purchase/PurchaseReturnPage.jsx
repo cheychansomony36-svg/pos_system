@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { DownloadOutlined, DownOutlined } from "@ant-design/icons";
 import {
   Alert,
   Button,
@@ -21,20 +22,26 @@ import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import {
   MdAccountBalance,
+  MdAccountBalanceWallet,
   MdAdd,
   MdCalendarToday,
+  MdCheckCircle,
   MdCheckCircleOutline,
+  MdClose,
   MdDelete,
   MdDescription,
   MdDownload,
   MdEdit,
+  MdHistory,
+  MdInfoOutline,
   MdInventory2,
+  MdPerson,
   MdPictureAsPdf,
+  MdReceiptLong,
   MdSearch,
-  MdStore,
-  MdSync,
   MdTableChart,
-  MdTrendingUp,
+  MdTableView,
+  MdUndo,
   MdVisibility,
 } from "react-icons/md";
 import MainPage from "../../component/layout/MainPage";
@@ -57,6 +64,30 @@ const formatDate = (value) =>
 
 const formatReturnNumber = (id) => `PR-${String(id).padStart(6, "0")}`;
 
+function ReturnSparkline({ color = "#7c3aed", gradientId }) {
+  return (
+    <svg className="pr-kpi-spark" viewBox="0 0 180 42" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.2" />
+          <stop offset="100%" stopColor={color} stopOpacity="0.01" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M 0 36 C 24 33, 38 18, 62 24 C 86 30, 108 10, 134 20 C 154 27, 166 14, 180 6 L 180 42 L 0 42 Z"
+        fill={`url(#${gradientId})`}
+      />
+      <path
+        d="M 0 36 C 24 33, 38 18, 62 24 C 86 30, 108 10, 134 20 C 154 27, 166 14, 180 6"
+        fill="none"
+        stroke={color}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 function PurchaseReturnPage() {
   const [form] = Form.useForm();
   const [returns, setReturns] = useState([]);
@@ -76,6 +107,26 @@ function PurchaseReturnPage() {
   const [detailItems, setDetailItems] = useState([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [downloadingId, setDownloadingId] = useState(null);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const exportMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return undefined;
+    const handleOutside = (event) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setExportMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [exportMenuOpen]);
 
   const refreshData = async () => {
     const [returnResponse, eligibleResponse] = await Promise.all([
@@ -135,8 +186,14 @@ function PurchaseReturnPage() {
     };
 
     loadData();
+    const onGlobalSearch = (event) => {
+      setSearchText(String(event.detail ?? ""));
+      setPagination((prev) => ({ ...prev, current: 1 }));
+    };
+    window.addEventListener("purchase_return_global_search", onGlobalSearch);
     return () => {
       active = false;
+      window.removeEventListener("purchase_return_global_search", onGlobalSearch);
     };
   }, []);
 
@@ -664,84 +721,75 @@ function PurchaseReturnPage() {
     <MainPage>
       <div className="purchase-return-page">
         <section className="purchase-return-kpi-grid" aria-label="Purchase return overview">
-          <article className="purchase-return-kpi-card is-blue">
+          <article className="purchase-return-kpi-card is-purple">
             <div className="purchase-return-kpi-head">
-              <div className="purchase-return-kpi-title-wrap">
-                <span className="purchase-return-kpi-icon is-blue" aria-hidden="true">
-                  <MdSync />
-                </span>
-                <span>Total Returns Amount</span>
-              </div>
-              <span className="purchase-return-kpi-badge is-blue">
-                <MdTrendingUp aria-hidden="true" /> {summary.totalCount}{" "}
-                {summary.totalCount === 1 ? "Return" : "Returns"} logged
+              <span className="purchase-return-kpi-icon is-purple" aria-hidden="true">
+                <MdHistory />
+              </span>
+              <span className="purchase-return-kpi-title">TOTAL RETURNS AMOUNT</span>
+            </div>
+            <div className="purchase-return-kpi-main">
+              <div className="purchase-return-kpi-value">{formatAmount(summary.totalAmount)}</div>
+              <span className="purchase-return-kpi-badge is-purple">
+                +{summary.totalCount} {summary.totalCount === 1 ? "Return" : "Returns"} logged
               </span>
             </div>
-            <div className="purchase-return-kpi-value">
-              {formatAmount(summary.totalAmount)}
-            </div>
-            <div className="purchase-return-kpi-foot">
-              <span>Refunded &amp; credit amount</span>
-              <svg viewBox="0 0 96 34" aria-hidden="true">
-                <path d="M2 28 C14 23 19 13 31 18 S45 29 57 15 S74 22 94 4" />
-              </svg>
-            </div>
+            <div className="purchase-return-kpi-sub">Refunded &amp; credit amount</div>
+            <ReturnSparkline color="#8b5cf6" gradientId="prSparkPurple" />
           </article>
 
           <article className="purchase-return-kpi-card is-green">
             <div className="purchase-return-kpi-head">
-              <div className="purchase-return-kpi-title-wrap">
-                <span className="purchase-return-kpi-icon is-green" aria-hidden="true">
-                  <MdCheckCircleOutline />
-                </span>
-                <span>Settlement Status</span>
-              </div>
+              <span className="purchase-return-kpi-icon is-green" aria-hidden="true">
+                <MdCheckCircle />
+              </span>
+              <span className="purchase-return-kpi-title">SETTLEMENT STATUS</span>
             </div>
-            <div className="purchase-return-kpi-value">{summary.primarySettlement}</div>
-            <div className="purchase-return-kpi-foot">
-              <span>
+            <div className="purchase-return-kpi-main">
+              <div className="purchase-return-kpi-value">{summary.primarySettlement}</div>
+              <span className="purchase-return-kpi-badge is-green">
                 {summary.refundCount} Refund • {summary.creditCount} Credit
               </span>
-              <svg className="is-green" viewBox="0 0 96 34" aria-hidden="true">
-                <path d="M2 27 C15 24 22 14 35 18 S54 27 68 13 S82 18 94 5" />
-              </svg>
             </div>
+            <div className="purchase-return-kpi-sub">Reconciled settlement summary</div>
+            <ReturnSparkline color="#10b981" gradientId="prSparkGreen" />
           </article>
 
-          <article className="purchase-return-kpi-card is-purple">
+          <article className="purchase-return-kpi-card is-blue">
             <div className="purchase-return-kpi-head">
-              <div className="purchase-return-kpi-title-wrap">
-                <span className="purchase-return-kpi-icon is-purple" aria-hidden="true">
-                  <MdInventory2 />
-                </span>
-                <span>Items Returned</span>
+              <span className="purchase-return-kpi-icon is-blue" aria-hidden="true">
+                <MdInventory2 />
+              </span>
+              <span className="purchase-return-kpi-title">ITEMS RETURNED</span>
+            </div>
+            <div className="purchase-return-kpi-main">
+              <div className="purchase-return-kpi-value">
+                {summary.totalLines} {summary.totalLines === 1 ? "Line" : "Lines"} •{" "}
+                {summary.totalQty} Qty
               </div>
+              <span className="purchase-return-kpi-badge is-blue">
+                Latest Ref: {summary.latestPurchaseRef}
+              </span>
             </div>
-            <div className="purchase-return-kpi-value">
-              {summary.totalLines} {summary.totalLines === 1 ? "Line" : "Lines"} •{" "}
-              {summary.totalQty} Qty
-            </div>
-            <div className="purchase-return-kpi-foot">
-              <span>Latest Ref: {summary.latestPurchaseRef}</span>
-            </div>
+            <div className="purchase-return-kpi-sub">Returned inventory count</div>
+            <ReturnSparkline color="#3b82f6" gradientId="prSparkBlue" />
           </article>
 
           <article className="purchase-return-kpi-card is-amber">
             <div className="purchase-return-kpi-head">
-              <div className="purchase-return-kpi-title-wrap">
-                <span className="purchase-return-kpi-icon is-amber" aria-hidden="true">
-                  <MdStore />
-                </span>
-                <span>Vendor Partner</span>
+              <span className="purchase-return-kpi-icon is-amber" aria-hidden="true">
+                <MdPerson />
+              </span>
+              <span className="purchase-return-kpi-title">VENDOR PARTNER</span>
+            </div>
+            <div className="purchase-return-kpi-main">
+              <div className="purchase-return-kpi-value" title={summary.topSupplier}>
+                {summary.topSupplier}
               </div>
               <span className="purchase-return-kpi-badge is-amber">Completed</span>
             </div>
-            <div className="purchase-return-kpi-value" title={summary.topSupplier}>
-              {summary.topSupplier}
-            </div>
-            <div className="purchase-return-kpi-foot">
-              <span>Processed via Supplier</span>
-            </div>
+            <div className="purchase-return-kpi-sub">Processed via Supplier</div>
+            <ReturnSparkline color="#eab308" gradientId="prSparkAmber" />
           </article>
         </section>
 
@@ -787,20 +835,62 @@ function PurchaseReturnPage() {
           </div>
 
           <div className="purchase-return-action-controls">
-            <Button
-              className="purchase-return-secondary-button"
-              icon={<MdTableChart className="purchase-return-excel-icon" />}
-              onClick={exportToExcel}
-            >
-              Export Excel
-            </Button>
-            <Button
-              className="purchase-return-secondary-button"
-              icon={<MdPictureAsPdf className="purchase-return-pdf-icon" />}
-              onClick={exportToPdf}
-            >
-              Export PDF
-            </Button>
+            <div className="purchase-export-wrap" ref={exportMenuRef}>
+              <button
+                type="button"
+                className={`purchase-export-trigger ${exportMenuOpen ? "is-open" : ""}`}
+                aria-haspopup="menu"
+                aria-expanded={exportMenuOpen}
+                onClick={() => setExportMenuOpen((open) => !open)}
+              >
+                <DownloadOutlined style={{ fontSize: 15 }} aria-hidden="true" />
+                <span>Export Data</span>
+                <DownOutlined
+                  style={{ fontSize: 11 }}
+                  className={`purchase-export-chevron ${exportMenuOpen ? "is-open" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {exportMenuOpen && (
+                <div className="purchase-export-menu" role="menu" aria-label="Export purchase returns">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="purchase-export-option"
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      exportToExcel();
+                    }}
+                  >
+                    <span className="purchase-export-ico is-excel" aria-hidden="true">
+                      <MdTableView />
+                    </span>
+                    <span className="purchase-export-option-text">
+                      <strong>Export as Excel</strong>
+                      <small>Spreadsheet format (.xlsx)</small>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="purchase-export-option"
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      exportToPdf();
+                    }}
+                  >
+                    <span className="purchase-export-ico is-pdf" aria-hidden="true">
+                      <MdPictureAsPdf />
+                    </span>
+                    <span className="purchase-export-option-text">
+                      <strong>Export as PDF</strong>
+                      <small>Printable document (.pdf)</small>
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
             <Button
               className="purchase-return-primary-button"
               type="primary"
@@ -828,7 +918,7 @@ function PurchaseReturnPage() {
                   <div className="purchase-return-record-head">
                     <div className="purchase-return-record-id-wrap">
                       <span className="purchase-return-record-icon" aria-hidden="true">
-                        <MdSync />
+                        <MdUndo />
                       </span>
                       <h2 className="purchase-return-record-title">
                         Return ID: {returnNo}
@@ -848,134 +938,144 @@ function PurchaseReturnPage() {
                   </div>
 
                   <div className="purchase-return-meta-grid">
-                    <div className="purchase-return-meta-box">
-                      <span className="purchase-return-meta-chip">
-                        {record.supplier_name || "Supplier"}
+                    <div className="purchase-return-meta-box is-amber">
+                      <span className="purchase-return-meta-ico is-amber" aria-hidden="true">
+                        <MdPerson />
                       </span>
-                      <strong className="purchase-return-meta-value">
-                        {record.supplier_name || "Supplier"}
-                      </strong>
-                      <span className="purchase-return-meta-sub">Vendor partner</span>
+                      <div className="purchase-return-meta-copy">
+                        <strong className="purchase-return-meta-value">
+                          {record.supplier_name || "Supplier"}
+                        </strong>
+                        <span className="purchase-return-meta-sub">Vendor partner</span>
+                      </div>
                     </div>
 
-                    <div className="purchase-return-meta-box">
-                      <span className="purchase-return-meta-label">
-                        <MdDescription aria-hidden="true" />{" "}
-                        {record.purchase_ref || "—"}
+                    <div className="purchase-return-meta-box is-blue">
+                      <span className="purchase-return-meta-ico is-blue" aria-hidden="true">
+                        <MdDescription />
                       </span>
-                      <strong className="purchase-return-meta-value">
-                        Purchase Ref: {record.purchase_ref || "—"}
-                      </strong>
-                      <span className="purchase-return-meta-sub">
-                        Original invoice reference
-                      </span>
+                      <div className="purchase-return-meta-copy">
+                        <strong className="purchase-return-meta-value">
+                          Purchase Ref: {record.purchase_ref || "—"}
+                        </strong>
+                        <span className="purchase-return-meta-sub">
+                          Original invoice reference
+                        </span>
+                      </div>
                     </div>
 
-                    <div className="purchase-return-meta-box">
-                      <span className="purchase-return-meta-label">
-                        <MdCalendarToday aria-hidden="true" /> Returned At
+                    <div className="purchase-return-meta-box is-rose">
+                      <span className="purchase-return-meta-ico is-rose" aria-hidden="true">
+                        <MdCalendarToday />
                       </span>
-                      <strong className="purchase-return-meta-value">
-                        {formatDate(record.returned_at)}
-                      </strong>
-                      <span className="purchase-return-meta-sub">
-                        Date &amp; timestamp
-                      </span>
+                      <div className="purchase-return-meta-copy">
+                        <strong className="purchase-return-meta-value">
+                          Returned At: {formatDate(record.returned_at)}
+                        </strong>
+                        <span className="purchase-return-meta-sub">
+                          Date &amp; timestamp
+                        </span>
+                      </div>
                     </div>
 
-                    <div className="purchase-return-meta-box">
-                      <span className="purchase-return-meta-label">
-                        <MdAccountBalance aria-hidden="true" /> Settlement Type
+                    <div className="purchase-return-meta-box is-green">
+                      <span className="purchase-return-meta-ico is-green" aria-hidden="true">
+                        <MdAccountBalance />
                       </span>
-                      <strong className="purchase-return-meta-value">
-                        {isCredit ? "Supplier Credit" : "Refund / Cash Back"}
-                      </strong>
-                      <span className="purchase-return-meta-sub">
-                        {isCredit
-                          ? "Applied to vendor balance"
-                          : "Paid via refund method"}
-                      </span>
+                      <div className="purchase-return-meta-copy">
+                        <strong className="purchase-return-meta-value">
+                          {isCredit ? "Supplier Credit" : "Refund / Cash Back"}
+                        </strong>
+                        <span className="purchase-return-meta-sub">
+                          {isCredit
+                            ? "Applied to vendor balance"
+                            : "Paid via refund method"}
+                        </span>
+                      </div>
                     </div>
                   </div>
 
                   <div className="purchase-return-summary-strip">
-                    <div className="purchase-return-strip-col">
-                      <span className="purchase-return-strip-label">
-                        Return Reference / Reason
-                      </span>
-                      <span
-                        className="purchase-return-reason-text"
-                        title={record.reason || ""}
-                      >
-                        <span className="purchase-return-reason-icon" aria-hidden="true">
-                          <MdInventory2 />
-                        </span>
-                        {record.reason ||
-                          `Return for ${record.purchase_ref || returnNo}`}
-                      </span>
+                    <div className="purchase-return-strip-head">
+                      <span>Return Reference / Reason</span>
+                      <span>Returned Qty</span>
+                      <span>Lines</span>
+                      <span>Settlement</span>
+                      <span>Return Amount</span>
+                      <span>Actions</span>
                     </div>
-
-                    <div className="purchase-return-strip-col">
-                      <span className="purchase-return-strip-label">Returned Qty</span>
-                      <span className="purchase-return-qty-box">
-                        {record.total_qty ?? 0}
-                      </span>
-                    </div>
-
-                    <div className="purchase-return-strip-col">
-                      <span className="purchase-return-strip-label">Lines</span>
-                      <strong>
-                        {record.line_count ?? 0}{" "}
-                        {Number(record.line_count) === 1 ? "Line" : "Lines"}
-                      </strong>
-                    </div>
-
-                    <div className="purchase-return-strip-col">
-                      <span className="purchase-return-strip-label">Settlement</span>
-                      <Tag
-                        color={isCredit ? "purple" : "blue"}
-                        style={{ alignSelf: "flex-start", marginInlineEnd: 0 }}
-                      >
-                        {isCredit ? "Credit" : "Refund"}
-                      </Tag>
-                    </div>
-
-                    <div className="purchase-return-strip-col">
-                      <span className="purchase-return-strip-label">Return Amount</span>
-                      <strong className="purchase-return-amount-value">
-                        {formatAmount(record.settlement_amount)}
-                      </strong>
-                    </div>
-
-                    <div className="purchase-return-strip-col">
-                      <span className="purchase-return-strip-label">Actions</span>
-                      <div className="purchase-return-row-actions">
-                        <Button
-                          className="purchase-return-icon-btn is-view"
-                          aria-label={`View ${returnNo}`}
-                          icon={<MdVisibility />}
-                          onClick={() => showDetail(record)}
-                        />
-                        <Button
-                          className="purchase-return-icon-btn is-edit"
-                          aria-label={`Edit ${returnNo}`}
-                          icon={<MdEdit />}
-                          onClick={() => openEditReturn(record)}
-                        />
-                        <Button
-                          className="purchase-return-icon-btn is-delete"
-                          aria-label={`Delete ${returnNo}`}
-                          icon={<MdDelete />}
-                          onClick={() => deleteReturn(record)}
-                        />
-                        <Button
-                          className="purchase-return-download-btn"
-                          icon={<MdDownload />}
-                          loading={downloadingId === record.id}
-                          onClick={() => downloadReceipt(record)}
+                    <div className="purchase-return-strip-body">
+                      <div className="purchase-return-strip-col">
+                        <span
+                          className="purchase-return-reason-text"
+                          title={record.reason || ""}
                         >
-                          Download Receipt
-                        </Button>
+                          <span className="purchase-return-reason-icon" aria-hidden="true">
+                            <MdInventory2 />
+                          </span>
+                          {record.reason ||
+                            `Return for ${record.purchase_ref || returnNo}`}
+                        </span>
+                      </div>
+
+                      <div className="purchase-return-strip-col">
+                        <span className="purchase-return-qty-box">
+                          {record.total_qty ?? 0}
+                        </span>
+                      </div>
+
+                      <div className="purchase-return-strip-col">
+                        <strong>
+                          {record.line_count ?? 0}{" "}
+                          {Number(record.line_count) === 1 ? "Line" : "Lines"}
+                        </strong>
+                      </div>
+
+                      <div className="purchase-return-strip-col">
+                        <Tag
+                          className={`purchase-return-settle-chip ${
+                            isCredit ? "is-credit" : "is-refund"
+                          }`}
+                        >
+                          {isCredit ? "Credit" : "Refund"}
+                        </Tag>
+                      </div>
+
+                      <div className="purchase-return-strip-col">
+                        <strong className="purchase-return-amount-value">
+                          {formatAmount(record.settlement_amount)}
+                        </strong>
+                      </div>
+
+                      <div className="purchase-return-strip-col">
+                        <div className="purchase-return-row-actions">
+                          <Button
+                            className="purchase-return-icon-btn is-view"
+                            aria-label={`View ${returnNo}`}
+                            icon={<MdVisibility />}
+                            onClick={() => showDetail(record)}
+                          />
+                          <Button
+                            className="purchase-return-icon-btn is-edit"
+                            aria-label={`Edit ${returnNo}`}
+                            icon={<MdEdit />}
+                            onClick={() => openEditReturn(record)}
+                          />
+                          <Button
+                            className="purchase-return-icon-btn is-delete"
+                            aria-label={`Delete ${returnNo}`}
+                            icon={<MdDelete />}
+                            onClick={() => deleteReturn(record)}
+                          />
+                          <Button
+                            className="purchase-return-download-btn"
+                            icon={<MdDownload />}
+                            loading={downloadingId === record.id}
+                            onClick={() => downloadReceipt(record)}
+                          >
+                            Download Receipt
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1010,29 +1110,46 @@ function PurchaseReturnPage() {
       </div>
 
       <Modal
-        title={editingReturnId ? "Edit Purchase Return" : "Record Purchase Return"}
+        className="purchase-return-form-modal"
+        title={null}
         open={returnModalOpen}
         onCancel={closeReturnModal}
         footer={null}
-        width={1000}
+        width={820}
+        centered
+        closeIcon={<MdClose />}
         destroyOnHidden
       >
+        <div className="pr-modal-head">
+          <div className="pr-modal-badge">
+            <MdUndo />
+          </div>
+          <div className="pr-modal-title-wrap">
+            <h3>{editingReturnId ? "Edit Purchase Return" : "Record Purchase Return"}</h3>
+            <p>
+              Record vendor returns, select purchased items, specify return quantities, and manage refund settlements.
+            </p>
+          </div>
+        </div>
+
         <Form
           form={form}
           layout="vertical"
           onFinish={submitReturn}
           initialValues={{ settlement_type: "refund" }}
+          className="pr-modal-form"
         >
           <div className="purchase-return-form-fields">
             <Form.Item
               name="purchase_id"
-              label="Purchase"
+              label="Purchase Order"
               rules={[{ required: true, message: "Please select a purchase." }]}
             >
               <Select
                 showSearch
                 optionFilterProp="label"
-                placeholder="Select purchase"
+                prefix={<MdReceiptLong className="pr-input-ico" />}
+                placeholder="Select purchase (e.g., PO-2026-0045)"
                 options={purchaseOptions}
                 disabled={Boolean(editingReturnId)}
                 onChange={(value) => {
@@ -1047,6 +1164,7 @@ function PurchaseReturnPage() {
               rules={[{ required: true, message: "Please choose a settlement type." }]}
             >
               <Select
+                prefix={<MdAccountBalance className="pr-input-ico" />}
                 options={[
                   { value: "refund", label: "Refund received" },
                   { value: "credit", label: "Supplier credit" },
@@ -1055,47 +1173,66 @@ function PurchaseReturnPage() {
             </Form.Item>
           </div>
 
-          <Form.Item name="reason" label="Reason">
-            <Input.TextArea
-              maxLength={500}
-              rows={2}
-              placeholder="Optional reason for return"
-            />
+          <Form.Item name="reason" label="Reason for Return">
+            <div className="pr-textarea-wrap">
+              <MdDescription className="pr-textarea-ico" />
+              <Input.TextArea
+                maxLength={500}
+                rows={2}
+                showCount
+                placeholder="Provide detailed reason for return (e.g., Defective items, wrong specifications, overstocked item)..."
+              />
+            </div>
           </Form.Item>
 
-          <Table
-            className="purchase-table"
-            rowKey="purchase_product_id"
-            dataSource={selectedPurchaseItems}
-            columns={eligibleColumns}
-            pagination={false}
-            scroll={{ x: 800 }}
-            locale={{ emptyText: "Select a purchase to see returnable products" }}
-          />
+          <div className="pr-items-label">Returnable Items</div>
+          <div className="pr-items-table-wrap">
+            <Table
+              className="pr-items-table"
+              rowKey="purchase_product_id"
+              dataSource={selectedPurchaseItems}
+              columns={eligibleColumns}
+              pagination={false}
+              scroll={{ x: 720 }}
+              locale={{
+                emptyText: (
+                  <div className="pr-items-empty">
+                    <MdInventory2 aria-hidden="true" />
+                    <span>Select a purchase order above to view and return items.</span>
+                  </div>
+                ),
+              }}
+            />
+          </div>
 
           <div className="purchase-return-settlement" aria-live="polite">
-            <span>Recorded settlement amount</span>
+            <div className="pr-settlement-label">
+              <MdAccountBalanceWallet aria-hidden="true" />
+              <span>Recorded Settlement Amount</span>
+            </div>
             <strong>{formatAmount(expectedSettlement)}</strong>
           </div>
-          <Alert
-            className="purchase-return-note"
-            type="info"
-            showIcon
-            title="The return amount is calculated from the purchase cost after discount. Shipping is excluded."
-          />
 
-          <div className="purchase-return-actions">
-            <Space>
-              <Button onClick={closeReturnModal}>Cancel</Button>
-              <Button
-                className="purchase-return-primary-button"
-                type="primary"
-                htmlType="submit"
-                loading={saving}
-              >
-                {editingReturnId ? "Update Return" : "Save Return"}
-              </Button>
-            </Space>
+          <div className="purchase-return-info-note">
+            <MdInfoOutline aria-hidden="true" />
+            <span>
+              The return amount is calculated from the purchase cost after discount. Shipping is excluded.
+            </span>
+          </div>
+
+          <div className="purchase-return-modal-footer">
+            <Button className="pr-modal-cancel" onClick={closeReturnModal}>
+              Cancel
+            </Button>
+            <Button
+              className="pr-modal-submit"
+              type="primary"
+              htmlType="submit"
+              icon={<MdCheckCircleOutline />}
+              loading={saving}
+            >
+              {editingReturnId ? "Update Return" : "Save Return"}
+            </Button>
           </div>
         </Form>
       </Modal>
