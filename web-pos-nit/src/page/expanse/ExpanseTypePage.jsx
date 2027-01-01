@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DownloadOutlined, DownOutlined } from "@ant-design/icons";
+import { CheckOutlined, DownloadOutlined, DownOutlined, FilterOutlined } from "@ant-design/icons";
 import {
   Button,
   Form,
@@ -29,8 +29,9 @@ import {
   MdDirectionsCar,
   MdEdit,
   MdEmojiEvents,
-  MdFilterAlt,
+  MdErrorOutline,
   MdFolderOpen,
+  MdFormatListBulleted,
   MdInventory2,
   MdLabelOutline,
   MdPayments,
@@ -43,8 +44,10 @@ import {
   MdTableView,
   MdVerifiedUser,
   MdWifi,
+  MdCancel,
 } from "react-icons/md";
 import MainPage from "../../component/layout/MainPage";
+import StatusSelectField from "../../component/common/StatusSelectField";
 import { configStore } from "../../store/configStore";
 import { request } from "../../util/helper";
 import "./ExpanseTypePage.css";
@@ -157,6 +160,8 @@ function ExpanseTypePage() {
   const [selectedIconKey, setSelectedIconKey] = useState("folder");
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportMenuRef = useRef(null);
+  const [statusPickerOpen, setStatusPickerOpen] = useState(false);
+  const statusPickerRef = useRef(null);
 
   useEffect(() => {
     if (!exportMenuOpen) return undefined;
@@ -175,6 +180,27 @@ function ExpanseTypePage() {
       document.removeEventListener("keydown", handleEscape);
     };
   }, [exportMenuOpen]);
+
+  useEffect(() => {
+    if (!statusPickerOpen) return undefined;
+    const handleOutside = (event) => {
+      if (
+        statusPickerRef.current &&
+        !statusPickerRef.current.contains(event.target)
+      ) {
+        setStatusPickerOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setStatusPickerOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [statusPickerOpen]);
   const [searchText, setSearchText] = useState("");
   const [selectedStatus, setSelectedStatus] = useState(null);
   const [appliedFilters, setAppliedFilters] = useState({
@@ -340,6 +366,37 @@ function ExpanseTypePage() {
     setPagination((prev) => ({ ...prev, current: 1 }));
   };
 
+  const statusFilterOptions = [
+    {
+      value: null,
+      label: "All Statuses",
+      triggerLabel: "Status: All",
+      badge: `${expenseTypes.length} Types`,
+      tone: "all",
+      icon: MdFormatListBulleted,
+    },
+    {
+      value: 1,
+      label: "Active",
+      triggerLabel: "Status: Active",
+      badge: `${expenseTypes.filter((item) => Number(item.status) === 1).length} Active`,
+      tone: "active",
+      icon: MdCheckCircleOutline,
+    },
+    {
+      value: 0,
+      label: "Inactive",
+      triggerLabel: "Status: Inactive",
+      badge: `${expenseTypes.filter((item) => Number(item.status) !== 1).length} Inactive`,
+      tone: "inactive",
+      icon: MdErrorOutline,
+    },
+  ];
+
+  const selectedStatusOption =
+    statusFilterOptions.find((option) => option.value === selectedStatus) ||
+    statusFilterOptions[0];
+
   const searchTerm = appliedFilters.searchText.trim().toLowerCase();
   const filteredExpenseTypes = useMemo(
     () =>
@@ -493,7 +550,7 @@ function ExpanseTypePage() {
             </div>
             <div className="expense-type-summary-foot">
               <span className="expense-type-summary-pill">+12% MoM</span>
-              <WhiteSparkline points="M 3 23 C 16 19, 24 12, 36 16 C 48 20, 58 8, 74 5" />
+              {/* <WhiteSparkline points="M 3 23 C 16 19, 24 12, 36 16 C 48 20, 58 8, 74 5" /> */}
             </div>
           </article>
 
@@ -509,7 +566,7 @@ function ExpanseTypePage() {
               <span className="expense-type-summary-pill">
                 {summary.activePercentage}% Operational
               </span>
-              <WhiteSparkline points="M 3 24 C 15 21, 25 14, 37 16 C 50 18, 59 9, 74 5" />
+              {/* <WhiteSparkline points="M 3 24 C 15 21, 25 14, 37 16 C 50 18, 59 9, 74 5" /> */}
             </div>
           </article>
 
@@ -528,7 +585,7 @@ function ExpanseTypePage() {
             </div>
             <div className="expense-type-summary-foot">
               <span className="expense-type-summary-pill">{summary.monthLabel}</span>
-              <WhiteSparkline points="M 3 25 C 16 20, 26 16, 38 14 C 52 12, 60 8, 74 5" />
+              {/* <WhiteSparkline points="M 3 25 C 16 20, 26 16, 38 14 C 52 12, 60 8, 74 5" /> */}
             </div>
           </article>
 
@@ -551,7 +608,7 @@ function ExpanseTypePage() {
                     })} Outlay`
                   : "Largest Outlay"}
               </span>
-              <WhiteSparkline points="M 3 24 C 17 22, 28 18, 40 13 C 54 17, 62 9, 74 5" />
+              {/* <WhiteSparkline points="M 3 24 C 17 22, 28 18, 40 13 C 54 17, 62 9, 74 5" /> */}
             </div>
           </article>
         </section>
@@ -574,22 +631,70 @@ function ExpanseTypePage() {
               onPressEnter={applyFilters}
               className="expense-type-search"
             />
-            <Select
-              allowClear
-              placeholder="Status: All Statuses"
-              value={selectedStatus}
-              onChange={(value) => setSelectedStatus(value ?? null)}
-              className="expense-type-filter-select"
-              aria-label="Filter by status"
-              options={[
-                { label: "Active", value: 1 },
-                { label: "Inactive", value: 0 },
-              ]}
-            />
+            <div className="expense-type-status-picker-wrap" ref={statusPickerRef}>
+              <button
+                type="button"
+                className={`expense-type-status-trigger ${
+                  statusPickerOpen ? "is-open" : ""
+                }`}
+                onClick={() => setStatusPickerOpen((prev) => !prev)}
+                aria-haspopup="listbox"
+                aria-expanded={statusPickerOpen}
+              >
+                <span>{selectedStatusOption.triggerLabel}</span>
+                <DownOutlined
+                  className={`expense-type-status-arrow ${statusPickerOpen ? "is-open" : ""}`}
+                />
+              </button>
+
+              {statusPickerOpen && (
+                <div
+                  className="expense-type-status-dropdown"
+                  role="dialog"
+                  aria-label="Filter by status"
+                >
+                  <div className="expense-type-status-kicker">FILTER BY STATUS</div>
+                  <div className="expense-type-status-list" role="listbox">
+                    {statusFilterOptions.map((option) => {
+                      const Icon = option.icon;
+                      const isActive = option.value === selectedStatus;
+                      return (
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          key={option.value ?? "all"}
+                          className={`expense-type-status-option ${
+                            isActive ? "is-active" : ""
+                          }`}
+                          onClick={() => {
+                            setSelectedStatus(option.value);
+                            setStatusPickerOpen(false);
+                          }}
+                        >
+                          <span className={`expense-type-status-option-icon tone-${option.tone}`}>
+                            <Icon aria-hidden="true" />
+                          </span>
+                          <span className="expense-type-status-option-name">
+                            {option.label}
+                          </span>
+                          <span className={`expense-type-status-option-badge tone-${option.tone}`}>
+                            {option.badge}
+                          </span>
+                          <span className="expense-type-status-check" aria-hidden="true">
+                            {isActive && <CheckOutlined />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
             <Button
               className="expense-type-primary-button"
               type="primary"
-              icon={<MdFilterAlt />}
+              icon={<FilterOutlined />}
               onClick={applyFilters}
             >
               Filter
@@ -832,26 +937,7 @@ function ExpanseTypePage() {
             label="Status"
             extra="Active categories can be selected immediately across all expense entries."
           >
-            <Select
-              options={[
-                {
-                  label: (
-                    <span className="expense-type-select-option">
-                      <i className="is-green" aria-hidden="true" /> Active
-                    </span>
-                  ),
-                  value: 1,
-                },
-                {
-                  label: (
-                    <span className="expense-type-select-option">
-                      <i className="is-red" aria-hidden="true" /> Inactive
-                    </span>
-                  ),
-                  value: 0,
-                },
-              ]}
-            />
+            <StatusSelectField />
           </Form.Item>
 
           <div className="expense-type-appearance-row">

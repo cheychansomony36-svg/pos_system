@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DownloadOutlined, DownOutlined } from "@ant-design/icons";
+import {
+  CheckOutlined,
+  DownloadOutlined,
+  DownOutlined,
+  SortAscendingOutlined,
+} from "@ant-design/icons";
 import {
   Button,
   Col,
@@ -19,12 +24,16 @@ import { saveAs } from "file-saver";
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import {
+  MdAccessTime,
   MdAdd,
+  MdApps,
   MdBusiness,
+  MdCalendarToday,
   MdClose,
   MdDelete,
   MdDescription,
   MdEdit,
+  MdHourglassEmpty,
   MdLabelOutline,
   MdLanguage,
   MdLink,
@@ -34,6 +43,7 @@ import {
   MdPhone,
   MdPictureAsPdf,
   MdSearch,
+  MdShoppingCart,
   MdTableChart,
   MdTableView,
   MdTrendingUp,
@@ -126,17 +136,31 @@ function SupplierPage() {
   const [sortBy, setSortBy] = useState("latest");
   const [pagination, setPagination] = useState({ current: 1, pageSize: 6 });
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [statusPickerOpen, setStatusPickerOpen] = useState(false);
+  const [sortPickerOpen, setSortPickerOpen] = useState(false);
   const exportMenuRef = useRef(null);
+  const statusPickerRef = useRef(null);
+  const sortPickerRef = useRef(null);
 
   useEffect(() => {
-    if (!exportMenuOpen) return undefined;
+    if (!exportMenuOpen && !statusPickerOpen && !sortPickerOpen) return undefined;
     const handleOutside = (event) => {
       if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
         setExportMenuOpen(false);
       }
+      if (statusPickerRef.current && !statusPickerRef.current.contains(event.target)) {
+        setStatusPickerOpen(false);
+      }
+      if (sortPickerRef.current && !sortPickerRef.current.contains(event.target)) {
+        setSortPickerOpen(false);
+      }
     };
     const handleEscape = (event) => {
-      if (event.key === "Escape") setExportMenuOpen(false);
+      if (event.key === "Escape") {
+        setExportMenuOpen(false);
+        setStatusPickerOpen(false);
+        setSortPickerOpen(false);
+      }
     };
     document.addEventListener("mousedown", handleOutside);
     document.addEventListener("keydown", handleEscape);
@@ -144,7 +168,7 @@ function SupplierPage() {
       document.removeEventListener("mousedown", handleOutside);
       document.removeEventListener("keydown", handleEscape);
     };
-  }, [exportMenuOpen]);
+  }, [exportMenuOpen, statusPickerOpen, sortPickerOpen]);
 
   useEffect(() => {
     let active = true;
@@ -371,8 +395,88 @@ function SupplierPage() {
           (orderStatsBySupplier.get(Number(a.id))?.count ?? 0)
       );
     }
+    if (sortBy === "newest") {
+      return [...result].sort((a, b) => {
+        const timeDiff = dayjs(b.create_at).valueOf() - dayjs(a.create_at).valueOf();
+        if (!Number.isNaN(timeDiff) && timeDiff !== 0) return timeDiff;
+        return Number(b.id || 0) - Number(a.id || 0);
+      });
+    }
     return result;
   }, [state.list, searchText, statusFilter, sortBy, orderStatsBySupplier]);
+
+  const { withOrdersCount, noOrdersCount } = useMemo(() => {
+    let withOrders = 0;
+    let noOrders = 0;
+    for (const supplier of state.list) {
+      const count = orderStatsBySupplier.get(Number(supplier.id))?.count ?? 0;
+      if (count > 0) withOrders += 1;
+      else noOrders += 1;
+    }
+    return { withOrdersCount: withOrders, noOrdersCount: noOrders };
+  }, [state.list, orderStatsBySupplier]);
+
+  const statusFilterOptions = [
+    {
+      value: "all",
+      label: "Filter: All",
+      badge: `${state.list.length}`,
+      tone: "all",
+      icon: <MdApps aria-hidden="true" />,
+    },
+    {
+      value: "with_orders",
+      label: "Filter: With Orders",
+      badge: `${withOrdersCount}`,
+      tone: "with-orders",
+      icon: <MdShoppingCart aria-hidden="true" />,
+    },
+    {
+      value: "no_orders",
+      label: "Filter: No Orders",
+      badge: `${noOrdersCount}`,
+      tone: "no-orders",
+      icon: <MdHourglassEmpty aria-hidden="true" />,
+    },
+  ];
+
+  const sortOptions = [
+    {
+      value: "latest",
+      label: "Group by: Latest",
+      badge: null,
+      tone: "latest",
+      triggerTone: "newest",
+      icon: <MdAccessTime aria-hidden="true" />,
+    },
+    {
+      value: "name",
+      label: "Group by: Name A-Z",
+      badge: "A → Z",
+      tone: "name",
+      icon: <SortAscendingOutlined aria-hidden="true" />,
+    },
+    {
+      value: "orders",
+      label: "Group by: Most Orders",
+      badge: "Popular",
+      tone: "orders",
+      icon: <MdShoppingCart aria-hidden="true" />,
+    },
+    {
+      value: "newest",
+      label: "Group by: Newest",
+      badge: "Recent",
+      tone: "newest",
+      icon: <MdCalendarToday aria-hidden="true" />,
+    },
+  ];
+
+  const selectedStatusOption =
+    statusFilterOptions.find((option) => option.value === statusFilter) ||
+    statusFilterOptions[0];
+  const selectedSortOption =
+    sortOptions.find((option) => option.value === sortBy) || sortOptions[0];
 
   const totalPages = Math.max(
     1,
@@ -577,9 +681,9 @@ function SupplierPage() {
                     : "Verified directory"}
                 </div>
               </div>
-              <svg className="supplier-kpi-sparkline" viewBox="0 0 96 34" aria-hidden="true">
+              {/* <svg className="supplier-kpi-sparkline" viewBox="0 0 96 34" aria-hidden="true">
                 <path d="M2 28 C16 24 22 14 36 18 S54 27 68 15 S82 20 94 6" />
-              </svg>
+              </svg> */}
             </div>
           </article>
 
@@ -597,9 +701,9 @@ function SupplierPage() {
                 </div>
                 <div className="supplier-kpi-sub">{summary.procurementLabel}</div>
               </div>
-              <svg className="supplier-kpi-sparkline" viewBox="0 0 96 34" aria-hidden="true">
+              {/* <svg className="supplier-kpi-sparkline" viewBox="0 0 96 34" aria-hidden="true">
                 <path d="M2 27 C16 25 26 13 40 19 S58 26 72 13 S84 18 94 5" />
-              </svg>
+              </svg> */}
             </div>
           </article>
 
@@ -662,34 +766,143 @@ function SupplierPage() {
               }}
               className="supplier-search"
             />
-            <Select
-              value={statusFilter}
-              onChange={(value) => {
-                setStatusFilter(value);
-                setPagination((prev) => ({ ...prev, current: 1 }));
-              }}
-              className="supplier-filter-select"
-              aria-label="Filter status"
-              options={[
-                { label: "Filter: All", value: "all" },
-                { label: "Filter: With Orders", value: "with_orders" },
-                { label: "Filter: No Orders", value: "no_orders" },
-              ]}
-            />
-            <Select
-              value={sortBy}
-              onChange={(value) => {
-                setSortBy(value);
-                setPagination((prev) => ({ ...prev, current: 1 }));
-              }}
-              className="supplier-filter-select"
-              aria-label="Sort suppliers"
-              options={[
-                { label: "Group by: Latest", value: "latest" },
-                { label: "Group by: Name A–Z", value: "name" },
-                { label: "Group by: Most Orders", value: "orders" },
-              ]}
-            />
+            <div className="supplier-rich-filter-wrap" ref={statusPickerRef}>
+              <button
+                type="button"
+                className={`supplier-rich-trigger ${statusPickerOpen ? "is-open" : ""}`}
+                aria-haspopup="listbox"
+                aria-expanded={statusPickerOpen}
+                aria-label="Filter status"
+                onClick={() => {
+                  setSortPickerOpen(false);
+                  setExportMenuOpen(false);
+                  setStatusPickerOpen((open) => !open);
+                }}
+              >
+                <span className={`supplier-rich-trigger-ico tone-${selectedStatusOption.tone}`}>
+                  {selectedStatusOption.icon}
+                </span>
+                <span className="supplier-rich-trigger-text">
+                  {selectedStatusOption.label}
+                </span>
+                <DownOutlined
+                  className={`supplier-rich-arrow ${statusPickerOpen ? "is-open" : ""}`}
+                />
+              </button>
+
+              {statusPickerOpen && (
+                <div
+                  className="supplier-rich-dropdown"
+                  role="listbox"
+                  aria-label="Filter suppliers"
+                >
+                  <div className="supplier-rich-kicker">FILTER BY ORDERS</div>
+                  <div className="supplier-rich-list">
+                    {statusFilterOptions.map((option) => {
+                      const isActive = option.value === statusFilter;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          className={`supplier-rich-option ${isActive ? "is-active" : ""}`}
+                          onClick={() => {
+                            setStatusFilter(option.value);
+                            setPagination((prev) => ({ ...prev, current: 1 }));
+                            setStatusPickerOpen(false);
+                          }}
+                        >
+                          <span className={`supplier-rich-ico tone-${option.tone}`}>
+                            {option.icon}
+                          </span>
+                          <span className="supplier-rich-name">{option.label}</span>
+                          {option.badge !== null && !isActive && (
+                            <span className={`supplier-rich-pill tone-${option.tone}`}>
+                              {option.badge}
+                            </span>
+                          )}
+                          {isActive && (
+                            <CheckOutlined className="supplier-rich-check" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="supplier-rich-filter-wrap" ref={sortPickerRef}>
+              <button
+                type="button"
+                className={`supplier-rich-trigger ${sortPickerOpen ? "is-open" : ""}`}
+                aria-haspopup="listbox"
+                aria-expanded={sortPickerOpen}
+                aria-label="Sort suppliers"
+                onClick={() => {
+                  setStatusPickerOpen(false);
+                  setExportMenuOpen(false);
+                  setSortPickerOpen((open) => !open);
+                }}
+              >
+                <span
+                  className={`supplier-rich-trigger-ico tone-${
+                    selectedSortOption.triggerTone || selectedSortOption.tone
+                  }`}
+                >
+                  {selectedSortOption.icon}
+                </span>
+                <span className="supplier-rich-trigger-text">
+                  {selectedSortOption.label}
+                </span>
+                <DownOutlined
+                  className={`supplier-rich-arrow ${sortPickerOpen ? "is-open" : ""}`}
+                />
+              </button>
+
+              {sortPickerOpen && (
+                <div
+                  className="supplier-rich-dropdown"
+                  role="listbox"
+                  aria-label="Group suppliers by"
+                >
+                  <div className="supplier-rich-kicker">GROUP BY</div>
+                  <div className="supplier-rich-list">
+                    {sortOptions.map((option) => {
+                      const isActive = option.value === sortBy;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          className={`supplier-rich-option ${isActive ? "is-active" : ""}`}
+                          onClick={() => {
+                            setSortBy(option.value);
+                            setPagination((prev) => ({ ...prev, current: 1 }));
+                            setSortPickerOpen(false);
+                          }}
+                        >
+                          <span className={`supplier-rich-ico tone-${option.tone}`}>
+                            {option.icon}
+                          </span>
+                          <span className="supplier-rich-name">{option.label}</span>
+                          {option.badge && (
+                            <span className={`supplier-rich-pill tone-${option.tone}`}>
+                              {option.badge}
+                            </span>
+                          )}
+                          {isActive && (
+                            <CheckOutlined className="supplier-rich-check" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="supplier-action-controls">
@@ -1047,6 +1260,7 @@ function SupplierPage() {
       </Modal>
 
       <Modal
+        className="supplier-profile-modal"
         title="Supplier Profile"
         open={Boolean(profileSupplier)}
         onCancel={() => setProfileSupplier(null)}

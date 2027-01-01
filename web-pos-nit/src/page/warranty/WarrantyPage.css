@@ -1196,7 +1196,7 @@
 .warranty-modal-cancel.ant-btn {
   height: 38px;
   padding: 0 18px;
-  border-radius: 10px !important;
+  border-radius: 5px !important;
   border-color: #dbe3ef !important;
   color: #334155 !important;
   font-weight: 600;
@@ -1205,7 +1205,7 @@
 .warranty-modal-submit.ant-btn-primary {
   height: 38px;
   padding: 0 20px;
-  border-radius: 10px !important;
+  border-radius: 5px !important;
   border: none !important;
   background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%) !important;
   box-shadow: 0 8px 18px -4px rgba(37, 99, 235, 0.45) !important;

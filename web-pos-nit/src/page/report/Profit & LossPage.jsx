@@ -1,17 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Button, Input, Modal, Table, message } from "antd";
+import { Alert, Button, Input, Modal, Pagination, Table, message } from "antd";
+import { DownloadOutlined, DownOutlined, FilterOutlined } from "@ant-design/icons";
 import {
   MdAccountBalanceWallet,
   MdAttachMoney,
   MdCalendarToday,
-  MdDownload,
+  MdClose,
   MdInventory2,
+  MdPictureAsPdf,
   MdReceiptLong,
+  MdTableView,
   MdTrendingUp,
 } from "react-icons/md";
+import * as XLSX from "xlsx";
+import { saveAs } from "file-saver";
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import MainPage from "../../component/layout/MainPage";
+import { configStore } from "../../store/configStore";
 import { request } from "../../util/helper";
 import "./Profit & LossPage.css";
 
@@ -49,6 +55,13 @@ const formatMoney = (value) => `$${Number(value || 0).toLocaleString("en-US", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 })}`;
+
+const resolveProductImage = (image, baseUrl) => {
+  if (!image) return "";
+  if (/^(https?:|data:|blob:)/i.test(image)) return image;
+  const origin = String(baseUrl || "").replace(/\/api\/?$/, "");
+  return `${origin}${image.startsWith("/") ? "" : "/"}${image}`;
+};
 
 const getMonthRange = () => {
   const endDate = toDateKey(new Date());
@@ -112,7 +125,9 @@ const summarizeRange = (orders, expenses, startDate, endDate) => {
             key: `${order.id ?? order.order_no ?? row.date}-${item.product_id ?? item.name}-${row.missingCostDetails.length}`,
             date: row.date,
             orderNo: order.order_no || `#${order.id || "—"}`,
-            productName: item.name || `Product #${item.product_id || "—"}`,
+            productId: item.product_id ?? null,
+            productName: item.name || item.product_name || `Product #${item.product_id || "—"}`,
+            image: item.image || item.product_image || "",
             quantity,
             revenue: Number(item.total) || quantity * (Number(item.price) || 0),
           });
@@ -203,35 +218,7 @@ const buildSmoothPath = (points) => {
   return d;
 };
 
-function Sparkline({ values, id, strokeColor = "#ffffff" }) {
-  const raw = values.length > 1 ? values : [0.2, 0.45, 0.35, ...(values.length ? values : [0.5]), 0.7];
-  const points = raw.slice(-12);
-  const max = Math.max(...points, 1);
-  const min = Math.min(...points, 0);
-  const spread = max - min || 1;
-  const coords = points.map((value, index) => ({
-    x: 2 + (index / Math.max(points.length - 1, 1)) * 74,
-    y: 26 - ((value - min) / spread) * 20,
-  }));
-  const line = buildSmoothPath(coords);
-  const last = coords[coords.length - 1];
-
-  return (
-    <svg className="profit-loss-sparkline" viewBox="0 0 78 32" aria-hidden="true">
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="rgba(255,255,255,0.34)" />
-          <stop offset="100%" stopColor="rgba(255,255,255,0.02)" />
-        </linearGradient>
-      </defs>
-      <path d={`${line} L ${last.x.toFixed(1)} 30 L ${coords[0].x.toFixed(1)} 30 Z`} fill={`url(#${id})`} />
-      <path d={line} fill="none" stroke={strokeColor} strokeWidth="2" strokeLinecap="round" />
-      <circle cx={last.x} cy={last.y} r="2.3" fill={strokeColor} />
-    </svg>
-  );
-}
-
-function MetricCard({ title, value, change, tone, icon: Icon, note, sparkValues, invertChange = false }) {
+function MetricCard({ title, value, change, tone, icon: Icon, note, invertChange = false }) {
   const isPositive = change !== null && (invertChange ? change <= 0 : change >= 0);
   return (
     <article className={`profit-loss-metric tone-${tone}`}>
@@ -247,11 +234,6 @@ function MetricCard({ title, value, change, tone, icon: Icon, note, sparkValues,
       </div>
       <div className="profit-loss-metric-middle">
         <div className="profit-loss-metric-value">{formatMoney(value)}</div>
-        <Sparkline
-          values={sparkValues}
-          id={`pl-spark-${tone}`}
-          strokeColor={tone === "net" ? "#6ee7b7" : "#ffffff"}
-        />
       </div>
       <div className="profit-loss-metric-bottom">
         <span>{title}</span>
@@ -634,6 +616,7 @@ function ProfitTrendChart({ rows }) {
 }
 
 function ProfitLossPage() {
+  const baseUrl = configStore((state) => state.baseUrl);
   const initialRange = useMemo(getMonthRange, []);
   const [startDate, setStartDate] = useState(initialRange.startDate);
   const [endDate, setEndDate] = useState(initialRange.endDate);
@@ -642,14 +625,36 @@ function ProfitLossPage() {
   const [orders, setOrders] = useState([]);
   const [previousOrders, setPreviousOrders] = useState([]);
   const [expenses, setExpenses] = useState([]);
+  const [products, setProducts] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [expenseLoading, setExpenseLoading] = useState(true);
   const [ordersError, setOrdersError] = useState("");
   const [expenseError, setExpenseError] = useState("");
   const [missingCostsOpen, setMissingCostsOpen] = useState(false);
+  const [missingCostsPage, setMissingCostsPage] = useState(1);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const requestId = useRef(0);
   const expenseRequestId = useRef(0);
+  const exportMenuRef = useRef(null);
   const loading = ordersLoading || expenseLoading;
+
+  useEffect(() => {
+    if (!exportMenuOpen) return undefined;
+    const handleOutside = (event) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setExportMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [exportMenuOpen]);
 
   const fetchRange = useCallback(async (range) => {
     const currentRequest = ++requestId.current;
@@ -693,7 +698,12 @@ function ProfitLossPage() {
   useEffect(() => {
     fetchRange(initialRange);
     fetchExpenses();
+    let active = true;
+    loadList("product", { is_list_all: 1 }).then((result) => {
+      if (active && Array.isArray(result.list)) setProducts(result.list);
+    });
     return () => {
+      active = false;
       requestId.current += 1;
       expenseRequestId.current += 1;
     };
@@ -715,10 +725,55 @@ function ProfitLossPage() {
   const previousTotals = useMemo(() => sumRows(previousRows), [previousRows]);
   const rangeLabel = `${formatDate(appliedRange.startDate, { month: "short", day: "numeric" })} – ${formatDate(appliedRange.endDate, { month: "short", day: "numeric", year: "numeric" })}`;
   const tableData = useMemo(() => [...currentRows].reverse(), [currentRows]);
-  const missingCostRows = useMemo(
-    () => currentRows.flatMap((row) => row.missingCostDetails || []),
-    [currentRows]
+  const productImageById = useMemo(
+    () => new Map(products.map((product) => [String(product.id), product.image || product.images?.[0] || ""])),
+    [products]
   );
+  const missingCostRows = useMemo(
+    () =>
+      currentRows.flatMap((row) =>
+        (row.missingCostDetails || []).map((detail) => ({
+          ...detail,
+          image: detail.image || productImageById.get(String(detail.productId ?? "")) || "",
+        }))
+      ),
+    [currentRows, productImageById]
+  );
+  const missingCostsPageSize = 6;
+  const missingCostsRangeStart = missingCostRows.length
+    ? (missingCostsPage - 1) * missingCostsPageSize + 1
+    : 0;
+  const missingCostsRangeEnd = Math.min(
+    missingCostsPage * missingCostsPageSize,
+    missingCostRows.length
+  );
+
+  const exportMissingCostsCsv = () => {
+    if (!missingCostRows.length) {
+      message.info("There are no missing cost rows to export.");
+      return;
+    }
+    const rows = [
+      ["Date", "Order ID", "Product", "Qty", "Revenue ($)", "Status"],
+      ...missingCostRows.map((row) => [
+        formatDate(row.date),
+        row.orderNo,
+        row.productName,
+        row.quantity,
+        Number(row.revenue || 0).toFixed(2),
+        "Missing Cost",
+      ]),
+    ];
+    const csv = rows
+      .map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(","))
+      .join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `missing-historical-cost-${appliedRange.startDate}-${appliedRange.endDate}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   const metrics = [
     { key: "sales", label: "Sales Revenue", icon: MdAttachMoney, tone: "revenue", note: "After discounts" },
@@ -767,35 +822,50 @@ function ProfitLossPage() {
     fetchRange(range);
   };
 
-  const exportCsv = () => {
-    const rows = [
-      ["Profit & Loss", `${appliedRange.startDate} to ${appliedRange.endDate}`],
-      ["Metric", "Period Total", "% of Revenue"],
-      ...metrics.map((metric) => [
-        metric.label,
-        totals[metric.key].toFixed(2),
-        `${(totals.sales ? (totals[metric.key] / totals.sales) * 100 : 0).toFixed(1)}%`,
-      ]),
-      [],
-      ["Date", "Sales Revenue", "Cost of Goods Sold", "Gross Profit", "Operating Expenses", "Net Profit"],
-      ...currentRows.map((row) => [
-        row.date,
-        row.sales.toFixed(2),
-        row.costOfGoodsSold.toFixed(2),
-        row.grossProfit.toFixed(2),
-        row.expenses.toFixed(2),
-        row.netProfit.toFixed(2),
-      ]),
+  const exportToExcel = () => {
+    if (!currentRows.length) {
+      message.info("There is no profit and loss data to export.");
+      return;
+    }
+
+    const summarySheet = XLSX.utils.json_to_sheet(
+      metrics.map((metric) => ({
+        Metric: metric.label,
+        "Period Total ($)": Number(totals[metric.key] || 0),
+        "% of Revenue": `${(totals.sales ? (totals[metric.key] / totals.sales) * 100 : 0).toFixed(1)}%`,
+      }))
+    );
+    summarySheet["!cols"] = [{ wch: 24 }, { wch: 18 }, { wch: 15 }];
+
+    const dailySheet = XLSX.utils.json_to_sheet(
+      currentRows.map((row) => ({
+        Date: row.date,
+        "Sales Revenue ($)": Number(row.sales || 0),
+        "Cost of Goods Sold ($)": Number(row.costOfGoodsSold || 0),
+        "Gross Profit ($)": Number(row.grossProfit || 0),
+        "Operating Expenses ($)": Number(row.expenses || 0),
+        "Net Profit ($)": Number(row.netProfit || 0),
+      }))
+    );
+    dailySheet["!cols"] = [
+      { wch: 14 },
+      { wch: 18 },
+      { wch: 22 },
+      { wch: 18 },
+      { wch: 22 },
+      { wch: 16 },
     ];
-    const csv = rows
-      .map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(","))
-      .join("\r\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `profit-loss-${appliedRange.startDate}-${appliedRange.endDate}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, summarySheet, "Summary");
+    XLSX.utils.book_append_sheet(workbook, dailySheet, "DailyBreakdown");
+    const buffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+    saveAs(
+      new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
+      `profit-loss-${appliedRange.startDate}-${appliedRange.endDate}.xlsx`
+    );
   };
 
   const exportPdf = () => {
@@ -864,7 +934,6 @@ function ProfitLossPage() {
               tone={metric.tone}
               icon={metric.icon}
               note={metric.note}
-              sparkValues={currentRows.map((row) => row[metric.key])}
               invertChange={metric.invertChange}
             />
           ))}
@@ -880,14 +949,14 @@ function ProfitLossPage() {
               <span>To</span>
               <Input type="date" aria-label="End date" value={endDate} min={startDate || undefined} onChange={(event) => setEndDate(event.target.value)} />
             </label>
-            <Button type="primary" className="profit-loss-filter-button" onClick={applyFilter} loading={loading}>Apply dates</Button>
+            <Button type="primary" icon={<FilterOutlined />} className="profit-loss-filter-button" onClick={applyFilter} loading={loading}>Filter</Button>
           </div>
           <div className="profit-loss-presets" aria-label="Quick date ranges">
             {[
               { label: "Today", value: "today" },
-              { label: "Last 7 days", value: "7days" },
-              { label: "Last 30 days", value: "30days" },
-              { label: "This month", value: "month" },
+              { label: "Last 7 Days", value: "7days" },
+              { label: "Last 30 Days", value: "30days" },
+              { label: "This Month", value: "month" },
             ].map((preset) => (
               <button
                 key={preset.value}
@@ -933,7 +1002,10 @@ function ProfitLossPage() {
                   <Button
                     size="small"
                     className="profit-loss-review-btn"
-                    onClick={() => setMissingCostsOpen(true)}
+                    onClick={() => {
+                      setMissingCostsPage(1);
+                      setMissingCostsOpen(true);
+                    }}
                   >
                     Review missing costs →
                   </Button>
@@ -956,8 +1028,67 @@ function ProfitLossPage() {
                     <p>Daily activity overview for {rangeLabel}</p>
                   </div>
                   <div className="profit-loss-export-actions">
-                    <Button icon={<MdDownload />} onClick={exportCsv} disabled={loading}>CSV</Button>
-                    <Button icon={<MdDownload />} onClick={exportPdf} disabled={loading}>PDF</Button>
+                    <div className="profit-loss-export-wrap" ref={exportMenuRef}>
+                      <button
+                        type="button"
+                        className={`profit-loss-export-trigger ${exportMenuOpen ? "is-open" : ""}`}
+                        aria-haspopup="menu"
+                        aria-expanded={exportMenuOpen}
+                        disabled={loading}
+                        onClick={() => setExportMenuOpen((open) => !open)}
+                      >
+                        <DownloadOutlined style={{ fontSize: 15 }} aria-hidden="true" />
+                        <span>Export Data</span>
+                        <DownOutlined
+                          style={{ fontSize: 11 }}
+                          className={`profit-loss-export-chevron ${exportMenuOpen ? "is-open" : ""}`}
+                          aria-hidden="true"
+                        />
+                      </button>
+
+                      {exportMenuOpen && (
+                        <div
+                          className="profit-loss-export-menu"
+                          role="menu"
+                          aria-label="Export profit and loss"
+                        >
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="profit-loss-export-option"
+                            onClick={() => {
+                              setExportMenuOpen(false);
+                              exportToExcel();
+                            }}
+                          >
+                            <span className="profit-loss-export-ico is-excel" aria-hidden="true">
+                              <MdTableView />
+                            </span>
+                            <span className="profit-loss-export-option-text">
+                              <strong>Export as Excel</strong>
+                              <small>Spreadsheet format (.xlsx)</small>
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="profit-loss-export-option"
+                            onClick={() => {
+                              setExportMenuOpen(false);
+                              exportPdf();
+                            }}
+                          >
+                            <span className="profit-loss-export-ico is-pdf" aria-hidden="true">
+                              <MdPictureAsPdf />
+                            </span>
+                            <span className="profit-loss-export-option-text">
+                              <strong>Export as PDF</strong>
+                              <small>Printable document (.pdf)</small>
+                            </span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
                 <div className="profit-loss-chart-subbar">
@@ -980,29 +1111,137 @@ function ProfitLossPage() {
             </section>
 
             <Modal
-              title="Sold Lines Missing Historical Cost"
+              className="pl-missing-cost-modal"
+              title={null}
               open={missingCostsOpen}
               onCancel={() => setMissingCostsOpen(false)}
-              footer={[
-                <Button key="close" type="primary" onClick={() => setMissingCostsOpen(false)}>
-                  Close
-                </Button>,
-              ]}
-              width={680}
+              footer={null}
+              closeIcon={<MdClose />}
+              centered
+              width={780}
+              destroyOnHidden
             >
-              <Table
-                size="small"
-                rowKey="key"
-                dataSource={missingCostRows}
-                pagination={{ pageSize: 6, showSizeChanger: false }}
-                columns={[
-                  { title: "Date", dataIndex: "date", key: "date", render: (v) => formatDate(v) },
-                  { title: "Order", dataIndex: "orderNo", key: "orderNo" },
-                  { title: "Product", dataIndex: "productName", key: "productName" },
-                  { title: "Qty", dataIndex: "quantity", key: "quantity", align: "right" },
-                  { title: "Revenue", dataIndex: "revenue", key: "revenue", align: "right", render: formatMoney },
-                ]}
-              />
+              <div className="pl-missing-head">
+                <h3>Sold Lines Missing Historical Cost</h3>
+                <div className="pl-missing-subrow">
+                  <span>
+                    {missingCostRows.length}{" "}
+                    {missingCostRows.length === 1 ? "Record" : "Records"} Requiring Review
+                  </span>
+                  <span className="pl-missing-badge">Needs Historical Cost</span>
+                </div>
+              </div>
+
+              <div className="pl-missing-table-wrap">
+                <Table
+                  className="pl-missing-table"
+                  size="small"
+                  rowKey="key"
+                  dataSource={missingCostRows}
+                  pagination={{
+                    current: missingCostsPage,
+                    pageSize: missingCostsPageSize,
+                    showSizeChanger: false,
+                    onChange: setMissingCostsPage,
+                  }}
+                  columns={[
+                    {
+                      title: "DATE",
+                      dataIndex: "date",
+                      key: "date",
+                      sorter: (a, b) => String(a.date || "").localeCompare(String(b.date || "")),
+                      render: (v) => (
+                        <span className="pl-missing-date-cell">
+                          <MdCalendarToday aria-hidden="true" />
+                          <span>{formatDate(v)}</span>
+                        </span>
+                      ),
+                    },
+                    {
+                      title: "ORDER ID",
+                      dataIndex: "orderNo",
+                      key: "orderNo",
+                      sorter: (a, b) => String(a.orderNo || "").localeCompare(String(b.orderNo || "")),
+                      render: (v) => <span className="pl-missing-order-pill">{v}</span>,
+                    },
+                    {
+                      title: "PRODUCT",
+                      dataIndex: "productName",
+                      key: "productName",
+                      sorter: (a, b) =>
+                        String(a.productName || "").localeCompare(String(b.productName || "")),
+                      render: (v, record) => {
+                        const imgSrc = resolveProductImage(record.image, baseUrl);
+                        return (
+                          <span className="pl-missing-product-cell">
+                            <span className="pl-missing-thumb">
+                              {imgSrc ? (
+                                <img src={imgSrc} alt={v || ""} loading="lazy" />
+                              ) : (
+                                <MdInventory2 aria-hidden="true" />
+                              )}
+                            </span>
+                            <strong>{v}</strong>
+                          </span>
+                        );
+                      },
+                    },
+                    {
+                      title: "QTY",
+                      dataIndex: "quantity",
+                      key: "quantity",
+                      align: "right",
+                      sorter: (a, b) => (Number(a.quantity) || 0) - (Number(b.quantity) || 0),
+                      render: (v) => <span className="pl-missing-qty">{v}</span>,
+                    },
+                    {
+                      title: "REVENUE",
+                      dataIndex: "revenue",
+                      key: "revenue",
+                      align: "right",
+                      sorter: (a, b) => (Number(a.revenue) || 0) - (Number(b.revenue) || 0),
+                      render: (v) => (
+                        <strong className="pl-missing-revenue">{formatMoney(v)}</strong>
+                      ),
+                    },
+                    {
+                      title: "STATUS",
+                      key: "status",
+                      render: () => (
+                        <span className="pl-missing-status-pill">
+                          <i aria-hidden="true" /> Missing Cost
+                        </span>
+                      ),
+                    },
+                  ]}
+                />
+                {missingCostRows.length > 0 && (
+                  <div className="pl-missing-showing">
+                    Showing {missingCostsRangeStart}–{missingCostsRangeEnd} of{" "}
+                    {missingCostRows.length} entries
+                  </div>
+                )}
+              </div>
+
+              <div className="pl-missing-footer">
+                <Button className="pl-missing-btn-cancel" onClick={() => setMissingCostsOpen(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  className="pl-missing-btn-export"
+                  icon={<DownloadOutlined />}
+                  onClick={exportMissingCostsCsv}
+                >
+                  Export
+                </Button>
+                <Button
+                  className="pl-missing-btn-close"
+                  type="primary"
+                  onClick={() => setMissingCostsOpen(false)}
+                >
+                  Close
+                </Button>
+              </div>
             </Modal>
 
             <section className="profit-loss-panel profit-loss-table-panel">

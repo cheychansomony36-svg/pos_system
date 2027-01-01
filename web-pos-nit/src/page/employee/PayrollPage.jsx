@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { DownloadOutlined, DownOutlined } from "@ant-design/icons";
+import { CheckOutlined, DownloadOutlined, DownOutlined, FilterOutlined } from "@ant-design/icons";
 import {
   Avatar,
   Alert,
@@ -21,12 +21,19 @@ import dayjs from "dayjs";
 import {
   MdAccountBalanceWallet,
   MdAdd,
+  MdAddCircleOutline,
   MdCardGiftcard,
+  MdCalendarToday,
+  MdCheckCircleOutline,
   MdDelete,
   MdEdit,
-  MdFilterAlt,
+  MdEditNote,
+  MdHourglassEmpty,
+  MdMonetizationOn,
+  MdOutlineAccountCircle,
   MdPayments,
   MdPictureAsPdf,
+  MdRemoveCircleOutline,
   MdSearch,
   MdTableChart,
   MdTableView,
@@ -120,6 +127,8 @@ function PayrollPage() {
   const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportMenuRef = useRef(null);
+  const [monthPickerOpen, setMonthPickerOpen] = useState(false);
+  const monthPickerRef = useRef(null);
 
   useEffect(() => {
     if (!exportMenuOpen) return undefined;
@@ -138,6 +147,27 @@ function PayrollPage() {
       document.removeEventListener("keydown", handleEscape);
     };
   }, [exportMenuOpen]);
+
+  useEffect(() => {
+    if (!monthPickerOpen) return undefined;
+    const handleOutside = (event) => {
+      if (
+        monthPickerRef.current &&
+        !monthPickerRef.current.contains(event.target)
+      ) {
+        setMonthPickerOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setMonthPickerOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [monthPickerOpen]);
   const [appliedFilters, setAppliedFilters] = useState(() => ({
     searchText: "",
     month: dayjs().format("YYYY-MM"),
@@ -306,6 +336,29 @@ function PayrollPage() {
     });
     setPagination((prev) => ({ ...prev, current: 1 }));
   };
+
+  const monthPickerOptions = (() => {
+    const monthKeys = new Set();
+    const current = dayjs();
+    for (let offset = -12; offset <= 12; offset += 1) {
+      monthKeys.add(current.add(offset, "month").format("YYYY-MM"));
+    }
+    payroll.forEach((record) => {
+      const month = getPayrollMonth(record);
+      if (month) monthKeys.add(dayjs(month).isValid() ? dayjs(month).format("YYYY-MM") : String(month).slice(0, 7));
+    });
+    return [
+      { value: null, label: "All Months", badge: "All" },
+      ...Array.from(monthKeys)
+        .filter(Boolean)
+        .sort((a, b) => b.localeCompare(a))
+        .map((key) => ({
+          value: key,
+          label: dayjs(`${key}-01`).format("MMM YYYY"),
+          badge: `${payroll.filter((record) => String(getPayrollMonth(record)).startsWith(key)).length} Records`,
+        })),
+    ];
+  })();
 
   const searchTerm = appliedFilters.searchText.trim().toLowerCase();
   const filteredPayroll = payroll.filter((record) => {
@@ -511,7 +564,7 @@ function PayrollPage() {
                   Net salary for {appliedFilters.month ? formatMonth(appliedFilters.month) : "all months"}
                 </div>
               </div>
-              <PayrollSparkline points="M 3 23 C 16 19, 24 12, 36 16 C 48 20, 58 8, 74 5" />
+              {/* <PayrollSparkline points="M 3 23 C 16 19, 24 12, 36 16 C 48 20, 58 8, 74 5" /> */}
             </div>
             <div className="payroll-summary-pills">
               <span className="payroll-summary-pill">+12% MoM</span>
@@ -533,7 +586,7 @@ function PayrollPage() {
                   Across {employeeCount} {employeeCount === 1 ? "employee" : "employees"}
                 </div>
               </div>
-              <PayrollSparkline points="M 3 24 C 15 21, 25 14, 37 16 C 50 18, 59 9, 74 5" />
+              {/* <PayrollSparkline points="M 3 24 C 15 21, 25 14, 37 16 C 50 18, 59 9, 74 5" /> */}
             </div>
             <div className="payroll-summary-pills">
               <span className="payroll-summary-pill">
@@ -554,7 +607,7 @@ function PayrollPage() {
                 <div className="payroll-summary-value">{formatMoney(totalAllowances)}</div>
                 <div className="payroll-summary-sub">Bonus &amp; benefits</div>
               </div>
-              <PayrollSparkline points="M 3 25 C 16 20, 26 11, 38 14 C 52 17, 62 9, 74 5" />
+              {/* <PayrollSparkline points="M 3 25 C 16 20, 26 11, 38 14 C 52 17, 62 9, 74 5" /> */}
             </div>
             <div className="payroll-summary-pills">
               <span className="payroll-summary-pill">
@@ -575,13 +628,13 @@ function PayrollPage() {
                 <div className="payroll-summary-value">{formatMoney(totalDeductions)}</div>
                 <div className="payroll-summary-sub">Taxes &amp; withholding</div>
               </div>
-              <PayrollSparkline
+              {/* <PayrollSparkline
                 points={
                   totalDeductions > 0
                     ? "M 3 14 C 18 16, 30 22, 46 19 C 58 17, 66 24, 74 22"
                     : "M 3 24 L 38 24 L 58 22 L 74 22"
                 }
-              />
+              /> */}
             </div>
             <div className="payroll-summary-pills">
               <span className="payroll-summary-pill">
@@ -609,21 +662,76 @@ function PayrollPage() {
               onPressEnter={applyFilters}
               className="payroll-search"
             />
-            <DatePicker
-              picker="month"
-              allowClear
-              format="MMM YYYY"
-              placeholder="All months"
-              value={selectedMonth}
-              onChange={(value) => setSelectedMonth(value)}
-              className="payroll-month-picker"
-            />
+            {/* <div className="payroll-period-picker" ref={monthPickerRef}>
+              <button
+                type="button"
+                className={`payroll-period-trigger ${
+                  monthPickerOpen ? "is-open" : ""
+                }`}
+                onClick={() => setMonthPickerOpen((prev) => !prev)}
+                aria-haspopup="listbox"
+                aria-expanded={monthPickerOpen}
+              >
+                <span className="payroll-period-text">
+                  {selectedMonth ? selectedMonth.format("MMM YYYY") : "All Months"}
+                </span>
+                <DownOutlined className="payroll-period-arrow" />
+              </button>
+
+              {monthPickerOpen && (
+                <div
+                  className="payroll-period-dropdown"
+                  role="listbox"
+                  aria-label="Select payroll date period"
+                >
+                  {monthPickerOptions.map((option) => {
+                    const isActive =
+                      option.value === null
+                        ? selectedMonth === null
+                        : selectedMonth?.format("YYYY-MM") === option.value;
+                    return (
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={isActive}
+                        key={option.value ?? "all"}
+                        className={`payroll-period-option ${
+                          isActive ? "is-active" : ""
+                        }`}
+                        onClick={() => {
+                          setSelectedMonth(
+                            option.value ? dayjs(`${option.value}-01`) : null
+                          );
+                          setAppliedFilters((prev) => ({
+                            ...prev,
+                            month: option.value,
+                            searchText,
+                          }));
+                          setMonthPickerOpen(false);
+                          setPagination((prev) => ({ ...prev, current: 1 }));
+                        }}
+                      >
+                        <span className="payroll-period-option-icon">
+                          <MdCalendarToday size={16} />
+                        </span>
+                        <span className="payroll-period-option-name">
+                          {option.label}
+                        </span>
+                        <span className="payroll-period-option-badge">
+                          {option.badge}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div> */}
           </div>
           <div className="payroll-action-controls">
             <Button
               className="payroll-filter-button"
               type="primary"
-              icon={<MdFilterAlt />}
+              icon={<FilterOutlined />}
               onClick={applyFilters}
             >
               Filter
@@ -695,14 +803,22 @@ function PayrollPage() {
         </section>
 
       <Modal
-        title={editingId === null ? "New Payroll" : "Edit Payroll"}
+        title={null}
+        className="payroll-form-modal"
         open={visible}
         onCancel={closeModal}
         footer={null}
-        width={760}
+        width={720}
+        centered
         forceRender
       >
-        <Form form={form} layout="vertical" onFinish={savePayroll}>
+        <div className="payroll-modal-head">
+          <span className="payroll-modal-badge" aria-hidden="true">
+            <MdPayments />
+          </span>
+          <h3>{editingId === null ? "New Payroll" : "Edit Payroll"}</h3>
+        </div>
+        <Form form={form} layout="vertical" onFinish={savePayroll} className="payroll-modal-form">
           {editingPaid && (
             <Alert
               type="warning"
@@ -714,37 +830,110 @@ function PayrollPage() {
           <Row gutter={16}>
             <Col xs={24} md={12}>
               <Form.Item name="employee_id" label="Employee" rules={[{ required: true, message: "Please select an employee." }]}>
-                <Select showSearch placeholder="Select employee" optionFilterProp="label" options={employeeOptions} />
+                <Select
+                  showSearch
+                  placeholder="Select employee"
+                  optionFilterProp="label"
+                  prefix={<MdOutlineAccountCircle className="payroll-input-ico" />}
+                  options={employeeOptions}
+                />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
               <Form.Item name="payroll_month" label="Month" rules={[{ required: true, message: "Please select a month." }]}>
-                <DatePicker picker="month" format="MMM YYYY" style={{ width: "100%" }} />
+                <DatePicker
+                  picker="month"
+                  format="MMM YYYY"
+                  prefix={<MdCalendarToday className="payroll-input-ico" />}
+                  style={{ width: "100%" }}
+                />
               </Form.Item>
             </Col>
             <Col xs={24} md={8}>
               <Form.Item name="base_salary" label="Base Salary" initialValue={0}>
-                <InputNumber min={0} precision={2} prefix="$" style={{ width: "100%" }} />
+                <InputNumber
+                  min={0}
+                  precision={2}
+                  className="payroll-money-input"
+                  prefix={
+                    <span className="payroll-money-prefix">
+                      <MdPayments className="payroll-input-ico" />
+                      <span>$</span>
+                    </span>
+                  }
+                  style={{ width: "100%" }}
+                />
               </Form.Item>
             </Col>
             <Col xs={24} md={8}>
               <Form.Item name="allowance" label="Allowance" initialValue={0}>
-                <InputNumber min={0} precision={2} prefix="$" style={{ width: "100%" }} />
+                <InputNumber
+                  min={0}
+                  precision={2}
+                  className="payroll-money-input"
+                  prefix={
+                    <span className="payroll-money-prefix">
+                      <MdAddCircleOutline className="payroll-input-ico" />
+                      <span>$</span>
+                    </span>
+                  }
+                  style={{ width: "100%" }}
+                />
               </Form.Item>
             </Col>
             <Col xs={24} md={8}>
               <Form.Item name="deduction" label="Deduction" initialValue={0}>
-                <InputNumber min={0} precision={2} prefix="$" style={{ width: "100%" }} />
+                <InputNumber
+                  min={0}
+                  precision={2}
+                  className="payroll-money-input"
+                  prefix={
+                    <span className="payroll-money-prefix">
+                      <MdRemoveCircleOutline className="payroll-input-ico" />
+                      <span>$</span>
+                    </span>
+                  }
+                  style={{ width: "100%" }}
+                />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
               <Form.Item name="status" label="Status" rules={[{ required: true, message: "Please select a status." }]}>
                 <Select
                   disabled={editingPaid}
+                  className="payroll-status-select"
                   options={[
-                    { value: 0, label: "Pending" },
-                    { value: 2, label: "Approved" },
-                    ...(editingId === null ? [] : [{ value: 1, label: "Paid" }]),
+                    {
+                      value: 0,
+                      label: (
+                        <span className="payroll-status-opt">
+                          <MdHourglassEmpty className="payroll-status-opt-ico is-pending" />
+                          <span className="payroll-status-opt-pill is-pending">Pending</span>
+                        </span>
+                      ),
+                    },
+                    {
+                      value: 2,
+                      label: (
+                        <span className="payroll-status-opt">
+                          <MdCheckCircleOutline className="payroll-status-opt-ico is-approved" />
+                          <span className="payroll-status-opt-pill is-approved">Approved</span>
+                        </span>
+                      ),
+                    },
+                    ...(editingId === null
+                      ? []
+                      : [
+                          {
+                            value: 1,
+                            label: (
+                              <span className="payroll-status-opt">
+                                <MdCheckCircleOutline className="payroll-status-opt-ico is-paid" />
+                                <span className="payroll-status-opt-pill is-paid">Paid</span>
+                              </span>
+                            ),
+                          },
+                        ]),
                   ]}
                 />
               </Form.Item>
@@ -754,14 +943,24 @@ function PayrollPage() {
                 <Form.Item noStyle shouldUpdate>
                   {() => {
                     const values = form.getFieldsValue();
+                    const netAmount =
+                      numberValue(values.base_salary) +
+                      numberValue(values.allowance) -
+                      numberValue(values.deduction);
                     return (
                       <Input
                         readOnly
-                        value={formatMoney(
-                          numberValue(values.base_salary) +
-                            numberValue(values.allowance) -
-                            numberValue(values.deduction)
-                        )}
+                        className="payroll-net-input"
+                        prefix={
+                          <span className="payroll-net-prefix">
+                            <MdMonetizationOn className="payroll-net-ico" />
+                            <span>$</span>
+                          </span>
+                        }
+                        value={netAmount.toLocaleString("en-US", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
                       />
                     );
                   }}
@@ -770,18 +969,25 @@ function PayrollPage() {
             </Col>
             <Col span={24}>
               <Form.Item name="remark" label="Remark">
-                <Input.TextArea rows={3} maxLength={255} placeholder="Payroll note" />
+                <div className="payroll-textarea-wrap">
+                  <MdEditNote className="payroll-textarea-ico" aria-hidden="true" />
+                  <Input.TextArea rows={3} maxLength={255} placeholder="Payroll note..." />
+                </div>
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item>
-            <Space>
-              <Button onClick={closeModal}>Cancel</Button>
-              <Button className="payroll-primary-button" type="primary" htmlType="submit" loading={loading}>
-                {editingId === null ? "Save" : "Update"}
-              </Button>
-            </Space>
-          </Form.Item>
+          <div className="payroll-modal-footer">
+            <Button className="payroll-modal-cancel" onClick={closeModal}>Cancel</Button>
+            <Button
+              className="payroll-modal-submit"
+              type="primary"
+              htmlType="submit"
+              icon={<CheckOutlined />}
+              loading={loading}
+            >
+              {editingId === null ? "Save Payroll" : "Update Payroll"}
+            </Button>
+          </div>
         </Form>
       </Modal>
 

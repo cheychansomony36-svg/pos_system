@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { DownloadOutlined, DownOutlined } from "@ant-design/icons";
+import { CheckOutlined, DownloadOutlined, DownOutlined, FilterOutlined } from "@ant-design/icons";
 import {
   Avatar,
   Button,
@@ -17,20 +17,27 @@ import {
 } from "antd";
 import {
   MdAdd,
+  MdBadge,
+  MdCalendarToday,
   MdCheckCircleOutline,
   MdDelete,
   MdEdit,
+  MdEmail,
   MdErrorOutline,
-  MdFilterAlt,
+  MdFormatListBulleted,
   MdGroup,
+  MdLocationOn,
   MdPayments,
+  MdPersonOutline,
+  MdPhone,
   MdPictureAsPdf,
   MdSearch,
   MdTableChart,
   MdTableView,
-  MdUpload,
+  MdWorkOutline,
 } from "react-icons/md";
 import MainPage from "../../component/layout/MainPage";
+import StatusSelectField from "../../component/common/StatusSelectField";
 import { isGmailAddress, request } from "../../util/helper";
 import "./EmployeePage.css";
 import * as XLSX from "xlsx";
@@ -316,6 +323,35 @@ function EmployeePage() {
       document.removeEventListener("keydown", handleEscape);
     };
   }, [exportMenuOpen]);
+
+  useEffect(() => {
+    const handleOutside = (event) => {
+      if (
+        genderPickerRef.current &&
+        !genderPickerRef.current.contains(event.target)
+      ) {
+        setGenderPickerOpen(false);
+      }
+      if (
+        statusPickerRef.current &&
+        !statusPickerRef.current.contains(event.target)
+      ) {
+        setStatusPickerOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setGenderPickerOpen(false);
+        setStatusPickerOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [importing, setImporting] = useState(false);
@@ -324,6 +360,10 @@ function EmployeePage() {
   const [searchText, setSearchText] = useState("");
   const [selectedGender, setSelectedGender] = useState(null);
   const [selectedStatus, setSelectedStatus] = useState(null);
+  const [genderPickerOpen, setGenderPickerOpen] = useState(false);
+  const [statusPickerOpen, setStatusPickerOpen] = useState(false);
+  const genderPickerRef = useRef(null);
+  const statusPickerRef = useRef(null);
   const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
   const [appliedFilters, setAppliedFilters] = useState({
     searchText: "",
@@ -492,6 +532,65 @@ function EmployeePage() {
       Number(employee.status) === appliedFilters.status;
     return matchesSearch && matchesGender && matchesStatus;
   });
+
+  const genderFilterOptions = [
+    {
+      value: null,
+      label: "All Genders",
+      triggerLabel: "All Genders",
+      badge: `${employees.length} All`,
+      tone: "all",
+      symbol: "all",
+    },
+    {
+      value: 1,
+      label: "Male",
+      triggerLabel: "Male",
+      badge: `${employees.filter((employee) => Number(employee.gender) === 1).length} Male`,
+      tone: "male",
+      symbol: "male",
+    },
+    {
+      value: 0,
+      label: "Female",
+      triggerLabel: "Female",
+      badge: `${employees.filter((employee) => Number(employee.gender) === 0).length} Female`,
+      tone: "female",
+      symbol: "female",
+    },
+  ];
+
+  const selectedGenderOption =
+    genderFilterOptions.find((option) => option.value === selectedGender) ||
+    genderFilterOptions[0];
+
+  const statusFilterOptions = [
+    {
+      value: null,
+      label: "All Statuses",
+      triggerLabel: "All",
+      badge: `${employees.length} ${employees.length === 1 ? "Staff" : "Staff"}`,
+      tone: "all",
+    },
+    {
+      value: 1,
+      label: "Active",
+      triggerLabel: "Active",
+      badge: `${activeEmployees} Active`,
+      tone: "active",
+    },
+    {
+      value: 0,
+      label: "Inactive",
+      triggerLabel: "Inactive",
+      badge: `${inactiveEmployees} Inactive`,
+      tone: "inactive",
+    },
+  ];
+
+  const selectedStatusOption =
+    statusFilterOptions.find((option) => option.value === selectedStatus) ||
+    statusFilterOptions[0];
   const exportToExcel = () => {
     const headers = [
       "No",
@@ -728,7 +827,7 @@ function EmployeePage() {
             <div className="employee-summary-value">{employees.length} Staff</div>
             <div className="employee-summary-foot">
               <span>Registered staff</span>
-              <EmployeeSparkline points="M 3 23 C 16 19, 24 12, 36 16 C 48 20, 58 8, 74 5" />
+              {/* <EmployeeSparkline points="M 3 23 C 16 19, 24 12, 36 16 C 48 20, 58 8, 74 5" /> */}
             </div>
           </article>
 
@@ -747,7 +846,7 @@ function EmployeePage() {
             <div className="employee-summary-value">{activeEmployees} Active</div>
             <div className="employee-summary-foot">
               <span>{activePercentage}% of workforce</span>
-              <EmployeeSparkline points="M 3 24 C 15 21, 25 14, 37 16 C 50 18, 59 9, 74 5" />
+              {/* <EmployeeSparkline points="M 3 24 C 15 21, 25 14, 37 16 C 50 18, 59 9, 74 5" /> */}
             </div>
           </article>
 
@@ -764,7 +863,7 @@ function EmployeePage() {
             <div className="employee-summary-value">{inactiveEmployees} On Leave</div>
             <div className="employee-summary-foot">
               <span>On leave / suspended</span>
-              <EmployeeSparkline points="M 3 24 C 17 22, 28 18, 40 13 C 54 17, 62 9, 74 5" />
+              {/* <EmployeeSparkline points="M 3 24 C 17 22, 28 18, 40 13 C 54 17, 62 9, 74 5" /> */}
             </div>
           </article>
 
@@ -786,7 +885,7 @@ function EmployeePage() {
             </div>
             <div className="employee-summary-foot">
               <span>Base salaries total</span>
-              <EmployeeSparkline points="M 3 25 C 16 20, 26 16, 38 14 C 52 12, 60 8, 74 5" />
+              {/* <EmployeeSparkline points="M 3 25 C 16 20, 26 16, 38 14 C 52 12, 60 8, 74 5" /> */}
             </div>
           </article>
         </section>
@@ -809,34 +908,143 @@ function EmployeePage() {
               onPressEnter={applyFilters}
               className="employee-search"
             />
-            <Select
-              allowClear
-              placeholder="All Genders"
-              value={selectedGender}
-              onChange={(value) => setSelectedGender(value ?? null)}
-              className="employee-filter-select"
-              aria-label="Filter by gender"
-              options={[
-                { label: "Male", value: 1 },
-                { label: "Female", value: 0 },
-              ]}
-            />
-            <Select
-              allowClear
-              placeholder="All Statuses"
-              value={selectedStatus}
-              onChange={(value) => setSelectedStatus(value ?? null)}
-              className="employee-filter-select"
-              aria-label="Filter by status"
-              options={[
-                { label: "Active", value: 1 },
-                { label: "Inactive", value: 0 },
-              ]}
-            />
+            <div className="employee-picker-wrap" ref={genderPickerRef}>
+              <button
+                type="button"
+                className={`employee-picker-trigger ${
+                  genderPickerOpen ? "is-open" : ""
+                }`}
+                onClick={() => {
+                  setGenderPickerOpen((prev) => !prev);
+                  setStatusPickerOpen(false);
+                }}
+                aria-haspopup="listbox"
+                aria-expanded={genderPickerOpen}
+              >
+                <span className="employee-picker-trigger-icon tone-gender">
+                  <MdGroup size={17} />
+                </span>
+                <span className="employee-picker-trigger-text">
+                  {selectedGenderOption.triggerLabel}
+                </span>
+                <DownOutlined className="employee-picker-arrow" />
+              </button>
+
+              {genderPickerOpen && (
+                <div
+                  className="employee-picker-dropdown employee-gender-dropdown"
+                  role="listbox"
+                  aria-label="Filter by gender"
+                >
+                  {genderFilterOptions.map((option) => {
+                    const isActive = option.value === selectedGender;
+                    return (
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={isActive}
+                        key={option.value ?? "all"}
+                        className={`employee-picker-option ${
+                          isActive ? "is-active" : ""
+                        }`}
+                        onClick={() => {
+                          setSelectedGender(option.value);
+                          setGenderPickerOpen(false);
+                        }}
+                      >
+                        <span className={`employee-picker-option-icon tone-${option.tone}`}>
+                          {option.symbol === "male"
+                            ? "♂"
+                            : option.symbol === "female"
+                              ? "♀"
+                              : <MdGroup size={16} />}
+                        </span>
+                        <span className="employee-picker-option-name">
+                          {option.label}
+                        </span>
+                        <span className={`employee-picker-option-badge tone-${option.tone}`}>
+                          {option.badge}
+                        </span>
+                        {isActive && (
+                          <MdCheckCircleOutline className="employee-picker-check" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="employee-picker-wrap" ref={statusPickerRef}>
+              <button
+                type="button"
+                className={`employee-picker-trigger employee-status-picker-trigger ${
+                  statusPickerOpen ? "is-open" : ""
+                }`}
+                onClick={() => {
+                  setStatusPickerOpen((prev) => !prev);
+                  setGenderPickerOpen(false);
+                }}
+                aria-haspopup="listbox"
+                aria-expanded={statusPickerOpen}
+              >
+                <span className="employee-picker-trigger-text">
+                  Status: {selectedStatusOption.triggerLabel}
+                </span>
+                <DownOutlined className="employee-picker-arrow" />
+              </button>
+
+              {statusPickerOpen && (
+                <div
+                  className="employee-status-dropdown"
+                  role="dialog"
+                  aria-label="Filter by status"
+                >
+                  <div className="employee-status-kicker">FILTER BY STATUS</div>
+                  <div className="employee-status-list" role="listbox">
+                    {statusFilterOptions.map((option) => {
+                      const isActive = option.value === selectedStatus;
+                      return (
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          key={option.value ?? "all"}
+                          className={`employee-status-option ${
+                            isActive ? "is-active" : ""
+                          }`}
+                          onClick={() => {
+                            setSelectedStatus(option.value);
+                            setStatusPickerOpen(false);
+                          }}
+                        >
+                          <span className={`employee-status-ico tone-${option.tone}`}>
+                            {option.tone === "active"
+                              ? <MdCheckCircleOutline aria-hidden="true" />
+                              : option.tone === "inactive"
+                                ? <MdErrorOutline aria-hidden="true" />
+                                : <MdFormatListBulleted aria-hidden="true" />}
+                          </span>
+                          <span className="employee-status-name">
+                            {option.label}
+                          </span>
+                          <span className={`employee-status-pill tone-${option.tone}`}>
+                            {option.badge}
+                          </span>
+                          <span className="employee-status-check" aria-hidden="true">
+                            {isActive && <CheckOutlined />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
             <Button
               className="employee-filter-button"
               type="primary"
-              icon={<MdFilterAlt />}
+              icon={<FilterOutlined />}
               onClick={applyFilters}
             >
               Filter
@@ -853,7 +1061,7 @@ function EmployeePage() {
             />
             <Button
               className="employee-secondary-button"
-              icon={<MdUpload className="employee-import-icon" />}
+              icon={<DownloadOutlined className="employee-import-icon" />}
               onClick={() => importInputRef.current?.click()}
               loading={importing}
               disabled={loading}
@@ -927,18 +1135,30 @@ function EmployeePage() {
         </section>
 
       <Modal
-        title={editingId === null ? "New Employee" : "Edit Employee"}
+        title={null}
+        className="employee-form-modal"
         open={visible}
         onCancel={closeModal}
         footer={null}
-        width={760}
+        width={680}
+        centered
         forceRender
       >
-        <Form form={form} layout="vertical" onFinish={saveEmployee}>
+        <div className="employee-modal-head">
+          <span className="employee-modal-badge" aria-hidden="true">
+            <MdBadge />
+          </span>
+          <h3>{editingId === null ? "New Employee" : "Edit Employee"}</h3>
+        </div>
+        <Form form={form} layout="vertical" onFinish={saveEmployee} className="employee-modal-form">
           <Row gutter={16}>
             <Col xs={24} md={12}>
               <Form.Item name="firstname" label="First Name" rules={[{ required: true, message: "Please enter a first name." }]}>
-                <Input maxLength={255} />
+                <Input
+                  prefix={<MdPersonOutline className="employee-input-ico" />}
+                  placeholder="First Name"
+                  maxLength={255}
+                />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
@@ -948,22 +1168,50 @@ function EmployeePage() {
             </Col>
             <Col xs={24} md={12}>
               <Form.Item name="card_id" label="Card ID" rules={[{ required: true, message: "Please enter a card ID." }]}>
-                <Input maxLength={120} />
+                <Input
+                  prefix={<MdBadge className="employee-input-ico" />}
+                  maxLength={120}
+                />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
               <Form.Item name="dob" label="Date of Birth" rules={[{ required: true, message: "Please enter a date of birth." }]}>
-                <Input type="date" />
+                <Input
+                  type="date"
+                  prefix={<MdCalendarToday className="employee-input-ico is-purple" />}
+                />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
               <Form.Item name="gender" label="Gender" rules={[{ required: true, message: "Please select a gender." }]}>
-                <Select options={[{ value: 1, label: "Male" }, { value: 0, label: "Female" }]} />
+                <Select
+                  options={[
+                    {
+                      value: 1,
+                      label: (
+                        <span className="employee-gender-opt">
+                          <MdGroup className="employee-input-ico" /> Male
+                        </span>
+                      ),
+                    },
+                    {
+                      value: 0,
+                      label: (
+                        <span className="employee-gender-opt">
+                          <MdGroup className="employee-input-ico" /> Female
+                        </span>
+                      ),
+                    },
+                  ]}
+                />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
               <Form.Item name="tel" label="Telephone" rules={[{ required: true, message: "Please enter a telephone number." }]}>
-                <Input maxLength={18} />
+                <Input
+                  prefix={<MdPhone className="employee-input-ico" />}
+                  maxLength={18}
+                />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
@@ -980,7 +1228,11 @@ function EmployeePage() {
                   },
                 ]}
               >
-                <Input placeholder="name@gmail.com" maxLength={120} />
+                <Input
+                  prefix={<MdEmail className="employee-input-ico" />}
+                  placeholder="name@gmail.com"
+                  maxLength={120}
+                />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
@@ -989,35 +1241,51 @@ function EmployeePage() {
                   min={0}
                   max={9999.99}
                   precision={2}
-                  prefix="$"
+                  className="employee-salary-input"
+                  prefix={
+                    <span className="employee-salary-prefix">
+                      <MdPayments className="employee-salary-ico" />
+                      <span>$</span>
+                    </span>
+                  }
                   style={{ width: "100%" }}
                 />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
               <Form.Item name="status" label="Status" rules={[{ required: true, message: "Please select a status." }]}>
-                <Select options={[{ value: 1, label: "Active" }, { value: 0, label: "Inactive" }]} />
+                <StatusSelectField />
               </Form.Item>
             </Col>
-            <Col span={24}>
+            <Col xs={24} md={12}>
               <Form.Item name="position" label="Position" rules={[{ required: true, message: "Please enter a position." }]}>
-                <Input maxLength={120} />
+                <Input
+                  prefix={<MdWorkOutline className="employee-input-ico" />}
+                  maxLength={120}
+                />
               </Form.Item>
             </Col>
             <Col span={24}>
               <Form.Item name="address" label="Address">
-                <Input.TextArea rows={3} />
+                <div className="employee-textarea-wrap">
+                  <MdLocationOn className="employee-textarea-ico" />
+                  <Input.TextArea rows={3} />
+                </div>
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item>
-            <Space>
-              <Button onClick={closeModal}>Cancel</Button>
-              <Button className="employee-primary-button" type="primary" htmlType="submit" loading={loading}>
-                {editingId === null ? "Save" : "Update"}
-              </Button>
-            </Space>
-          </Form.Item>
+          <div className="employee-modal-footer">
+            <Button className="employee-modal-cancel" onClick={closeModal}>Cancel</Button>
+            <Button
+              className="employee-modal-submit"
+              type="primary"
+              htmlType="submit"
+              icon={<CheckOutlined />}
+              loading={loading}
+            >
+              {editingId === null ? "Save Employee" : "Update Employee"}
+            </Button>
+          </div>
         </Form>
       </Modal>
 

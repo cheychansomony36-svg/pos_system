@@ -162,6 +162,12 @@ function PurchasePage() {
   const [viewMode, setViewMode] = useState("cards");
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportMenuRef = useRef(null);
+  const [purchaseStatusPickerOpen, setPurchaseStatusPickerOpen] = useState(false);
+  const [returnStatusPickerOpen, setReturnStatusPickerOpen] = useState(false);
+  const [supplierPickerOpen, setSupplierPickerOpen] = useState(false);
+  const purchaseStatusPickerRef = useRef(null);
+  const returnStatusPickerRef = useRef(null);
+  const supplierPickerRef = useRef(null);
 
   useEffect(() => {
     if (!exportMenuOpen) return undefined;
@@ -180,6 +186,42 @@ function PurchasePage() {
       document.removeEventListener("keydown", handleEscape);
     };
   }, [exportMenuOpen]);
+
+  useEffect(() => {
+    const handleOutside = (event) => {
+      if (
+        purchaseStatusPickerRef.current &&
+        !purchaseStatusPickerRef.current.contains(event.target)
+      ) {
+        setPurchaseStatusPickerOpen(false);
+      }
+      if (
+        returnStatusPickerRef.current &&
+        !returnStatusPickerRef.current.contains(event.target)
+      ) {
+        setReturnStatusPickerOpen(false);
+      }
+      if (
+        supplierPickerRef.current &&
+        !supplierPickerRef.current.contains(event.target)
+      ) {
+        setSupplierPickerOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setPurchaseStatusPickerOpen(false);
+        setReturnStatusPickerOpen(false);
+        setSupplierPickerOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
   const [pagination, setPagination] = useState({ current: 1, pageSize: 6 });
   const [detailPurchase, setDetailPurchase] = useState(null);
   const [detailItems, setDetailItems] = useState([]);
@@ -347,6 +389,151 @@ function PurchasePage() {
       }),
     [purchases, search, selectedSupplier, selectedStatus, selectedReturnStatus]
   );
+
+  const configuredPurchaseStatuses =
+    (config.purchase_status || []).length > 0
+      ? config.purchase_status
+      : [
+          { label: "Peding", value: "Peding" },
+          { label: "Approved", value: "Approved" },
+          { label: "Shiped", value: "Shiped" },
+          { label: "Received", value: "Received" },
+        ];
+
+  const purchaseStatusOptions = [
+    {
+      value: null,
+      label: "All Statuses",
+      triggerLabel: "Status: All Statuses",
+      badge: `${purchases.length} Purchases`,
+      tone: "all",
+      icon: <MdGridView size={15} />,
+    },
+    ...configuredPurchaseStatuses.map((status) => {
+      const value = String(status.value ?? status.label ?? "");
+      const label = String(status.label ?? status.value ?? value);
+      const lower = label.toLowerCase();
+      const count = purchases.filter(
+        (purchase) => String(purchase.status || "") === value
+      ).length;
+      if (lower.includes("receiv")) {
+        return {
+          value,
+          label,
+          triggerLabel: `Status: ${label}`,
+          badge: `${count} Received`,
+          tone: "received",
+          icon: <MdCalendarToday size={15} />,
+        };
+      }
+      if (lower.includes("ship")) {
+        return {
+          value,
+          label,
+          triggerLabel: `Status: ${label}`,
+          badge: `${count} Shipped`,
+          tone: "shipped",
+          icon: <MdLocalShipping size={15} />,
+        };
+      }
+      if (lower.includes("approv")) {
+        return {
+          value,
+          label,
+          triggerLabel: `Status: ${label}`,
+          badge: `${count} Approved`,
+          tone: "approved",
+          icon: <MdVerified size={15} />,
+        };
+      }
+      return {
+        value,
+        label,
+        triggerLabel: `Status: ${label}`,
+        badge: `${count} Pending`,
+        tone: "pending",
+        icon: <MdSchedule size={15} />,
+      };
+    }),
+  ];
+
+  const selectedPurchaseStatusOption =
+    purchaseStatusOptions.find((option) => option.value === selectedStatus) ||
+    purchaseStatusOptions[0];
+
+  const supplierOptions = [
+    {
+      value: null,
+      code: null,
+      label: "All Suppliers",
+      triggerLabel: "Supplier: All Suppliers",
+      badge: `${purchases.length} Purchases`,
+      avatar: "ALL",
+      tone: "all",
+      icon: <MdBusiness size={15} />,
+    },
+    ...(config.supplier || []).map((supplier) => {
+      const value = Number(supplier.id);
+      const name = String(supplier.name || supplier.code || "Supplier");
+      const code = String(supplier.code || `S-${String(value).padStart(3, "0")}`);
+      const purchaseCount = purchases.filter(
+        (purchase) => Number(purchase.supplier_id) === value
+      ).length;
+      return {
+        value,
+        code,
+        label: name,
+        triggerLabel: `Supplier: ${name}`,
+        badge: `${purchaseCount} Purchases`,
+        avatar: code,
+        tone: "supplier",
+        icon: <MdBusiness size={15} />,
+      };
+    }),
+  ];
+
+  const selectedSupplierOption =
+    supplierOptions.find((option) => option.value === selectedSupplier) ||
+    supplierOptions[0];
+
+  const returnStatusOptions = [
+    {
+      value: null,
+      label: "All",
+      triggerLabel: "Return Status: All",
+      badge: `${purchases.length} Purchases`,
+      tone: "all",
+      icon: <MdGridView size={15} />,
+    },
+    {
+      value: "Not Returned",
+      label: "Not Returned",
+      triggerLabel: "Return Status: Not Returned",
+      badge: `${purchases.filter((purchase) => (purchase.return_status || "Not Returned") === "Not Returned").length} Orders`,
+      tone: "pending",
+      icon: <MdSchedule size={15} />,
+    },
+    {
+      value: "Partially Returned",
+      label: "Partially Returned",
+      triggerLabel: "Return Status: Partially Returned",
+      badge: `${purchases.filter((purchase) => purchase.return_status === "Partially Returned").length} Orders`,
+      tone: "approved",
+      icon: <MdVerified size={15} />,
+    },
+    {
+      value: "Returned",
+      label: "Returned",
+      triggerLabel: "Return Status: Returned",
+      badge: `${purchases.filter((purchase) => purchase.return_status === "Returned").length} Orders`,
+      tone: "returned",
+      icon: <MdReceiptLong size={15} />,
+    },
+  ];
+
+  const selectedReturnStatusOption =
+    returnStatusOptions.find((option) => option.value === selectedReturnStatus) ||
+    returnStatusOptions[0];
 
   const summary = useMemo(() => {
     const monthLabel = dayjs().format("MMM YYYY");
@@ -674,9 +861,9 @@ function PurchasePage() {
                   {summary.totalCount} Orders • {summary.monthLabel}
                 </div>
               </div>
-              <svg className="purchase-kpi-sparkline" viewBox="0 0 96 34" aria-hidden="true">
+              {/* <svg className="purchase-kpi-sparkline" viewBox="0 0 96 34" aria-hidden="true">
                 <path d="M2 29 C16 25 22 14 36 18 S54 27 68 14 S82 19 94 5" />
-              </svg>
+              </svg> */}
             </div>
           </article>
 
@@ -736,49 +923,195 @@ function PurchasePage() {
 
         <section className="purchase-toolbar" aria-label="Purchase controls">
           <div className="purchase-filter-controls">
-            <Select
-              allowClear
-              className="purchase-filter-select"
-              placeholder="Supplier: All Suppliers"
-              value={selectedSupplier ?? undefined}
-              onChange={(value) => {
-                setSelectedSupplier(value ?? null);
-                setPagination((prev) => ({ ...prev, current: 1 }));
-              }}
-              options={(config.supplier || []).map((supplier) => ({
-                label: supplier.name,
-                value: Number(supplier.id),
-              }))}
-            />
-            <Select
-              allowClear
-              className="purchase-filter-select"
-              placeholder="Status: All Statuses"
-              value={selectedStatus ?? undefined}
-              onChange={(value) => {
-                setSelectedStatus(value ?? null);
-                setPagination((prev) => ({ ...prev, current: 1 }));
-              }}
-              options={(config.purchase_status || []).map((status) => ({
-                label: status.label,
-                value: status.value,
-              }))}
-            />
-            <Select
-              allowClear
-              className="purchase-filter-select"
-              placeholder="Return Status: All"
-              value={selectedReturnStatus ?? undefined}
-              onChange={(value) => {
-                setSelectedReturnStatus(value ?? null);
-                setPagination((prev) => ({ ...prev, current: 1 }));
-              }}
-              options={[
-                { label: "Not Returned", value: "Not Returned" },
-                { label: "Partially Returned", value: "Partially Returned" },
-                { label: "Returned", value: "Returned" },
-              ]}
-            />
+            <div className="purchase-status-filter-wrap" ref={supplierPickerRef}>
+              <button
+                type="button"
+                className={`purchase-status-trigger purchase-supplier-trigger ${
+                  supplierPickerOpen ? "is-open" : ""
+                }`}
+                onClick={() => {
+                  setSupplierPickerOpen((prev) => !prev);
+                  setPurchaseStatusPickerOpen(false);
+                  setReturnStatusPickerOpen(false);
+                }}
+                aria-haspopup="listbox"
+                aria-expanded={supplierPickerOpen}
+              >
+                <span className="purchase-status-trigger-text">
+                  {selectedSupplierOption.triggerLabel}
+                </span>
+                <DownOutlined className="purchase-status-arrow" />
+              </button>
+
+              {supplierPickerOpen && (
+                <div
+                  className="purchase-status-dropdown purchase-supplier-dropdown"
+                  role="listbox"
+                  aria-label="Filter by supplier"
+                >
+                  <div className="purchase-status-kicker">SELECT SUPPLIER</div>
+                  <div className="purchase-status-list">
+                    {supplierOptions.map((option) => {
+                      const isActive = option.value === selectedSupplier;
+                      return (
+                        <button
+                          key={option.value ?? "all"}
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          className={`purchase-status-option purchase-supplier-option ${
+                            isActive ? "is-active" : ""
+                          }`}
+                          onClick={() => {
+                            setSelectedSupplier(option.value);
+                            setSupplierPickerOpen(false);
+                            setPagination((prev) => ({ ...prev, current: 1 }));
+                          }}
+                        >
+                          {option.value === null ? (
+                            <span className="purchase-status-ico tone-all">
+                              {option.icon}
+                            </span>
+                          ) : (
+                            <span className="purchase-supplier-avatar">
+                              {String(option.avatar).slice(0, 2).toUpperCase()}
+                            </span>
+                          )}
+                          <span className="purchase-supplier-copy">
+                            {option.value === null ? (
+                              <span className="purchase-status-name">All Suppliers</span>
+                            ) : (
+                              <>
+                                <strong>{option.code}</strong>
+                                <small>{option.label}</small>
+                              </>
+                            )}
+                          </span>
+                          <span className="purchase-supplier-badge">{option.badge}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="purchase-status-filter-wrap" ref={purchaseStatusPickerRef}>
+              <button
+                type="button"
+                className={`purchase-status-trigger ${
+                  purchaseStatusPickerOpen ? "is-open" : ""
+                }`}
+                onClick={() => {
+                  setPurchaseStatusPickerOpen((prev) => !prev);
+                  setReturnStatusPickerOpen(false);
+                }}
+                aria-haspopup="listbox"
+                aria-expanded={purchaseStatusPickerOpen}
+              >
+                <span className="purchase-status-trigger-text">
+                  {selectedPurchaseStatusOption.triggerLabel}
+                </span>
+                <DownOutlined className="purchase-status-arrow" />
+              </button>
+
+              {purchaseStatusPickerOpen && (
+                <div
+                  className="purchase-status-dropdown"
+                  role="listbox"
+                  aria-label="Filter by purchase status"
+                >
+                  <div className="purchase-status-kicker">FILTER BY PURCHASE STATUS</div>
+                  <div className="purchase-status-list">
+                    {purchaseStatusOptions.map((option) => {
+                      const isActive = option.value === selectedStatus;
+                      return (
+                        <button
+                          key={option.value ?? "all"}
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          className={`purchase-status-option ${
+                            isActive ? "is-active" : ""
+                          }`}
+                          onClick={() => {
+                            setSelectedStatus(option.value);
+                            setPurchaseStatusPickerOpen(false);
+                            setPagination((prev) => ({ ...prev, current: 1 }));
+                          }}
+                        >
+                          <span className={`purchase-status-ico tone-${option.tone}`}>
+                            {option.icon}
+                          </span>
+                          <span className="purchase-status-name">{option.label}</span>
+                          <span className={`purchase-status-pill tone-${option.tone}`}>
+                            {option.badge}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="purchase-status-filter-wrap" ref={returnStatusPickerRef}>
+              <button
+                type="button"
+                className={`purchase-status-trigger purchase-return-status-trigger ${
+                  returnStatusPickerOpen ? "is-open" : ""
+                }`}
+                onClick={() => {
+                  setReturnStatusPickerOpen((prev) => !prev);
+                  setPurchaseStatusPickerOpen(false);
+                }}
+                aria-haspopup="listbox"
+                aria-expanded={returnStatusPickerOpen}
+              >
+                <span className="purchase-status-trigger-text">
+                  {selectedReturnStatusOption.triggerLabel}
+                </span>
+                <DownOutlined className="purchase-status-arrow" />
+              </button>
+
+              {returnStatusPickerOpen && (
+                <div
+                  className="purchase-status-dropdown purchase-return-status-dropdown"
+                  role="listbox"
+                  aria-label="Filter by return status"
+                >
+                  <div className="purchase-status-kicker">FILTER BY RETURN STATUS</div>
+                  <div className="purchase-status-list">
+                    {returnStatusOptions.map((option) => {
+                      const isActive = option.value === selectedReturnStatus;
+                      return (
+                        <button
+                          key={option.value ?? "all"}
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          className={`purchase-status-option ${
+                            isActive ? "is-active" : ""
+                          }`}
+                          onClick={() => {
+                            setSelectedReturnStatus(option.value);
+                            setReturnStatusPickerOpen(false);
+                            setPagination((prev) => ({ ...prev, current: 1 }));
+                          }}
+                        >
+                          <span className={`purchase-status-ico tone-${option.tone}`}>
+                            {option.icon}
+                          </span>
+                          <span className="purchase-status-name">{option.label}</span>
+                          <span className={`purchase-status-pill tone-${option.tone}`}>
+                            {option.badge}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="purchase-action-controls">
@@ -1101,7 +1434,7 @@ function PurchasePage() {
         open={visible}
         onCancel={closeModal}
         footer={null}
-        width={780}
+        width={820}
         centered
         closeIcon={<MdClose />}
         destroyOnHidden
@@ -1417,7 +1750,7 @@ function PurchasePage() {
         open={Boolean(detailPurchase)}
         onCancel={() => setDetailPurchase(null)}
         footer={null}
-        width={780}
+        width={820}
         centered
         closeIcon={<MdClose />}
         destroyOnHidden

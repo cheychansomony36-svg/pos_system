@@ -22,7 +22,6 @@ import {
   MdDelete,
   MdEdit,
   MdEmail,
-  MdFilterAlt,
   MdGroups,
   MdKeyboardArrowDown,
   MdLabelOutline,
@@ -35,7 +34,6 @@ import {
   MdPersonOutline,
   MdPhone,
   MdPictureAsPdf,
-  MdRefresh,
   MdShoppingCart,
   MdSpa,
   MdStar,
@@ -45,7 +43,7 @@ import {
   MdWc,
   MdWorkspacePremium,
 } from "react-icons/md";
-import { DownloadOutlined, SearchOutlined } from "@ant-design/icons";
+import { DownloadOutlined, DownOutlined, FilterOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
@@ -175,33 +173,6 @@ const customerTypeOptions = ["VIP", "RICE", "NORMAL"].map((type) => ({
   value: type,
   label: type,
 }));
-
-function WhiteSparkline({ values }) {
-  const series = values.length ? values : [0, 0];
-  const min = Math.min(...series, 0);
-  const max = Math.max(...series, 0);
-  const span = max - min || 1;
-  const path = series
-    .map((value, index) => {
-      const x = series.length === 1 ? 3 : 3 + (index / (series.length - 1)) * 66;
-      const y = 25 - ((value - min) / span) * 19;
-      return `${index ? "L" : "M"}${x},${y}`;
-    })
-    .join(" ");
-
-  return (
-    <svg className="cust-kpi-sparkline" viewBox="0 0 72 30" aria-hidden="true">
-      <path
-        d={path}
-        fill="none"
-        stroke="rgba(255,255,255,0.92)"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 
 function SegmentationDonut({ total, vipPct, ricePct, retailPct }) {
   const radius = 40;
@@ -728,11 +699,12 @@ function CustomerPage() {
               aria-expanded={exportMenuOpen}
               onClick={() => setExportMenuOpen((open) => !open)}
             >
-              <DownloadOutlined />
+              <DownloadOutlined style={{ fontSize: 15 }} aria-hidden="true" />
               <span>Export Data</span>
-              <MdKeyboardArrowDown
-                size={12}
+              <DownOutlined
+                style={{ fontSize: 11 }}
                 className={`cust-export-chevron ${exportMenuOpen ? "is-open" : ""}`}
+                aria-hidden="true"
               />
             </button>
             {exportMenuOpen && (
@@ -799,7 +771,6 @@ function CustomerPage() {
                     : `${customerStats.totalChange >= 0 ? "+" : ""}${customerStats.totalChange.toFixed(1)}% MoM`}
                 </span>
               </div>
-              <WhiteSparkline values={customerStats.totalSpark} />
             </div>
           </article>
 
@@ -820,7 +791,6 @@ function CustomerPage() {
                 </div>
                 <span className="cust-kpi-sub-text">{customerStats.activeBuyerDetail}</span>
               </div>
-              <WhiteSparkline values={customerStats.activeSpark} />
             </div>
           </article>
 
@@ -844,7 +814,6 @@ function CustomerPage() {
                   {customerStats.vipShare.toFixed(0)}% of Directory
                 </span>
               </div>
-              <WhiteSparkline values={customerStats.vipSpark} />
             </div>
           </article>
 
@@ -866,7 +835,6 @@ function CustomerPage() {
                 </div>
                 <span className="cust-kpi-sub-text">This Week</span>
               </div>
-              <WhiteSparkline values={customerStats.newSpark} />
             </div>
           </article>
         </section>
@@ -1109,10 +1077,10 @@ function CustomerPage() {
                   </div>
                 )}
               </div>
-              <Button className="cust-btn-reset" icon={<MdRefresh />} onClick={resetFilters}>
+              <Button className="cust-btn-reset" icon={<ReloadOutlined />} onClick={resetFilters}>
                 Reset
               </Button>
-              <Button className="cust-btn-filter" icon={<MdFilterAlt />} onClick={applyFilter}>
+              <Button className="cust-btn-filter" type="primary" icon={<FilterOutlined />} onClick={applyFilter}>
                 Filter
               </Button>
               <Button className="cust-btn-new" icon={<MdAdd />} onClick={openNewModal}>

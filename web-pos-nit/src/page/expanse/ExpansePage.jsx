@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DownloadOutlined, DownOutlined } from "@ant-design/icons";
+import { DownloadOutlined, DownOutlined, FilterOutlined } from "@ant-design/icons";
 import {
   Button,
   Col,
@@ -34,7 +34,6 @@ import {
   MdDescription,
   MdDirectionsCar,
   MdEdit,
-  MdFilterAlt,
   MdLabelOutline,
   MdLaptopMac,
   MdLocalAtm,
@@ -162,6 +161,10 @@ function ExpansePage() {
   const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportMenuRef = useRef(null);
+  const [expenseTypePickerOpen, setExpenseTypePickerOpen] = useState(false);
+  const [expenseStatusPickerOpen, setExpenseStatusPickerOpen] = useState(false);
+  const expenseTypePickerRef = useRef(null);
+  const expenseStatusPickerRef = useRef(null);
 
   useEffect(() => {
     if (!exportMenuOpen) return undefined;
@@ -180,6 +183,35 @@ function ExpansePage() {
       document.removeEventListener("keydown", handleEscape);
     };
   }, [exportMenuOpen]);
+
+  useEffect(() => {
+    const handleOutside = (event) => {
+      if (
+        expenseTypePickerRef.current &&
+        !expenseTypePickerRef.current.contains(event.target)
+      ) {
+        setExpenseTypePickerOpen(false);
+      }
+      if (
+        expenseStatusPickerRef.current &&
+        !expenseStatusPickerRef.current.contains(event.target)
+      ) {
+        setExpenseStatusPickerOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setExpenseTypePickerOpen(false);
+        setExpenseStatusPickerOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
 
   useEffect(() => {
     const onGlobalSearch = (event) => {
@@ -388,6 +420,70 @@ function ExpansePage() {
     return [...typeOptionsByName.values()];
   }, [expenseTypes, expenses]);
 
+  const expenseTypeFilterOptions = [
+    {
+      value: null,
+      label: "All Types",
+      badge: `${expenses.length} Expenses`,
+      tone: "all",
+      icon: <MdReceiptLong size={16} />,
+    },
+    ...typeOptions.map((option) => {
+      const count = expenses.filter(
+        (expense) =>
+          String(expense.expense_type_name ?? "").trim().toLowerCase() ===
+          String(option.value).trim().toLowerCase()
+      ).length;
+      return {
+        value: option.value,
+        label: option.label,
+        badge: `${count} Entries`,
+        tone: getTypeToneClass(option.label).replace("tone-", ""),
+        icon: getExpenseIcon("", option.label),
+      };
+    }),
+  ];
+
+  const selectedExpenseTypeOption =
+    expenseTypeFilterOptions.find((option) => option.value === selectedType) ||
+    expenseTypeFilterOptions[0];
+
+  const expenseStatusFilterOptions = [
+    {
+      value: null,
+      label: "All Statuses",
+      badge: `${expenses.length} Expenses`,
+      tone: "all",
+      icon: <MdReceiptLong size={16} />,
+    },
+    {
+      value: "processed",
+      label: "Processed",
+      badge: `${expenses.filter((expense) =>
+        /salar|payroll/i.test(
+          `${expense.expense_type_name || ""} ${expense.name || ""} ${expense.ref_no || ""}`
+        )
+      ).length} Payroll`,
+      tone: "processed",
+      icon: <MdAccountBalanceWallet size={16} />,
+    },
+    {
+      value: "approved",
+      label: "Approved",
+      badge: `${expenses.filter((expense) =>
+        !/salar|payroll/i.test(
+          `${expense.expense_type_name || ""} ${expense.name || ""} ${expense.ref_no || ""}`
+        )
+      ).length} Operational`,
+      tone: "approved",
+      icon: <MdCheckCircleOutline size={16} />,
+    },
+  ];
+
+  const selectedExpenseStatusOption =
+    expenseStatusFilterOptions.find((option) => option.value === selectedStatus) ||
+    expenseStatusFilterOptions[0];
+
   const exportToExcel = () => {
     if (!filteredExpenses.length) {
       message.warning("No expenses to export.");
@@ -497,7 +593,7 @@ function ExpansePage() {
             <div className="expense-summary-value">{formatAmount(summary.totalSpent)}</div>
             <div className="expense-summary-foot">
               <span>{summary.periodLabel}</span>
-              <WhiteSparkline points="M 3 23 C 16 19, 24 12, 36 16 C 48 20, 58 8, 74 5" />
+              {/* <WhiteSparkline points="M 3 23 C 16 19, 24 12, 36 16 C 48 20, 58 8, 74 5" /> */}
             </div>
           </article>
 
@@ -514,7 +610,7 @@ function ExpansePage() {
             <div className="expense-summary-value">{formatAmount(summary.payrollTotal)}</div>
             <div className="expense-summary-foot">
               <span>Salaries &amp; compensations</span>
-              <WhiteSparkline points="M 3 24 C 15 21, 25 14, 37 16 C 50 18, 59 9, 74 5" />
+              {/* <WhiteSparkline points="M 3 24 C 15 21, 25 14, 37 16 C 50 18, 59 9, 74 5" /> */}
             </div>
           </article>
 
@@ -531,7 +627,7 @@ function ExpansePage() {
             <div className="expense-summary-value">{formatAmount(summary.operationalTotal)}</div>
             <div className="expense-summary-foot">
               <span>Rent, utilities &amp; software</span>
-              <WhiteSparkline points="M 3 25 C 16 20, 26 16, 38 14 C 52 12, 60 8, 74 5" />
+              {/* <WhiteSparkline points="M 3 25 C 16 20, 26 16, 38 14 C 52 12, 60 8, 74 5" /> */}
             </div>
           </article>
 
@@ -548,7 +644,7 @@ function ExpansePage() {
             <div className="expense-summary-value">0 Approvals</div>
             <div className="expense-summary-foot">
               <span>All claims reconciled</span>
-              <span className="expense-summary-bar" aria-hidden="true" />
+              {/* <span className="expense-summary-bar" aria-hidden="true" /> */}
             </div>
           </article>
         </section>
@@ -571,41 +667,139 @@ function ExpansePage() {
               onPressEnter={applyFilter}
               className="expense-search"
             />
-            <Select
-              allowClear
-              placeholder="Expense Type: All Types"
-              value={selectedType}
-              onChange={(value) => {
-                const next = value ?? null;
-                setSelectedType(next);
-                setAppliedType(next);
-                setPagination((prev) => ({ ...prev, current: 1 }));
-              }}
-              className="expense-filter-select"
-              aria-label="Filter by expense type"
-              options={typeOptions}
-            />
-            <Select
-              allowClear
-              placeholder="Status"
-              value={selectedStatus}
-              onChange={(value) => {
-                const next = value ?? null;
-                setSelectedStatus(next);
-                setAppliedStatus(next);
-                setPagination((prev) => ({ ...prev, current: 1 }));
-              }}
-              className="expense-filter-status"
-              aria-label="Filter by status"
-              options={[
-                { label: "Processed (Payroll)", value: "processed" },
-                { label: "Approved (Operational)", value: "approved" },
-              ]}
-            />
+            <div className="expense-picker-wrap" ref={expenseTypePickerRef}>
+              <button
+                type="button"
+                className={`expense-picker-trigger expense-type-picker-trigger ${
+                  expenseTypePickerOpen ? "is-open" : ""
+                }`}
+                onClick={() => {
+                  setExpenseTypePickerOpen((prev) => !prev);
+                  setExpenseStatusPickerOpen(false);
+                }}
+                aria-haspopup="listbox"
+                aria-expanded={expenseTypePickerOpen}
+              >
+                <span className="expense-picker-trigger-icon">
+                  <MdReceiptLong size={16} />
+                </span>
+                <span className="expense-picker-trigger-text">
+                  Expense Type: {selectedExpenseTypeOption.label}
+                </span>
+                <DownOutlined className="expense-picker-arrow" />
+              </button>
+
+              {expenseTypePickerOpen && (
+                <div
+                  className="expense-picker-dropdown expense-type-picker-dropdown"
+                  role="listbox"
+                  aria-label="Filter by expense type"
+                >
+                  {expenseTypeFilterOptions.map((option) => {
+                    const isActive = option.value === selectedType;
+                    return (
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={isActive}
+                        key={option.value ?? "all"}
+                        className={`expense-picker-option ${
+                          isActive ? "is-active" : ""
+                        }`}
+                        onClick={() => {
+                          setSelectedType(option.value);
+                          setAppliedType(option.value);
+                          setExpenseTypePickerOpen(false);
+                          setPagination((prev) => ({ ...prev, current: 1 }));
+                        }}
+                      >
+                        <span className={`expense-picker-option-icon tone-${option.tone}`}>
+                          {option.icon}
+                        </span>
+                        <span className="expense-picker-option-copy">
+                          <strong>{option.label}</strong>
+                        </span>
+                        <span className={`expense-picker-option-badge tone-${option.tone}`}>
+                          {option.badge}
+                        </span>
+                        {isActive && (
+                          <MdCheckCircleOutline className="expense-picker-check" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="expense-picker-wrap" ref={expenseStatusPickerRef}>
+              <button
+                type="button"
+                className={`expense-picker-trigger expense-status-picker-trigger ${
+                  expenseStatusPickerOpen ? "is-open" : ""
+                }`}
+                onClick={() => {
+                  setExpenseStatusPickerOpen((prev) => !prev);
+                  setExpenseTypePickerOpen(false);
+                }}
+                aria-haspopup="listbox"
+                aria-expanded={expenseStatusPickerOpen}
+              >
+                <span className="expense-picker-trigger-icon">
+                  {selectedExpenseStatusOption.icon}
+                </span>
+                <span className="expense-picker-trigger-text">
+                  {selectedExpenseStatusOption.label}
+                </span>
+                <DownOutlined className="expense-picker-arrow" />
+              </button>
+
+              {expenseStatusPickerOpen && (
+                <div
+                  className="expense-picker-dropdown expense-status-picker-dropdown"
+                  role="listbox"
+                  aria-label="Filter by status"
+                >
+                  {expenseStatusFilterOptions.map((option) => {
+                    const isActive = option.value === selectedStatus;
+                    return (
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={isActive}
+                        key={option.value ?? "all"}
+                        className={`expense-picker-option ${
+                          isActive ? "is-active" : ""
+                        }`}
+                        onClick={() => {
+                          setSelectedStatus(option.value);
+                          setAppliedStatus(option.value);
+                          setExpenseStatusPickerOpen(false);
+                          setPagination((prev) => ({ ...prev, current: 1 }));
+                        }}
+                      >
+                        <span className={`expense-picker-option-icon tone-${option.tone}`}>
+                          {option.icon}
+                        </span>
+                        <span className="expense-picker-option-copy">
+                          <strong>{option.label}</strong>
+                        </span>
+                        <span className={`expense-picker-option-badge tone-${option.tone}`}>
+                          {option.badge}
+                        </span>
+                        {isActive && (
+                          <MdCheckCircleOutline className="expense-picker-check" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
             <Button
               className="expense-primary-button"
               type="primary"
-              icon={<MdFilterAlt />}
+              icon={<FilterOutlined />}
               onClick={applyFilter}
             >
               Filter

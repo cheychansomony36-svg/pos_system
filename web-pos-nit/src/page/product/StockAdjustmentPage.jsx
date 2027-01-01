@@ -55,33 +55,6 @@ const formatDate = (value) => {
 
 const formatAdjCode = (id) => `ADJ-${String(id ?? 0).padStart(3, "0")}`;
 
-function WhiteSparkline({ values }) {
-  const series = values.length > 1 ? values : [0, ...values, 0];
-  const min = Math.min(...series, 0);
-  const max = Math.max(...series, 1);
-  const span = max - min || 1;
-  const path = series
-    .map((value, index) => {
-      const x = 3 + (index / (series.length - 1)) * 66;
-      const y = 25 - ((value - min) / span) * 19;
-      return `${index ? "L" : "M"}${x},${y}`;
-    })
-    .join(" ");
-
-  return (
-    <svg className="stock-adj-sparkline" viewBox="0 0 72 30" aria-hidden="true">
-      <path
-        d={path}
-        fill="none"
-        stroke="rgba(255,255,255,0.9)"
-        strokeWidth="2.1"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 function StockAdjustmentPage() {
   const [form] = Form.useForm();
   const adjustmentType = Form.useWatch("adjustment_type", form) || "IN";
@@ -452,7 +425,6 @@ function StockAdjustmentPage() {
                 <strong>{adjustmentSummary.total}</strong>
                 <small>Total Records Logged</small>
               </div>
-              <WhiteSparkline values={adjustmentSummary.totalCurve} />
             </div>
           </article>
 
@@ -471,7 +443,6 @@ function StockAdjustmentPage() {
                   {adjustmentSummary.inPct > 0 ? ` (+${adjustmentSummary.inPct}%)` : ""}
                 </small>
               </div>
-              <WhiteSparkline values={adjustmentSummary.inCurve} />
             </div>
           </article>
 
@@ -491,7 +462,6 @@ function StockAdjustmentPage() {
                     : "No Deductions Logged"}
                 </small>
               </div>
-              <WhiteSparkline values={adjustmentSummary.outCurve} />
             </div>
           </article>
 
@@ -944,6 +914,7 @@ function StockAdjustmentPage() {
         </div>
 
         <Modal
+          className="stock-adj-detail-modal"
           open={Boolean(viewingRecord)}
           title="Stock Adjustment Details"
           onCancel={() => setViewingRecord(null)}

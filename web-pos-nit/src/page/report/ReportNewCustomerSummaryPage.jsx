@@ -1,14 +1,19 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Input, message, Table } from "antd";
+import { DownloadOutlined, DownOutlined, FilterOutlined, ReloadOutlined } from "@ant-design/icons";
 import {
   MdCalendarToday,
-  MdDownload,
-  MdFilterAlt,
   MdGroups,
   MdPersonAdd,
+  MdPictureAsPdf,
   MdStarOutline,
+  MdTableView,
   MdTrendingUp,
 } from "react-icons/md";
+import * as XLSX from "xlsx";
+import { saveAs } from "file-saver";
+import { jsPDF } from "jspdf";
+import { autoTable } from "jspdf-autotable";
 import MainPage from "../../component/layout/MainPage";
 import { request } from "../../util/helper";
 import "./ReportSaleSummaryPage.css";
@@ -113,40 +118,6 @@ const buildSmoothPath = (pts) =>
       return `C ${midX} ${previous.y}, ${midX} ${point.y}, ${point.x} ${point.y}`;
     })
     .join(" ");
-
-function CardSparkline({ values, id }) {
-  const raw = values.length > 1 ? values : [0, ...(values.length ? values : [0]), 1];
-  const max = Math.max(...raw, 1);
-  const min = Math.min(...raw, 0);
-  const spread = max - min || 1;
-  const coords = raw.map((value, index) => ({
-    x: 3 + (index / (raw.length - 1)) * 78,
-    y: 28 - ((value - min) / spread) * 20,
-  }));
-  const linePath = buildSmoothPath(coords);
-  const last = coords[coords.length - 1];
-  const areaPath = `${linePath} L ${last.x} 32 L ${coords[0].x} 32 Z`;
-
-  return (
-    <svg className="nc-card-spark" viewBox="0 0 86 34" aria-hidden="true">
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="rgba(255,255,255,0.28)" />
-          <stop offset="100%" stopColor="rgba(255,255,255,0.02)" />
-        </linearGradient>
-      </defs>
-      <path d={areaPath} fill={`url(#${id})`} />
-      <path
-        d={linePath}
-        fill="none"
-        stroke="rgba(255,255,255,0.92)"
-        strokeWidth="2.1"
-        strokeLinecap="round"
-      />
-      <circle cx={last.x} cy={last.y} r="2.7" fill="#ffffff" />
-    </svg>
-  );
-}
 
 function CustomerGrowthChart({ rows, chartMode, changePct }) {
   const chartData = useMemo(() => {
@@ -335,7 +306,7 @@ function CustomerGrowthChart({ rows, chartMode, changePct }) {
   );
 }
 
-function MetricCard({ title, value, change, subtext, tone, icon: Icon, sparkValues, sparkId }) {
+function MetricCard({ title, value, change, subtext, tone, icon: Icon }) {
   return (
     <article className={`nc-metric-card tone-${tone}`}>
       <div className="nc-metric-top">
@@ -352,7 +323,6 @@ function MetricCard({ title, value, change, subtext, tone, icon: Icon, sparkValu
           <span>{title}</span>
           {subtext && <small>{subtext}</small>}
         </div>
-        <CardSparkline values={sparkValues} id={sparkId} />
       </div>
     </article>
   );
@@ -369,6 +339,26 @@ function ReportNewCustomerSummaryPage() {
   const [chartMode, setChartMode] = useState("daily");
   const [showTable, setShowTable] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const exportMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return undefined;
+    const handleOutside = (event) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setExportMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [exportMenuOpen]);
 
   const fetchCustomers = useCallback(async () => {
     setLoading(true);
@@ -520,26 +510,63 @@ function ReportNewCustomerSummaryPage() {
 
   const resetFilters = () => applyPreset("30days");
 
-  const exportCsv = () => {
-    const csvRows = [
-      ["Registration Date", "New Customers", "Total Customers", "Daily Growth (%)"],
-      ...tableData.map((row) => [
-        row.date,
-        row.newCustomers,
-        row.cumulative,
-        row.growth === null ? "" : row.growth.toFixed(1),
-      ]),
+  const exportToExcel = () => {
+    if (!tableData.length) {
+      message.warning("No new customer records to export.");
+      return;
+    }
+
+    const data = tableData.map((row) => ({
+      "Registration Date": formatDate(row.date),
+      "New Customers": Number(row.newCustomers) || 0,
+      "Total Customers": Number(row.cumulative) || 0,
+      "Daily Growth (%)": row.growth === null ? "—" : `${row.growth >= 0 ? "+" : ""}${row.growth.toFixed(1)}%`,
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(data);
+    worksheet["!cols"] = [
+      { wch: 20 },
+      { wch: 16 },
+      { wch: 18 },
+      { wch: 18 },
     ];
-    const csv = csvRows
-      .map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(","))
-      .join("\r\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `new-customer-summary-${appliedStartDate}-${appliedEndDate}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "NewCustomerSummary");
+    const buffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+    saveAs(
+      new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
+      `new-customer-summary-${appliedStartDate}-${appliedEndDate}.xlsx`
+    );
+  };
+
+  const exportToPdf = () => {
+    if (!tableData.length) {
+      message.warning("No new customer records to export.");
+      return;
+    }
+
+    const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
+    doc.setFontSize(16);
+    doc.text("New Customer Summary", 40, 40);
+    doc.setFontSize(9);
+    doc.text(`Range: ${appliedStartDate} to ${appliedEndDate}`, 40, 56);
+    autoTable(doc, {
+      startY: 72,
+      head: [["Registration Date", "New Customers", "Total Customers", "Daily Growth (%)"]],
+      body: tableData.map((row) => [
+        formatDate(row.date),
+        Number(row.newCustomers || 0).toLocaleString("en-US"),
+        Number(row.cumulative || 0).toLocaleString("en-US"),
+        row.growth === null ? "—" : `${row.growth >= 0 ? "+" : ""}${row.growth.toFixed(1)}%`,
+      ]),
+      styles: { fontSize: 9, cellPadding: 6 },
+      headStyles: { fillColor: [249, 115, 22], textColor: 255 },
+      alternateRowStyles: { fillColor: [248, 250, 252] },
+      margin: { left: 40, right: 40 },
+    });
+    doc.save(`new-customer-summary-${appliedStartDate}-${appliedEndDate}.pdf`);
     message.success("New customer report exported.");
   };
 
@@ -578,8 +605,6 @@ function ReportNewCustomerSummaryPage() {
             }
             tone="emerald"
             icon={MdPersonAdd}
-            sparkValues={rows.map((r) => r.newCustomers)}
-            sparkId="ncSpark1"
           />
           <MetricCard
             title="Total Customers"
@@ -587,8 +612,6 @@ function ReportNewCustomerSummaryPage() {
             change={metrics.totalChange}
             tone="blue"
             icon={MdGroups}
-            sparkValues={rows.map((r) => r.cumulative)}
-            sparkId="ncSpark2"
           />
           <MetricCard
             title="New VIP Customers"
@@ -596,8 +619,6 @@ function ReportNewCustomerSummaryPage() {
             change={metrics.vipChange}
             tone="violet"
             icon={MdStarOutline}
-            sparkValues={rows.map((r, i) => (i % 3 === 0 ? r.newCustomers + 1 : r.newCustomers))}
-            sparkId="ncSpark3"
           />
           <MetricCard
             title="Daily Average"
@@ -605,8 +626,6 @@ function ReportNewCustomerSummaryPage() {
             change={metrics.averageChange}
             tone="coral"
             icon={MdTrendingUp}
-            sparkValues={rows.map((r) => r.movingAvg)}
-            sparkId="ncSpark4"
           />
         </section>
 
@@ -630,12 +649,12 @@ function ReportNewCustomerSummaryPage() {
                 onChange={(event) => setEndDate(event.target.value)}
               />
             </div>
-            <Button className="sale-summary-reset-btn" onClick={resetFilters} loading={loading}>
+            <Button className="sale-summary-reset-btn" icon={<ReloadOutlined />} onClick={resetFilters} loading={loading}>
               Reset
             </Button>
             <Button
               type="primary"
-              icon={<MdFilterAlt />}
+              icon={<FilterOutlined />}
               className="sale-summary-filter-button"
               onClick={applyFilter}
               loading={loading}
@@ -710,9 +729,66 @@ function ReportNewCustomerSummaryPage() {
                   </button>
                 ))}
               </div>
-              <Button className="nc-export-btn" icon={<MdDownload />} onClick={exportCsv}>
-                Export Report
-              </Button>
+              <div className="sale-summary-export-wrap" ref={exportMenuRef}>
+                <button
+                  type="button"
+                  className={`sale-summary-export-trigger ${exportMenuOpen ? "is-open" : ""}`}
+                  aria-haspopup="menu"
+                  aria-expanded={exportMenuOpen}
+                  onClick={() => setExportMenuOpen((open) => !open)}
+                >
+                  <DownloadOutlined style={{ fontSize: 15 }} aria-hidden="true" />
+                  <span>Export Data</span>
+                  <DownOutlined
+                    style={{ fontSize: 11 }}
+                    className={`sale-summary-export-chevron ${exportMenuOpen ? "is-open" : ""}`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {exportMenuOpen && (
+                  <div
+                    className="sale-summary-export-menu"
+                    role="menu"
+                    aria-label="Export new customer summary"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="sale-summary-export-option"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        exportToExcel();
+                      }}
+                    >
+                      <span className="sale-summary-export-ico is-excel" aria-hidden="true">
+                        <MdTableView />
+                      </span>
+                      <span className="sale-summary-export-option-text">
+                        <strong>Export as Excel</strong>
+                        <small>Spreadsheet format (.xlsx)</small>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="sale-summary-export-option"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        exportToPdf();
+                      }}
+                    >
+                      <span className="sale-summary-export-ico is-pdf" aria-hidden="true">
+                        <MdPictureAsPdf />
+                      </span>
+                      <span className="sale-summary-export-option-text">
+                        <strong>Export as PDF</strong>
+                        <small>Printable document (.pdf)</small>
+                      </span>
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 

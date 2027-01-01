@@ -1,4 +1,6 @@
 .product-page-shell {
+  max-width: 1600px;
+  margin: 0 auto;
   padding: 2px 2px 24px;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
@@ -55,9 +57,9 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 112px;
-  padding: 16px 18px;
-  border-radius: 8px;
+  min-height: 150px;
+  padding: 16px 20px;
+  border-radius: 5px;
   color: #ffffff;
   overflow: hidden;
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
@@ -93,21 +95,25 @@
 }
 
 .product-overview-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.94);
+  order: 2;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.82);
 }
 
 .product-overview-icon {
   display: inline-flex;
-  width: 28px;
-  height: 28px;
+  order: 1;
+  width: 44px;
+  height: 44px;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.2);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
-  font-size: 16px;
+  font-size: 20px;
   flex-shrink: 0;
 }
 
@@ -127,9 +133,9 @@
 
 .product-overview-values strong {
   color: #ffffff;
-  font-size: 25px;
-  font-weight: 800;
-  line-height: 1.1;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -164,16 +170,16 @@
 .product-page-search {
   flex: 1 1 260px;
   min-width: 220px;
-  height: 38px;
+  height: 36px;
   border-color: #dce4ec;
   border-radius: 2px;
-  font-size: 13px;
+  font-size: 12.5px;
 }
 
 .product-page-search.ant-input-affix-wrapper,
 .product-page-filter .ant-select-selector {
-  height: 38px !important;
-  min-height: 38px !important;
+  height: 36px !important;
+  min-height: 36px !important;
   border-color: #dce4ec !important;
   border-radius: 2px !important;
   align-items: center;
@@ -196,7 +202,7 @@
   gap: 8px;
   min-width: 146px;
   max-width: 185px;
-  height: 38px;
+  height: 36px;
   padding: 0 12px;
   border: 1px solid #dce4ec;
   border-radius: 2px;
@@ -367,22 +373,32 @@
 }
 
 .product-primary-button,
+.product-filter-button,
 .product-edit-button {
-  background: linear-gradient(110deg, #5b52db, #168e80);
-  border-color: #10b981 !important;
+  background: linear-gradient(110deg, #5b52db, #168e80) !important;
+  border: 0 !important;
   color: #ffffff !important;
-  height: 38px;
-  border-radius: 5px;
-  font-weight: 600;
-  font-size: 13px;
+  height: 36px !important;
+  padding-inline: 14px !important;
+  border-radius: 5px !important;
+  font-weight: 600 !important;
+  font-size: 12.5px !important;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 4px 12px rgba(91, 82, 219, 0.24);
 }
 
 .product-primary-button:hover,
 .product-primary-button:focus,
+.product-filter-button:hover,
+.product-filter-button:focus,
 .product-edit-button:hover,
 .product-edit-button:focus {
-  background: linear-gradient(110deg, #5b52db, #168e80);
-  border-color: #059669 !important;
+  background: linear-gradient(110deg, #5b52db, #168e80) !important;
+  border: 0 !important;
+  color: #ffffff !important;
+  filter: brightness(1.04);
 }
 
 .product-export-wrap {
@@ -393,13 +409,13 @@
 
 .product-export-trigger {
   box-sizing: border-box;
-  height: 38px;
+  height: 36px;
   padding: 0 14px;
   border-radius: 2px;
   border: 1px solid #d8e0ea;
   background: #ffffff;
   color: #1e293b;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 400;
   font-family: inherit;
   cursor: pointer;
@@ -981,7 +997,7 @@
 
 /* ===== New / Edit Product Modal ===== */
 .product-form-modal .ant-modal-content {
-  border-radius: 18px !important;
+  border-radius: 5px !important;
   padding: 24px 26px 20px !important;
   box-shadow: 0 24px 56px -12px rgba(15, 23, 42, 0.24) !important;
   border: 1px solid rgba(226, 232, 240, 0.9);
@@ -1019,7 +1035,7 @@
 .product-modal-badge {
   width: 42px;
   height: 42px;
-  border-radius: 12px;
+  border-radius: 5px;
   background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
   color: #ffffff;
   display: inline-flex;
@@ -1059,7 +1075,7 @@
 .product-modal-form .ant-select-selector,
 .product-modal-form .product-modal-number {
   height: 40px !important;
-  border-radius: 10px !important;
+  border-radius: 5px !important;
   border-color: #dbe3ef !important;
   background: #ffffff !important;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
@@ -1136,7 +1152,7 @@
 .product-textarea-wrap textarea.ant-input {
   padding-left: 34px !important;
   padding-top: 9px !important;
-  border-radius: 10px !important;
+  border-radius: 5px !important;
   border-color: #dbe3ef !important;
   font-size: 13px;
 }
@@ -1164,7 +1180,7 @@
   min-height: 92px !important;
   height: auto !important;
   margin: 0 !important;
-  border-radius: 12px !important;
+  border-radius: 5px !important;
   border-width: 1.5px !important;
   transition: all 0.16s ease;
 }
@@ -1236,7 +1252,7 @@
 .product-modal-cancel {
   height: 38px;
   padding: 0 18px;
-  border-radius: 10px !important;
+  border-radius: 5px !important;
   border-color: #dbe3ef !important;
   color: #334155 !important;
   font-weight: 600;

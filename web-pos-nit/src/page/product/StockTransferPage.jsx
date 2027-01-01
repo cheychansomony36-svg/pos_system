@@ -24,6 +24,7 @@ import {
   EnvironmentOutlined,
   FileTextOutlined,
   PlusOutlined,
+  ReloadOutlined,
   SearchOutlined,
   ShareAltOutlined,
   SwapOutlined,
@@ -571,6 +572,7 @@ function StockTransferPage() {
             </div>
             <Button
               className="stock-transfer-reset"
+              icon={<ReloadOutlined />}
               onClick={() => {
                 setSearchText("");
                 setStatusFilter("Completed");
@@ -578,14 +580,14 @@ function StockTransferPage() {
             >
               Reset
             </Button>
-            <Button
+            {/* <Button
               type="primary"
               className="stock-transfer-create"
               icon={<PlusOutlined />}
               onClick={() => form.scrollToField?.("source_branch_id")}
             >
               Create New Transfer
-            </Button>
+            </Button> */}
           </div>
         </section>
 
@@ -712,7 +714,7 @@ function StockTransferPage() {
               </Button>
 
               <div className="stock-transfer-form-actions">
-                <Button onClick={resetForm} className="transfer-form-reset">Reset</Button>
+                <Button icon={<ReloadOutlined />} onClick={resetForm} className="transfer-form-reset">Reset</Button>
                 <Button
                   className="stock-transfer-primary-button"
                   type="primary"
@@ -762,6 +764,7 @@ function StockTransferPage() {
       </div>
 
       <Modal
+        className="stock-transfer-detail-modal"
         title={`Stock Transfer — ${detailTransfer?.transfer_no || ""}`}
         open={Boolean(detailTransfer)}
         onCancel={() => setDetailTransfer(null)}

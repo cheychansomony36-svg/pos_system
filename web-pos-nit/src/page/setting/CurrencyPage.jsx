@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Button,
   Form,
@@ -6,14 +6,22 @@ import {
   InputNumber,
   message,
   Modal,
-  Select,
   Space,
   Table,
   Tag,
 } from "antd";
-import { MdAdd, MdDelete, MdEdit } from "react-icons/md";
+import { CheckOutlined, DownOutlined, FilterOutlined } from "@ant-design/icons";
+import {
+  MdAdd,
+  MdCheckCircleOutline,
+  MdDelete,
+  MdEdit,
+  MdErrorOutline,
+  MdFormatListBulleted,
+} from "react-icons/md";
 import MainPage from "../../component/layout/MainPage";
 import PageListHeading from "../../component/layout/PageListHeading";
+import StatusSelectField from "../../component/common/StatusSelectField";
 import { configStore } from "../../store/configStore";
 import { request } from "../../util/helper";
 import "./CurrencyPage.css";
@@ -40,10 +48,30 @@ function CurrencyPage() {
   const [editingId, setEditingId] = useState(null);
   const [searchText, setSearchText] = useState("");
   const [selectedStatus, setSelectedStatus] = useState(null);
+  const [statusPickerOpen, setStatusPickerOpen] = useState(false);
+  const statusPickerRef = useRef(null);
   const [appliedFilters, setAppliedFilters] = useState({
     searchText: "",
     status: null,
   });
+
+  useEffect(() => {
+    if (!statusPickerOpen) return undefined;
+    const handleOutside = (event) => {
+      if (statusPickerRef.current && !statusPickerRef.current.contains(event.target)) {
+        setStatusPickerOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setStatusPickerOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [statusPickerOpen]);
 
   useEffect(() => {
     let active = true;
@@ -196,6 +224,40 @@ function CurrencyPage() {
     });
   };
 
+  const activeCurrencyCount = currencies.filter((item) => Number(item.status) === 1).length;
+  const inactiveCurrencyCount = currencies.length - activeCurrencyCount;
+
+  const statusFilterOptions = [
+    {
+      value: null,
+      label: "All Statuses",
+      triggerLabel: "Status: All",
+      pill: `${currencies.length} ${currencies.length === 1 ? "Currency" : "Currencies"}`,
+      tone: "all",
+      icon: MdFormatListBulleted,
+    },
+    {
+      value: 1,
+      label: "Active",
+      triggerLabel: "Status: Active",
+      pill: `${activeCurrencyCount} Active`,
+      tone: "active",
+      icon: MdCheckCircleOutline,
+    },
+    {
+      value: 0,
+      label: "Inactive",
+      triggerLabel: "Status: Inactive",
+      pill: `${inactiveCurrencyCount} Inactive`,
+      tone: "inactive",
+      icon: MdErrorOutline,
+    },
+  ];
+
+  const selectedStatusOption =
+    statusFilterOptions.find((option) => option.value === selectedStatus) ||
+    statusFilterOptions[0];
+
   const searchTerm = appliedFilters.searchText.trim().toLowerCase();
   const filteredCurrencies = currencies.filter((currency) => {
     const matchesSearch =
@@ -230,18 +292,57 @@ function CurrencyPage() {
               onSearch={applyFilters}
               style={{ width: 260 }}
             />
-            <Select
-              allowClear
-              placeholder="Status"
-              value={selectedStatus}
-              onChange={(value) => setSelectedStatus(value ?? null)}
-              style={{ width: 150 }}
-              options={[
-                { label: "Active", value: 1 },
-                { label: "Inactive", value: 0 },
-              ]}
-            />
-            <Button className="currency-primary-button" type="primary" onClick={applyFilters}>
+            <div className="currency-status-filter-wrap" ref={statusPickerRef}>
+              <button
+                type="button"
+                className={`currency-status-trigger ${statusPickerOpen ? "is-open" : ""}`}
+                aria-haspopup="listbox"
+                aria-expanded={statusPickerOpen}
+                aria-label="Filter by status"
+                onClick={() => setStatusPickerOpen((open) => !open)}
+              >
+                <span>{selectedStatusOption.triggerLabel}</span>
+                <DownOutlined
+                  className={`currency-status-arrow ${statusPickerOpen ? "is-open" : ""}`}
+                />
+              </button>
+
+              {statusPickerOpen && (
+                <div className="currency-status-dropdown" role="dialog" aria-label="Filter by status">
+                  <div className="currency-status-kicker">FILTER BY STATUS</div>
+                  <div className="currency-status-list" role="listbox">
+                    {statusFilterOptions.map((item) => {
+                      const Icon = item.icon;
+                      const active = selectedStatus === item.value;
+                      return (
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          key={String(item.value)}
+                          className={`currency-status-option ${active ? "is-active" : ""}`}
+                          onClick={() => {
+                            setSelectedStatus(item.value);
+                            setAppliedFilters((prev) => ({ ...prev, status: item.value }));
+                            setStatusPickerOpen(false);
+                          }}
+                        >
+                          <span className={`currency-status-ico tone-${item.tone}`}>
+                            <Icon aria-hidden="true" />
+                          </span>
+                          <span className="currency-status-name">{item.label}</span>
+                          <span className={`currency-status-pill tone-${item.tone}`}>{item.pill}</span>
+                          <span className="currency-status-check" aria-hidden="true">
+                            {active && <CheckOutlined />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+            <Button className="currency-filter-button" type="primary" icon={<FilterOutlined />} onClick={applyFilters}>
               Filter
             </Button>
           </Space>
@@ -294,12 +395,7 @@ function CurrencyPage() {
             />
           </Form.Item>
           <Form.Item name="status" label="Status">
-            <Select
-              options={[
-                { label: "Active", value: 1 },
-                { label: "Inactive", value: 0 },
-              ]}
-            />
+            <StatusSelectField />
           </Form.Item>
           <Form.Item>
             <Space>

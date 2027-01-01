@@ -102,6 +102,10 @@ function PurchaseReturnPage() {
   const [searchText, setSearchText] = useState("");
   const [dateFilter, setDateFilter] = useState("all");
   const [supplierFilter, setSupplierFilter] = useState(null);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const [supplierPickerOpen, setSupplierPickerOpen] = useState(false);
+  const datePickerRef = useRef(null);
+  const supplierPickerRef = useRef(null);
   const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
   const [detailReturn, setDetailReturn] = useState(null);
   const [detailItems, setDetailItems] = useState([]);
@@ -127,6 +131,35 @@ function PurchaseReturnPage() {
       document.removeEventListener("keydown", handleEscape);
     };
   }, [exportMenuOpen]);
+
+  useEffect(() => {
+    const handleOutside = (event) => {
+      if (
+        datePickerRef.current &&
+        !datePickerRef.current.contains(event.target)
+      ) {
+        setDatePickerOpen(false);
+      }
+      if (
+        supplierPickerRef.current &&
+        !supplierPickerRef.current.contains(event.target)
+      ) {
+        setSupplierPickerOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setDatePickerOpen(false);
+        setSupplierPickerOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
 
   const refreshData = async () => {
     const [returnResponse, eligibleResponse] = await Promise.all([
@@ -231,16 +264,70 @@ function PurchaseReturnPage() {
 
   const supplierOptions = useMemo(() => {
     const seen = new Set();
-    const list = [];
+    const list = [
+      {
+        value: null,
+        code: null,
+        name: "All Suppliers",
+        triggerLabel: "Supplier: All Suppliers",
+        badge: `${returns.length} Returns`,
+        tone: "all",
+      },
+    ];
     for (const item of returns) {
       const name = String(item.supplier_name ?? "").trim();
       if (name && !seen.has(name)) {
         seen.add(name);
-        list.push({ label: `Supplier: ${name}`, value: name });
+        const count = returns.filter(
+          (returnItem) => returnItem.supplier_name === name
+        ).length;
+        list.push({
+          value: name,
+          code: String(
+            item.supplier_code ||
+              item.supplier_ref ||
+              `VN-${String(list.length).padStart(3, "0")}`
+          ),
+          name,
+          triggerLabel: `Supplier: ${name}`,
+          badge: `${count} Returns`,
+          tone: "supplier",
+        });
       }
     }
     return list;
   }, [returns]);
+
+  const selectedSupplierOption =
+    supplierOptions.find((option) => option.value === supplierFilter) ||
+    supplierOptions[0];
+
+  const dateOptions = [
+    {
+      value: "all",
+      label: "Date Range: All",
+      badge: "Default",
+      tone: "all",
+      icon: <MdCalendarToday size={16} />,
+    },
+    {
+      value: "month",
+      label: "Date Range: This Month",
+      badge: "Current",
+      tone: "month",
+      icon: <MdCalendarToday size={16} />,
+    },
+    {
+      value: "30d",
+      label: "Date Range: Last 30 Days",
+      badge: "Past",
+      tone: "past",
+      icon: <MdHistory size={16} />,
+    },
+  ];
+
+  const selectedDateOption =
+    dateOptions.find((option) => option.value === dateFilter) || dateOptions[0];
 
   const search = searchText.trim().toLowerCase();
   const filteredReturns = useMemo(() => {
@@ -735,7 +822,7 @@ function PurchaseReturnPage() {
               </span>
             </div>
             <div className="purchase-return-kpi-sub">Refunded &amp; credit amount</div>
-            <ReturnSparkline color="#8b5cf6" gradientId="prSparkPurple" />
+            {/* <ReturnSparkline color="#8b5cf6" gradientId="prSparkPurple" /> */}
           </article>
 
           <article className="purchase-return-kpi-card is-green">
@@ -752,7 +839,7 @@ function PurchaseReturnPage() {
               </span>
             </div>
             <div className="purchase-return-kpi-sub">Reconciled settlement summary</div>
-            <ReturnSparkline color="#10b981" gradientId="prSparkGreen" />
+            {/* <ReturnSparkline color="#10b981" gradientId="prSparkGreen" /> */}
           </article>
 
           <article className="purchase-return-kpi-card is-blue">
@@ -772,7 +859,7 @@ function PurchaseReturnPage() {
               </span>
             </div>
             <div className="purchase-return-kpi-sub">Returned inventory count</div>
-            <ReturnSparkline color="#3b82f6" gradientId="prSparkBlue" />
+            {/* <ReturnSparkline color="#3b82f6" gradientId="prSparkBlue" /> */}
           </article>
 
           <article className="purchase-return-kpi-card is-amber">
@@ -789,7 +876,7 @@ function PurchaseReturnPage() {
               <span className="purchase-return-kpi-badge is-amber">Completed</span>
             </div>
             <div className="purchase-return-kpi-sub">Processed via Supplier</div>
-            <ReturnSparkline color="#eab308" gradientId="prSparkAmber" />
+            {/* <ReturnSparkline color="#eab308" gradientId="prSparkAmber" /> */}
           </article>
         </section>
 
@@ -806,32 +893,148 @@ function PurchaseReturnPage() {
               }}
               className="purchase-return-search"
             />
-            <Select
-              value={dateFilter}
-              onChange={(value) => {
-                setDateFilter(value);
-                setPagination((prev) => ({ ...prev, current: 1 }));
-              }}
-              className="purchase-return-select"
-              aria-label="Filter by date range"
-              options={[
-                { label: "Date Range: All", value: "all" },
-                { label: "Date Range: This Month", value: "month" },
-                { label: "Date Range: Last 30 Days", value: "30d" },
-              ]}
-            />
-            <Select
-              allowClear
-              placeholder="Supplier: All Suppliers"
-              value={supplierFilter ?? undefined}
-              onChange={(value) => {
-                setSupplierFilter(value ?? null);
-                setPagination((prev) => ({ ...prev, current: 1 }));
-              }}
-              className="purchase-return-select"
-              aria-label="Filter by supplier"
-              options={supplierOptions}
-            />
+            <div className="purchase-return-picker-wrap" ref={datePickerRef}>
+              <button
+                type="button"
+                className={`purchase-return-picker-trigger ${
+                  datePickerOpen ? "is-open" : ""
+                }`}
+                onClick={() => {
+                  setDatePickerOpen((prev) => !prev);
+                  setSupplierPickerOpen(false);
+                }}
+                aria-haspopup="listbox"
+                aria-expanded={datePickerOpen}
+              >
+                <span className="purchase-return-picker-icon">
+                  <MdCalendarToday size={17} />
+                </span>
+                <span className="purchase-return-picker-text">
+                  {selectedDateOption.label}
+                </span>
+                <DownOutlined className="purchase-return-picker-arrow" />
+              </button>
+
+              {datePickerOpen && (
+                <div
+                  className="purchase-return-picker-dropdown"
+                  role="listbox"
+                  aria-label="Filter by date range"
+                >
+                  <div className="purchase-return-picker-kicker">SELECT DATE RANGE</div>
+                  {dateOptions.map((option) => {
+                    const isActive = option.value === dateFilter;
+                    return (
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={isActive}
+                        key={option.value}
+                        className={`purchase-return-picker-option ${
+                          isActive ? "is-active" : ""
+                        }`}
+                        onClick={() => {
+                          setDateFilter(option.value);
+                          setDatePickerOpen(false);
+                          setPagination((prev) => ({ ...prev, current: 1 }));
+                        }}
+                      >
+                        <span className={`purchase-return-picker-option-icon tone-${option.tone}`}>
+                          {option.icon}
+                        </span>
+                        <span className="purchase-return-picker-option-name">
+                          {option.label}
+                        </span>
+                        <span className={`purchase-return-picker-option-badge tone-${option.tone}`}>
+                          {option.badge}
+                        </span>
+                        {isActive && (
+                          <MdCheckCircleOutline className="purchase-return-picker-check" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="purchase-return-picker-wrap" ref={supplierPickerRef}>
+              <button
+                type="button"
+                className={`purchase-return-picker-trigger purchase-return-supplier-trigger ${
+                  supplierPickerOpen ? "is-open" : ""
+                }`}
+                onClick={() => {
+                  setSupplierPickerOpen((prev) => !prev);
+                  setDatePickerOpen(false);
+                }}
+                aria-haspopup="listbox"
+                aria-expanded={supplierPickerOpen}
+              >
+                <span className="purchase-return-picker-icon">
+                  <MdInventory2 size={17} />
+                </span>
+                <span className="purchase-return-picker-text">
+                  {selectedSupplierOption.triggerLabel}
+                </span>
+                <DownOutlined className="purchase-return-picker-arrow" />
+              </button>
+
+              {supplierPickerOpen && (
+                <div
+                  className="purchase-return-picker-dropdown purchase-return-supplier-dropdown"
+                  role="listbox"
+                  aria-label="Filter by supplier"
+                >
+                  <div className="purchase-return-picker-kicker">SELECT SUPPLIER</div>
+                  {supplierOptions.map((option) => {
+                    const isActive = option.value === supplierFilter;
+                    return (
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={isActive}
+                        key={option.value ?? "all"}
+                        className={`purchase-return-picker-option purchase-return-supplier-option ${
+                          isActive ? "is-active" : ""
+                        }`}
+                        onClick={() => {
+                          setSupplierFilter(option.value);
+                          setSupplierPickerOpen(false);
+                          setPagination((prev) => ({ ...prev, current: 1 }));
+                        }}
+                      >
+                        {option.value === null ? (
+                          <span className="purchase-return-picker-option-icon tone-all">
+                            <MdInventory2 size={16} />
+                          </span>
+                        ) : (
+                          <span className="purchase-return-supplier-avatar">
+                            {String(option.code).slice(0, 2).toUpperCase()}
+                          </span>
+                        )}
+                        <span className="purchase-return-supplier-copy">
+                          {option.value === null ? (
+                            <strong>All Suppliers</strong>
+                          ) : (
+                            <>
+                              <strong>{option.code}</strong>
+                              <small>{option.name}</small>
+                            </>
+                          )}
+                        </span>
+                        <span className="purchase-return-supplier-badge">
+                          {option.badge}
+                        </span>
+                        {isActive && (
+                          <MdCheckCircleOutline className="purchase-return-picker-check" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="purchase-return-action-controls">

@@ -16,15 +16,17 @@
 
 .stock-transfer-summary-card {
   position: relative;
-  min-height: 92px;
+  min-height: 150px;
   display: flex;
-  align-items: center;
-  gap: 13px;
-  padding: 15px 16px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #ffffff;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border: 0;
+  border-radius: 5px;
+  color: #ffffff;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
   transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 
@@ -34,23 +36,19 @@
 }
 
 .stock-transfer-summary-card.card-violet {
-  border-color: #ddd6fe;
-  background: linear-gradient(135deg, #ffffff 0%, #f5f3ff 100%);
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c4df2 56%, #7653d9 100%);
 }
 
 .stock-transfer-summary-card.card-amber {
-  border-color: #fde68a;
-  background: linear-gradient(135deg, #ffffff 0%, #fffbeb 100%);
+  background: linear-gradient(135deg, #f78a1c 0%, #f38a1a 58%, #e78320 100%);
 }
 
 .stock-transfer-summary-card.card-green {
-  border-color: #a7f3d0;
-  background: linear-gradient(135deg, #ffffff 0%, #ecfdf5 100%);
+  background: linear-gradient(135deg, #10bda1 0%, #12ad94 58%, #18a77e 100%);
 }
 
 .stock-transfer-summary-card.card-cyan {
-  border-color: #a5f3fc;
-  background: linear-gradient(135deg, #ffffff 0%, #ecfeff 100%);
+  background: linear-gradient(135deg, #2f66e8 0%, #315dcc 58%, #3561b7 100%);
 }
 
 .stock-transfer-summary-icon {
@@ -59,29 +57,26 @@
   display: grid;
   flex: 0 0 44px;
   place-items: center;
-  border-radius: 8px;
+  border-radius: 5px;
   color: #ffffff;
   font-size: 20px;
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .stock-transfer-summary-icon.violet {
-  background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
-  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.28);
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .stock-transfer-summary-icon.amber {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.28);
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .stock-transfer-summary-icon.green {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .stock-transfer-summary-icon.cyan {
-  background: linear-gradient(135deg, #06b6d4 0%, #0284c7 100%);
-  box-shadow: 0 4px 12px rgba(6, 182, 212, 0.28);
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .summary-copy {
@@ -93,17 +88,17 @@
 }
 
 .summary-label {
-  color: #64748b;
-  font-size: 10px;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .summary-copy strong {
-  color: #0f172a;
-  font-size: 18px;
-  font-weight: 800;
+  color: #ffffff;
+  font-size: 24px;
+  font-weight: 700;
   line-height: 1.15;
   white-space: nowrap;
   overflow: hidden;
@@ -122,18 +117,18 @@
 }
 
 .summary-pill.is-violet {
-  background: #ede9fe;
-  color: #6d28d9;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
 }
 
 .summary-pill.is-amber {
-  background: #fef3c7;
-  color: #b45309;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
 }
 
 .summary-pill.is-green {
-  background: #d1fae5;
-  color: #047857;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
 }
 
 .transfer-stat-spark {
@@ -240,7 +235,7 @@
   width: 268px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 14px;
+  border-radius: 5px;
   padding: 8px;
   box-shadow: 0 18px 42px rgba(15, 23, 42, 0.14);
   z-index: 60;
@@ -266,7 +261,7 @@
   border: none;
   background: transparent;
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: 5px;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -349,14 +344,24 @@
 }
 
 .stock-transfer-reset {
-  height: 36px;
-  min-width: 72px;
-  padding-inline: 14px;
-  border-color: #dce4ec;
-  border-radius: 5px;
-  background: #ffffff;
-  color: #334155;
-  font-weight: 600;
+  height: 36px !important;
+  padding-inline: 12px !important;
+  border-color: #d8e2ee !important;
+  border-radius: 5px !important;
+  background: #ffffff !important;
+  color: #1e293b !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+}
+
+.stock-transfer-reset:hover,
+.stock-transfer-reset:focus {
+  border-color: #94a3b8 !important;
+  background: #f8fafc !important;
+  color: #0f172a !important;
 }
 
 .stock-transfer-create {
@@ -386,7 +391,7 @@
 .stock-transfer-form-card,
 .stock-transfer-history-card {
   border: 1px solid #e2e8f0;
-  border-radius: 16px;
+  border-radius: 5px;
   background: #ffffff;
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
   overflow: hidden;
@@ -468,7 +473,7 @@
 
 .stock-transfer-form-card .ant-select-selector {
   height: 36px !important;
-  border-radius: 9px !important;
+  border-radius: 5px !important;
   border-color: #dce4ec !important;
 }
 
@@ -480,7 +485,7 @@
 }
 
 .transfer-remark-item .ant-input {
-  border-radius: 9px;
+  border-radius: 5px !important;
   border-color: #dce4ec;
   font-size: 12.5px;
 }
@@ -517,7 +522,7 @@
   grid-template-columns: 28px 1fr 28px;
   align-items: center;
   border: 1px solid #dce4ec;
-  border-radius: 9px;
+  border-radius: 5px;
   background: #ffffff;
   overflow: hidden;
 }
@@ -554,7 +559,7 @@
   width: 30px;
   height: 30px;
   padding: 0;
-  border-radius: 8px;
+  border-radius: 5px !important;
 }
 
 .stock-transfer-add-product {
@@ -562,7 +567,7 @@
   padding-inline: 12px;
   margin: 2px 0 16px;
   border: 1px solid #c7d2fe;
-  border-radius: 8px;
+  border-radius: 5px !important;
   background: #f8fafc;
   color: #4f46e5;
   font-size: 12px;
@@ -585,18 +590,31 @@
 }
 
 .transfer-form-reset.ant-btn {
-  height: 38px;
-  padding-inline: 18px;
-  border-color: #dce4ec;
-  border-radius: 9px;
-  font-weight: 600;
+  height: 36px !important;
+  padding-inline: 12px !important;
+  border-color: #d8e2ee !important;
+  border-radius: 5px !important;
+  background: #ffffff !important;
+  color: #1e293b !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+}
+
+.transfer-form-reset.ant-btn:hover,
+.transfer-form-reset.ant-btn:focus {
+  border-color: #94a3b8 !important;
+  background: #f8fafc !important;
+  color: #0f172a !important;
 }
 
 .stock-transfer-primary-button.ant-btn {
   height: 38px;
   padding-inline: 18px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 5px !important;
   background: linear-gradient(110deg, #5b52db, #168e80);
   color: #ffffff;
   font-weight: 700;
@@ -644,8 +662,14 @@
   width: 32px;
   height: 32px;
   border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  border-radius: 5px !important;
   color: #475569;
+}
+
+.stock-transfer-history-table .ant-table,
+.stock-transfer-history-table .ant-table-container,
+.stock-transfer-history-table .ant-table-content {
+  border-radius: 0 !important;
 }
 
 .stock-transfer-history-table .ant-table-thead > tr > th {
@@ -654,6 +678,9 @@
   background: linear-gradient(180deg, #f97316 0%, #ea580c 100%) !important;
   color: #ffffff !important;
   border: 0 !important;
+  border-radius: 0 !important;
+  border-start-start-radius: 0 !important;
+  border-start-end-radius: 0 !important;
   font-size: 13px;
   font-weight: 700;
 }
@@ -773,7 +800,7 @@
   height: 29px;
   padding-inline: 11px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 5px !important;
   background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
   color: #ffffff;
   font-size: 11.5px;
@@ -790,7 +817,7 @@
   height: 29px;
   padding: 0;
   border-color: #cbd5e1;
-  border-radius: 7px;
+  border-radius: 5px !important;
   color: #475569;
 }
 
@@ -818,6 +845,22 @@
 }
 
 /* Detail Modal */
+.stock-transfer-detail-modal .ant-modal-content {
+  border-radius: 5px !important;
+}
+
+.stock-transfer-detail-modal .ant-modal-close {
+  border-radius: 5px !important;
+}
+
+.stock-transfer-detail-modal .ant-descriptions-view {
+  border-radius: 5px !important;
+}
+
+.stock-transfer-detail-modal .ant-modal-footer .ant-btn {
+  border-radius: 5px !important;
+}
+
 .transfer-detail-modal {
   display: grid;
   gap: 14px;
@@ -838,7 +881,7 @@
   justify-content: space-between;
   padding: 8px 12px;
   border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  border-radius: 5px;
   background: #f8fafc;
   font-size: 12.5px;
 }

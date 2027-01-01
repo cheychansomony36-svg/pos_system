@@ -19,26 +19,33 @@
 }
 
 .expense-report-page .sale-summary-presets button.is-active {
-  background: linear-gradient(135deg, #ea580c 0%, #f97316 100%);
-  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.28);
+  background: linear-gradient(135deg, #6366f1 0%, #7c3aed 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.32);
 }
 
-.expense-report-page .sale-summary-filter-button {
-  border-color: #ea580c;
-  background: #ea580c;
+.expense-report-page .sale-summary-rich-trigger.is-expense-type {
+  background: #f5f7ff;
+  border: 1px solid #dfe4fb;
 }
 
-.expense-report-page .sale-summary-filter-button:hover {
-  border-color: #c2410c !important;
-  background: #c2410c !important;
+.expense-report-page .sale-summary-rich-trigger.is-expense-type:hover,
+.expense-report-page .sale-summary-rich-trigger.is-expense-type.is-open {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
 }
 
-.expense-report-page .sale-summary-filter-inputs > .ant-select {
-  width: 190px;
+.expense-report-page .sale-summary-trigger-ico.is-expense-type,
+.expense-report-page .sale-summary-opt-ico.is-expense-type {
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.28);
 }
 
-@media (max-width: 560px) {
-  .expense-report-page .sale-summary-filter-inputs > .ant-select {
-    width: auto;
-  }
+.expense-report-page .sale-summary-opt-pill.is-expense-type {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+
+.expense-report-page .sale-summary-sparkline {
+  display: none;
 }

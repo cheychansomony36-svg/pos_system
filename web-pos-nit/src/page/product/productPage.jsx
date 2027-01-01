@@ -14,7 +14,7 @@ import {
   Space,
   Upload,
 } from "antd";
-import { CheckOutlined, DownloadOutlined, DownOutlined, SearchOutlined } from "@ant-design/icons";
+import { CheckOutlined, DownloadOutlined, DownOutlined, FilterOutlined, SearchOutlined } from "@ant-design/icons";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 import { jsPDF } from "jspdf";
@@ -30,7 +30,6 @@ import {
   MdDescription,
   MdDesktopWindows,
   MdEdit,
-  MdFilterList,
   MdGamepad,
   MdHeadphones,
   MdInventory2,
@@ -63,6 +62,7 @@ import {
   MdWatch,
 } from "react-icons/md";
 import MainPage from "../../component/layout/MainPage";
+import StatusSelectField from "../../component/common/StatusSelectField";
 import { configStore } from "../../store/configStore";
 import { request } from "../../util/helper";
 import "./productPage.css";
@@ -170,33 +170,6 @@ const formatDiscount = (value) => {
   if (!Number.isFinite(discount) || discount < 0) return "-";
   return `${discount > 0 ? "-" : ""}${discount.toFixed(2)}%`;
 };
-
-function ProductSparkline({ values }) {
-  const series = values.length > 1 ? values : [0, ...values, 1];
-  const min = Math.min(...series, 0);
-  const max = Math.max(...series, 1);
-  const span = max - min || 1;
-  const path = series
-    .map((value, index) => {
-      const x = 3 + (index / (series.length - 1)) * 66;
-      const y = 25 - ((value - min) / span) * 19;
-      return `${index ? "L" : "M"}${x},${y}`;
-    })
-    .join(" ");
-
-  return (
-    <svg className="product-overview-sparkline" viewBox="0 0 72 30" aria-hidden="true">
-      <path
-        d={path}
-        fill="none"
-        stroke="rgba(255,255,255,0.9)"
-        strokeWidth="2.1"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 
 function ProductPage() {
   const [form] = Form.useForm();
@@ -645,7 +618,6 @@ function ProductPage() {
                 <strong>{list.length.toLocaleString()}</strong>
                 <small>In catalog</small>
               </div>
-              <ProductSparkline values={sparkMetrics.countCurve} />
             </div>
           </article>
 
@@ -661,7 +633,6 @@ function ProductPage() {
                 <strong>{totalQuantity.toLocaleString()} Units</strong>
                 <small>Total Inventory</small>
               </div>
-              <ProductSparkline values={sparkMetrics.qtyCurve} />
             </div>
           </article>
 
@@ -677,7 +648,6 @@ function ProductPage() {
                 <strong>{lowStockCount} Products</strong>
                 <small>Requires reorder</small>
               </div>
-              <ProductSparkline values={sparkMetrics.lowCurve} />
             </div>
           </article>
 
@@ -693,7 +663,6 @@ function ProductPage() {
                 <strong>{formatPrice(assetValue)}</strong>
                 <small>Retail valuation</small>
               </div>
-              <ProductSparkline values={sparkMetrics.valueCurve} />
             </div>
           </article>
         </section>
@@ -908,9 +877,9 @@ function ProductPage() {
             )}
           </div>
           <Button
-            className="product-primary-button"
+            className="product-primary-button product-filter-button"
             type="primary"
-            icon={<MdFilterList />}
+            icon={<FilterOutlined />}
             onClick={applyFilters}
           >
             Filter
@@ -1099,27 +1068,7 @@ function ProductPage() {
               </Col>
               <Col xs={24} sm={12}>
                 <Form.Item name="status" label="Status">
-                  <Select
-                    placeholder="Select status"
-                    options={[
-                      {
-                        value: 1,
-                        label: (
-                          <span className="product-status-opt">
-                            <span className="product-status-dot is-active" /> Active
-                          </span>
-                        ),
-                      },
-                      {
-                        value: 0,
-                        label: (
-                          <span className="product-status-opt">
-                            <span className="product-status-dot is-inactive" /> Inactive
-                          </span>
-                        ),
-                      },
-                    ]}
-                  />
+                  <StatusSelectField placeholder="Select status" />
                 </Form.Item>
               </Col>
               <Col xs={24} sm={12}>

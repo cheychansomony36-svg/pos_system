@@ -6,6 +6,18 @@
   color: #17212b;
 }
 
+.purchase-product-page .ant-btn,
+.purchase-product-page .ant-input,
+.purchase-product-page .ant-input-affix-wrapper,
+.purchase-product-page .ant-input-number,
+.purchase-product-page .ant-input-number-affix-wrapper,
+.purchase-product-page .ant-select,
+.purchase-product-page .ant-select-selector,
+.purchase-product-page .ant-picker,
+.purchase-product-page .ant-tag {
+  border-radius: 5px !important;
+}
+
 .purchase-product-header-card {
   display: flex;
   align-items: center;
@@ -13,7 +25,7 @@
   gap: 16px;
   padding: 16px 20px;
   border: 1px solid #e1e6e9;
-  border-radius: 12px;
+  border-radius: 5px;
   background: #ffffff;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
   flex-wrap: wrap;
@@ -42,7 +54,7 @@
 .purchase-product-header-actions .ant-btn {
   min-height: 38px;
   padding-inline: 16px;
-  border-radius: 8px;
+  border-radius: 5px;
   font-size: 13px;
   font-weight: 600;
 }
@@ -81,7 +93,7 @@
   gap: 10px;
   padding: 11px 16px;
   border: 1px solid #a7f3d0;
-  border-radius: 10px;
+  border-radius: 5px;
   background: #ecfdf5;
   color: #065f46;
   font-size: 13px;
@@ -111,7 +123,7 @@
 .purchase-product-card {
   padding: 18px 20px;
   border: 1px solid #e1e6e9;
-  border-radius: 12px;
+  border-radius: 5px;
   background: #ffffff;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.035);
 }
@@ -158,7 +170,7 @@
 
 .purchase-product-items-table {
   border: 1px solid #e5e9ef;
-  border-radius: 10px;
+  border-radius: 5px;
   overflow-x: auto;
 }
 
@@ -211,7 +223,7 @@
   height: 32px;
   padding: 0;
   border-color: #fecaca;
-  border-radius: 7px;
+  border-radius: 5px !important;
   background: #fef2f2;
   color: #ef4444;
 }
@@ -226,7 +238,7 @@
   height: 40px;
   margin-top: 12px;
   border: 1.5px dashed #a5b4fc;
-  border-radius: 9px;
+  border-radius: 5px !important;
   background: #f8faff;
   color: #4338ca;
   font-size: 13px;
@@ -253,7 +265,7 @@
   gap: 12px;
   padding: 12px 14px;
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  border-radius: 5px;
   background: #f8fafc;
 }
 
@@ -270,7 +282,7 @@
   width: 38px;
   height: 38px;
   flex: 0 0 38px;
-  border-radius: 9px;
+  border-radius: 5px;
   font-size: 19px;
 }
 

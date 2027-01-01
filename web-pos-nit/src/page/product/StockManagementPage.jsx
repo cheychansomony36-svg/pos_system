@@ -36,6 +36,7 @@ import {
   FilterOutlined,
   PlusOutlined,
   EditOutlined,
+  ReloadOutlined,
 } from "@ant-design/icons";
 import MainPage from "../../component/layout/MainPage";
 import PageListHeading from "../../component/layout/PageListHeading";
@@ -308,30 +309,46 @@ function StockManagementPage() {
   return (
     <MainPage>
       <div className="stock-management-summary">
-        <Card>
-          <div className="stock-summary-icon stock-summary-purple"><BoxPlotOutlined /></div>
+        <article className="stock-summary-card stock-summary-total">
+          <div className="stock-summary-head">
+            <span className="stock-summary-icon"><BoxPlotOutlined /></span>
+            <span className="stock-summary-badge">Active Inventory</span>
+          </div>
           <div className="stock-summary-copy">
-            <span>Total Products</span>
+            <span>TOTAL PRODUCTS</span>
             <strong>{summary.total}</strong>
           </div>
-          <Tag className="stock-summary-badge stock-summary-badge-purple">Active Inventory</Tag>
-        </Card>
-        <Card>
-          <div className="stock-summary-icon stock-summary-green"><ContainerOutlined /></div>
+        </article>
+        <article className="stock-summary-card stock-summary-available">
+          <div className="stock-summary-head">
+            <span className="stock-summary-icon"><ContainerOutlined /></span>
+            <span className="stock-summary-badge">Live Stock</span>
+          </div>
           <div className="stock-summary-copy">
-            <span>Available Units</span>
+            <span>AVAILABLE UNITS</span>
             <strong>{summary.available}</strong>
           </div>
-          <Tag className="stock-summary-badge stock-summary-badge-green">+12 newly stocked</Tag>
-        </Card>
-        <Card>
-          <div className="stock-summary-icon stock-summary-red"><WarningOutlined /></div>
-          <div className="stock-summary-copy">
-            <span>Low / Out of Stock</span>
-            <strong>{summary.low} / {summary.out}</strong>
+        </article>
+        <article className="stock-summary-card stock-summary-low">
+          <div className="stock-summary-head">
+            <span className="stock-summary-icon"><WarningOutlined /></span>
+            <span className="stock-summary-badge">Requires reorder</span>
           </div>
-          <Tag className="stock-summary-badge stock-summary-badge-red">Requires reorder</Tag>
-        </Card>
+          <div className="stock-summary-copy">
+            <span>LOW STOCK</span>
+            <strong>{summary.low} Products</strong>
+          </div>
+        </article>
+        <article className="stock-summary-card stock-summary-out">
+          <div className="stock-summary-head">
+            <span className="stock-summary-icon"><WarningOutlined /></span>
+            <span className="stock-summary-badge">Needs attention</span>
+          </div>
+          <div className="stock-summary-copy">
+            <span>OUT OF STOCK</span>
+            <strong>{summary.out} Products</strong>
+          </div>
+        </article>
       </div>
 
       <Card className="stock-inventory-card" bordered={false}>
@@ -437,8 +454,8 @@ function StockManagementPage() {
                 </div>
               )}
             </div>
-            <Button onClick={resetFilters}>Reset</Button>
-            <Button className="stock-filter-button" icon={<FilterOutlined />} onClick={applyFilters}>Filter</Button>
+            <Button className="stock-reset-button" icon={<ReloadOutlined />} onClick={resetFilters}>Reset</Button>
+            <Button className="stock-filter-button" type="primary" icon={<FilterOutlined />} onClick={applyFilters}>Filter</Button>
             <Button
               className="stock-add-button"
               type="primary"

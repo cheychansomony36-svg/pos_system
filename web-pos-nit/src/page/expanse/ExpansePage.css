@@ -17,10 +17,10 @@
 .expense-summary-card {
   position: relative;
   display: flex;
-  min-height: 118px;
+  min-height: 150px;
   flex-direction: column;
   justify-content: space-between;
-  padding: 15px 18px 13px;
+  padding: 16px 20px;
   border-radius: 5px;
   color: #ffffff;
   overflow: hidden;
@@ -65,20 +65,20 @@
 
 .expense-summary-icon {
   display: inline-flex;
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.22);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
-  font-size: 16px;
+  font-size: 20px;
   flex-shrink: 0;
 }
 
 .expense-summary-title {
-  color: rgba(255, 255, 255, 0.92);
-  font-size: 11px;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
   white-space: nowrap;
@@ -91,10 +91,10 @@
   align-items: center;
   padding: 2px 9px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.16);
   color: #ffffff;
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.4;
   white-space: nowrap;
 }
@@ -102,8 +102,8 @@
 .expense-summary-value {
   margin: 6px 0 2px;
   color: #ffffff;
-  font-size: 25px;
-  font-weight: 800;
+  font-size: 24px;
+  font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.12;
   font-variant-numeric: tabular-nums;
@@ -116,8 +116,8 @@
   gap: 8px;
   min-height: 22px;
   color: rgba(255, 255, 255, 0.88);
-  font-size: 11.5px;
-  font-weight: 500;
+  font-size: 10.5px;
+  font-weight: 700;
 }
 
 .expense-sparkline-svg {
@@ -144,7 +144,7 @@
   min-width: 0;
   padding: 12px 14px;
   border: 1px solid #e2e8f0;
-  border-radius: 13px;
+  border-radius: 5px;
   background: #ffffff;
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
 }
@@ -188,6 +188,207 @@
   width: 118px;
 }
 
+.expense-picker-wrap {
+  position: relative;
+  z-index: 32;
+}
+
+.expense-picker-trigger {
+  height: 37px;
+  min-width: 205px;
+  padding: 0 10px;
+  border: 1px solid #d7dde1;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 800;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.expense-status-picker-trigger {
+  min-width: 150px;
+}
+
+.expense-picker-trigger:hover,
+.expense-picker-trigger.is-open {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+}
+
+.expense-picker-trigger-icon {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #60a5fa 0%, #2563eb 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 8px rgba(37, 99, 235, 0.14);
+}
+
+.expense-picker-trigger-text {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.expense-picker-arrow {
+  color: #64748b;
+  font-size: 10px;
+  transition: transform 0.16s ease;
+}
+
+.expense-picker-trigger.is-open .expense-picker-arrow {
+  color: #4f46e5;
+  transform: rotate(180deg);
+}
+
+.expense-picker-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: 310px;
+  max-height: 390px;
+  padding: 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 5px;
+  background: #ffffff;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.14);
+  z-index: 70;
+  overflow-y: auto;
+}
+
+.expense-status-picker-dropdown {
+  width: 290px;
+}
+
+.expense-picker-option {
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 9px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.expense-picker-option:hover,
+.expense-picker-option.is-active {
+  background: #f8fafc;
+}
+
+.expense-picker-option.is-active {
+  box-shadow: inset 0 0 0 1px #e2e8f0;
+}
+
+.expense-picker-option-icon {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 50%;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12);
+}
+
+.expense-picker-option-icon.tone-all,
+.expense-picker-option-icon.tone-blue {
+  background: linear-gradient(135deg, #60a5fa 0%, #2563eb 100%);
+}
+
+.expense-picker-option-icon.tone-green {
+  background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+}
+
+.expense-picker-option-icon.tone-purple {
+  background: linear-gradient(135deg, #a78bfa 0%, #7c3aed 100%);
+}
+
+.expense-picker-option-icon.tone-amber,
+.expense-picker-option-icon.tone-processed {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+}
+
+.expense-picker-option-icon.tone-cyan {
+  background: linear-gradient(135deg, #22d3ee 0%, #0891b2 100%);
+}
+
+.expense-picker-option-icon.tone-orange,
+.expense-picker-option-icon.tone-approved {
+  background: linear-gradient(135deg, #fb923c 0%, #ea580c 100%);
+}
+
+.expense-picker-option-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.expense-picker-option-copy strong {
+  color: #0f172a;
+  font-size: 13.5px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.expense-picker-option-badge {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.expense-picker-option-badge.tone-green,
+.expense-picker-option-badge.tone-approved {
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.expense-picker-option-badge.tone-purple {
+  border-color: #ddd6fe;
+  background: #f5f3ff;
+  color: #6d28d9;
+}
+
+.expense-picker-option-badge.tone-amber,
+.expense-picker-option-badge.tone-processed {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.expense-picker-check {
+  flex-shrink: 0;
+  color: #2563eb;
+  font-size: 18px;
+}
+
 .expense-search.ant-input-affix-wrapper,
 .expense-filter-select .ant-select-selector,
 .expense-filter-status .ant-select-selector {
@@ -217,16 +418,20 @@
 
 .expense-primary-button,
 .expense-edit-button {
-  border-color: #10b981;
-  background: linear-gradient(110deg, #5b52db, #168e80);
+  border: 0 !important;
+  background: linear-gradient(110deg, #5b52db, #168e80) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(91, 82, 219, 0.24);
 }
 
 .expense-primary-button:hover,
 .expense-primary-button:focus,
 .expense-edit-button:hover,
 .expense-edit-button:focus {
-  border-color: #059669 !important;
-  background: linear-gradient(110deg, #5b52db, #168e80);
+  border: 0 !important;
+  background: linear-gradient(110deg, #5b52db, #168e80) !important;
+  color: #ffffff !important;
+  filter: brightness(1.04);
 }
 
 .expense-new-button {
@@ -319,7 +524,7 @@
   width: 232px;
   padding: 6px;
   border: 1px solid #e2e8f0;
-  border-radius: 14px;
+  border-radius: 5px;
   background: #ffffff;
   box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14), 0 4px 12px rgba(15, 23, 42, 0.05);
   display: flex;
@@ -334,7 +539,7 @@
   gap: 11px;
   padding: 8px 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 5px;
   background: transparent;
   text-align: left;
   cursor: pointer;
@@ -353,7 +558,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 9px;
+  border-radius: 5px;
   font-size: 18px;
 }
 
@@ -404,6 +609,12 @@
   font-size: 13px;
 }
 
+.expense-table .ant-table,
+.expense-table .ant-table-container,
+.expense-table .ant-table-content {
+  border-radius: 0 !important;
+}
+
 .expense-table .ant-table-container table {
   border-spacing: 0;
 }
@@ -416,6 +627,9 @@
   font-size: 13px;
   font-weight: 700;
   border-bottom: 0;
+  border-radius: 0 !important;
+  border-start-start-radius: 0 !important;
+  border-start-end-radius: 0 !important;
   white-space: nowrap;
 }
 
@@ -459,7 +673,7 @@
   height: 28px;
   flex: 0 0 28px;
   border: 1px solid #e2e8f0;
-  border-radius: 7px;
+  border-radius: 5px;
   background: #f8fafc;
   color: #475569;
   font-size: 15px;
@@ -505,7 +719,7 @@
   display: inline-block;
   padding: 3px 9px;
   border: 1px solid #e2e8f0;
-  border-radius: 6px;
+  border-radius: 5px;
   background: #f8fafc;
   color: #334155;
   font-family: var(--mono);
@@ -517,7 +731,7 @@
 .expense-type-pill {
   margin-inline-end: 0;
   padding: 2px 10px;
-  border-radius: 6px;
+  border-radius: 5px;
   font-size: 11.5px;
   font-weight: 600;
   line-height: 20px;
@@ -583,7 +797,7 @@
   width: 30px;
   height: 30px;
   padding: 0;
-  border-radius: 6px;
+  border-radius: 5px !important;
 }
 
 .expense-delete-button {
@@ -686,7 +900,7 @@
 
 /* ===== New / Edit Expense Modal ===== */
 .expense-form-modal .ant-modal-content {
-  border-radius: 18px !important;
+  border-radius: 5px !important;
   padding: 22px 24px 20px !important;
   box-shadow: 0 24px 56px -12px rgba(15, 23, 42, 0.24) !important;
   border: 1px solid rgba(226, 232, 240, 0.9);
@@ -698,7 +912,7 @@
   right: 18px;
   width: 32px;
   height: 32px;
-  border-radius: 50%;
+  border-radius: 5px;
   border: 1px solid #e2e8f0;
   background: #ffffff;
   color: #64748b;
@@ -717,7 +931,7 @@
 .expense-modal-badge {
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: 5px;
   background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
   color: #ffffff;
   display: inline-flex;
@@ -758,7 +972,7 @@
 .expense-modal-form .expense-modal-number,
 .expense-modal-form .expense-modal-date {
   height: 39px !important;
-  border-radius: 10px !important;
+  border-radius: 5px !important;
   border-color: #dbe3ef !important;
   background: #ffffff !important;
 }
@@ -804,7 +1018,7 @@
 .expense-textarea-wrap textarea.ant-input {
   padding-left: 34px !important;
   padding-top: 9px !important;
-  border-radius: 10px !important;
+  border-radius: 5px !important;
   border-color: #dbe3ef !important;
   font-size: 12.5px;
 }
@@ -821,7 +1035,7 @@
 .expense-modal-cancel.ant-btn {
   height: 38px;
   padding: 0 18px;
-  border-radius: 10px !important;
+  border-radius: 5px !important;
   border-color: #dbe3ef !important;
   color: #334155 !important;
   font-weight: 600;
@@ -830,7 +1044,7 @@
 .expense-modal-submit.ant-btn-primary {
   height: 38px;
   padding: 0 20px;
-  border-radius: 10px !important;
+  border-radius: 5px !important;
   border: none !important;
   background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%) !important;
   box-shadow: 0 8px 18px -4px rgba(37, 99, 235, 0.45) !important;

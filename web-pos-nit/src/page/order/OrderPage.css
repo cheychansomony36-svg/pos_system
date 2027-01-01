@@ -462,32 +462,43 @@
 }
 
 .order-reset-button.ant-btn {
+  height: 36px !important;
   padding-inline: 12px !important;
   border-color: #d8e2ee !important;
+  border-radius: 5px !important;
   background: #ffffff !important;
   color: #1e293b !important;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
 }
 
-.order-reset-button.ant-btn:hover {
+.order-reset-button.ant-btn:hover,
+.order-reset-button.ant-btn:focus {
   border-color: #94a3b8 !important;
   background: #f8fafc !important;
   color: #0f172a !important;
 }
 
 .order-filter-button.ant-btn-primary {
-  background: linear-gradient(110deg, #5b52db, #168e80);  border-color: #2563eb !important;
+  border: 0 !important;
+  border-radius: 5px !important;
+  padding-inline: 14px !important;
+  background: linear-gradient(110deg, #5b52db, #168e80) !important;
   color: #ffffff !important;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  box-shadow: 0 4px 12px rgba(91, 82, 219, 0.24);
 }
 
-.order-filter-button.ant-btn-primary:hover {
-  background: linear-gradient(110deg, #5b52db, #168e80);
-  border-color: #1d4ed8 !important;
+.order-filter-button.ant-btn-primary:hover,
+.order-filter-button.ant-btn-primary:focus {
+  background: linear-gradient(110deg, #5b52db, #168e80) !important;
+  color: #ffffff !important;
+  filter: brightness(1.04);
 }
 
 .order-new-button.ant-btn-primary {
@@ -706,7 +717,7 @@
 
 .order-view-btn.ant-btn {
   height: 32px;
-  border-radius: 8px;
+  border-radius: 5px;
   background: #2563eb !important;
   border-color: #2563eb !important;
   color: #ffffff !important;
@@ -725,7 +736,7 @@
 .order-inline-btn.ant-btn {
   height: 32px;
   padding-inline: 10px;
-  border-radius: 8px;
+  border-radius: 5px;
   border-color: #e2e8f0;
   color: #475569;
   font-size: 12.5px;
@@ -971,7 +982,7 @@
   border-color: #2563eb !important;
   color: #ffffff !important;
   height: 36px;
-  border-radius: 8px;
+  border-radius: 5px;
   font-weight: 600;
 }
 

@@ -93,33 +93,6 @@ const formatOrderDateTime = (value) => {
   return `${d}, ${t}`;
 };
 
-function WhiteSparkline({ values }) {
-  const series = values.length > 1 ? values : [0, ...values, 1];
-  const min = Math.min(...series, 0);
-  const max = Math.max(...series, 1);
-  const range = max - min || 1;
-  const path = series
-    .map((value, index) => {
-      const x = 3 + (index / (series.length - 1)) * 68;
-      const y = 25 - ((value - min) / range) * 19;
-      return `${index ? "L" : "M"}${x},${y}`;
-    })
-    .join(" ");
-
-  return (
-    <svg className="order-metric-sparkline" viewBox="0 0 74 30" aria-hidden="true">
-      <path
-        d={path}
-        fill="none"
-        stroke="rgba(255,255,255,0.9)"
-        strokeWidth="2.1"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 const canChangeSavedOrderDiscount = () => {
   const roleName = String(getProfile()?.role_name ?? "").trim().toLowerCase();
   return roleName === "admin" || roleName === "manager";
@@ -513,9 +486,6 @@ function OrderPage() {
                   Total Orders ({formatAmount(totalRevenue)} total revenue)
                 </span>
               </div>
-              <WhiteSparkline
-                values={recentOrders.map((order) => Number(order.total_amount) || 0)}
-              />
             </div>
           </article>
 
@@ -535,9 +505,6 @@ function OrderPage() {
                   {formatAmount(collectedAmount)} collected ({collectedPct}%)
                 </span>
               </div>
-              <WhiteSparkline
-                values={recentOrders.map((order) => Number(order.paid_amount) || 0)}
-              />
             </div>
           </article>
 
@@ -558,15 +525,6 @@ function OrderPage() {
                   {formatAmount(dueAmount)} pending
                 </span>
               </div>
-              <WhiteSparkline
-                values={recentOrders.map((order) =>
-                  Math.max(
-                    0,
-                    (Number(order.total_amount) || 0) -
-                      (Number(order.paid_amount) || 0)
-                  )
-                )}
-              />
             </div>
           </article>
 
@@ -587,9 +545,6 @@ function OrderPage() {
                   {orders.length === 1 ? "transaction" : "transactions"}
                 </span>
               </div>
-              <WhiteSparkline
-                values={recentOrders.map((order) => Number(order.total_amount) || 0)}
-              />
             </div>
           </article>
         </section>

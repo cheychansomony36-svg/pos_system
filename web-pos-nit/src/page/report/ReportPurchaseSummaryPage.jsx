@@ -1,18 +1,23 @@
-import { useEffect, useMemo, useState } from "react";
-import { Button, Input, message, Select, Table } from "antd";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Button, Input, message, Table } from "antd";
+import { CheckOutlined, DownloadOutlined, DownOutlined, FilterOutlined, ReloadOutlined } from "@ant-design/icons";
 import {
+  MdApps,
   MdCalendarToday,
   MdCheckCircle,
   MdCreditCard,
-  MdDownload,
-  MdFilterAlt,
+  MdHandshake,
   MdInventory2,
   MdLocalOffer,
+  MdPictureAsPdf,
   MdReceiptLong,
   MdShoppingBag,
   MdShoppingCart,
+  MdTableView,
   MdWhatshot,
 } from "react-icons/md";
+import * as XLSX from "xlsx";
+import { saveAs } from "file-saver";
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import MainPage from "../../component/layout/MainPage";
@@ -185,19 +190,7 @@ const bucketPurchaseRows = (rows, maxGroups = 10) => {
   return buckets;
 };
 
-function TopPurchaseKpiCard({ title, note, value, change, tone, icon: Icon, values, id }) {
-  const raw = values.length > 1 ? values : [0, 0.25, 0.15, ...(values.length ? values : [0.4]), 0.2];
-  const pts = raw.slice(-10);
-  const max = Math.max(...pts, 1);
-  const min = Math.min(...pts, 0);
-  const spread = max - min || 1;
-  const coords = pts.map((v, i) => ({
-    x: 2 + (i / Math.max(pts.length - 1, 1)) * 66,
-    y: 26 - ((v - min) / spread) * 20,
-  }));
-  const path = buildSmoothPath(coords);
-  const last = coords[coords.length - 1];
-
+function TopPurchaseKpiCard({ title, note, value, change, tone, icon: Icon }) {
   return (
     <article className={`purchase-top-card tone-${tone}`}>
       <div className="purchase-top-card-head">
@@ -208,17 +201,6 @@ function TopPurchaseKpiCard({ title, note, value, change, tone, icon: Icon, valu
       </div>
       <div className="purchase-top-card-mid">
         <strong>{value}</strong>
-        <svg viewBox="0 0 70 30" className="purchase-top-card-spark" aria-hidden="true">
-          <defs>
-            <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="rgba(255,255,255,0.3)" />
-              <stop offset="100%" stopColor="rgba(255,255,255,0.02)" />
-            </linearGradient>
-          </defs>
-          <path d={`${path} L ${last.x.toFixed(1)} 29 L ${coords[0].x.toFixed(1)} 29 Z`} fill={`url(#${id})`} />
-          <path d={path} fill="none" stroke="#ffffff" strokeWidth="1.9" strokeLinecap="round" />
-          <circle cx={last.x} cy={last.y} r="2.2" fill="#ffffff" />
-        </svg>
       </div>
       <div className="purchase-top-card-foot">
         <span>{title}</span>
@@ -561,6 +543,40 @@ function ReportPurchaseSummaryPage() {
   const [appliedFilters, setAppliedFilters] = useState({ ...initialRange, supplier: null, status: null });
   const [activePreset, setActivePreset] = useState("7days");
   const [loading, setLoading] = useState(true);
+  const [supplierPickerOpen, setSupplierPickerOpen] = useState(false);
+  const [statusPickerOpen, setStatusPickerOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const supplierPickerRef = useRef(null);
+  const statusPickerRef = useRef(null);
+  const exportMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!supplierPickerOpen && !statusPickerOpen && !exportMenuOpen) return undefined;
+    const handleOutside = (event) => {
+      if (supplierPickerRef.current && !supplierPickerRef.current.contains(event.target)) {
+        setSupplierPickerOpen(false);
+      }
+      if (statusPickerRef.current && !statusPickerRef.current.contains(event.target)) {
+        setStatusPickerOpen(false);
+      }
+      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setSupplierPickerOpen(false);
+        setStatusPickerOpen(false);
+        setExportMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [supplierPickerOpen, statusPickerOpen, exportMenuOpen]);
 
   useEffect(() => {
     let active = true;
@@ -590,6 +606,36 @@ function ReportPurchaseSummaryPage() {
   const statusOptions = useMemo(() => [...new Set(
     purchases.map((purchase) => purchase.status).filter(Boolean)
   )].sort().map((status) => ({ value: status, label: status })), [purchases]);
+
+  const supplierOrderCounts = useMemo(() => {
+    const counts = new Map();
+    purchases.forEach((purchase) => {
+      const date = getDateKey(purchase.create_at);
+      if (!date || date < startDate || date > endDate) return;
+      if (purchase.supplier_id == null) return;
+      const key = String(purchase.supplier_id);
+      counts.set(key, (counts.get(key) || 0) + 1);
+    });
+    return counts;
+  }, [purchases, startDate, endDate]);
+
+  const statusOrderCounts = useMemo(() => {
+    const counts = new Map();
+    purchases.forEach((purchase) => {
+      const date = getDateKey(purchase.create_at);
+      if (!date || date < startDate || date > endDate) return;
+      if (!purchase.status) return;
+      counts.set(purchase.status, (counts.get(purchase.status) || 0) + 1);
+    });
+    return counts;
+  }, [purchases, startDate, endDate]);
+
+  const selectedSupplierLabel = useMemo(
+    () =>
+      supplierOptions.find((opt) => String(opt.value) === String(selectedSupplier))
+        ?.label || null,
+    [supplierOptions, selectedSupplier]
+  );
 
   const currentRows = useMemo(
     () => summarizeByDay(purchases, appliedFilters.startDate, appliedFilters.endDate, appliedFilters.supplier, appliedFilters.status),
@@ -702,28 +748,43 @@ function ReportPurchaseSummaryPage() {
     setAppliedFilters({ ...range, supplier: null, status: null });
   };
 
-  const exportCsv = () => {
-    const rows = [
-      ["Date", "Purchase Orders", "Quantity", "Purchase Amount ($)", "Paid ($)", "Due ($)", "Suppliers", "Change (%)"],
-      ...tableData.map((row) => [
-        row.date,
-        row.count,
-        row.quantity,
-        row.amount.toFixed(2),
-        row.paid.toFixed(2),
-        row.due.toFixed(2),
-        row.supplierCount,
-        row.growth === null ? "" : row.growth.toFixed(1),
-      ]),
+  const exportToExcel = () => {
+    if (!tableData.length) {
+      message.warning("No purchase records to export.");
+      return;
+    }
+
+    const data = tableData.map((row) => ({
+      Date: formatDate(row.date),
+      "Purchase Orders": Number(row.count) || 0,
+      Quantity: Number(row.quantity) || 0,
+      "Purchase Amount ($)": Number(row.amount || 0),
+      "Paid ($)": Number(row.paid || 0),
+      "Due ($)": Number(row.due || 0),
+      Suppliers: Number(row.supplierCount) || 0,
+      "Change (%)": row.growth === null ? "—" : `${row.growth >= 0 ? "+" : ""}${row.growth.toFixed(1)}%`,
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(data);
+    worksheet["!cols"] = [
+      { wch: 16 },
+      { wch: 16 },
+      { wch: 12 },
+      { wch: 20 },
+      { wch: 14 },
+      { wch: 14 },
+      { wch: 12 },
+      { wch: 12 },
     ];
-    const csv = rows.map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `purchase-summary-${appliedFilters.startDate}-${appliedFilters.endDate}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "PurchaseSummary");
+    const buffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+    saveAs(
+      new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
+      `purchase-summary-${appliedFilters.startDate}-${appliedFilters.endDate}.xlsx`
+    );
   };
 
   const exportPdf = () => {
@@ -855,24 +916,186 @@ function ReportPurchaseSummaryPage() {
               <span className="sale-summary-date-separator">→</span>
               <Input type="date" aria-label="End date" value={endDate} min={startDate || undefined} onChange={(event) => setEndDate(event.target.value)} />
             </div>
-            <Select
-              allowClear
-              aria-label="Supplier"
-              placeholder="Supplier: All Suppliers"
-              value={selectedSupplier ?? undefined}
-              onChange={(value) => setSelectedSupplier(value ?? null)}
-              options={supplierOptions}
-            />
-            <Select
-              allowClear
-              aria-label="Purchase status"
-              placeholder="Status: All Statuses"
-              value={selectedStatus ?? undefined}
-              onChange={(value) => setSelectedStatus(value ?? null)}
-              options={statusOptions}
-            />
-            <Button onClick={() => applyPreset("7days")} loading={loading}>Reset</Button>
-            <Button type="primary" icon={<MdFilterAlt />} className="sale-summary-filter-button" onClick={applyFilter} loading={loading}>Filter</Button>
+
+            <div className="sale-summary-rich-wrap" ref={supplierPickerRef}>
+              <button
+                type="button"
+                className={`sale-summary-rich-trigger is-supplier ${supplierPickerOpen ? "is-open" : ""}`}
+                aria-haspopup="listbox"
+                aria-expanded={supplierPickerOpen}
+                aria-label="Supplier"
+                onClick={() => {
+                  setStatusPickerOpen(false);
+                  setSupplierPickerOpen((open) => !open);
+                }}
+              >
+                <span className="sale-summary-trigger-ico is-supplier" aria-hidden="true">
+                  <MdHandshake />
+                </span>
+                <span className="sale-summary-trigger-label">
+                  {selectedSupplierLabel ? `Supplier: ${selectedSupplierLabel}` : "Supplier: All Suppliers"}
+                </span>
+                <DownOutlined
+                  className={`sale-summary-trigger-arrow ${supplierPickerOpen ? "is-open" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {supplierPickerOpen && (
+                <div className="sale-summary-rich-dropdown" role="dialog" aria-label="Filter by supplier">
+                  <div className="sale-summary-rich-kicker">FILTER BY SUPPLIER</div>
+                  <div className="sale-summary-rich-list" role="listbox">
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={selectedSupplier === null}
+                      className={`sale-summary-rich-option ${selectedSupplier === null ? "is-active" : ""}`}
+                      onClick={() => {
+                        setSelectedSupplier(null);
+                        setSupplierPickerOpen(false);
+                      }}
+                    >
+                      <span className="sale-summary-opt-ico is-all" aria-hidden="true">
+                        <MdApps />
+                      </span>
+                      <span className="sale-summary-opt-name">All Suppliers</span>
+                      <span className="sale-summary-opt-pill is-all">
+                        {supplierOptions.length}
+                      </span>
+                      {selectedSupplier === null && (
+                        <CheckOutlined className="sale-summary-opt-check" />
+                      )}
+                    </button>
+                    {supplierOptions.map((opt) => {
+                      const active = String(selectedSupplier) === String(opt.value);
+                      const count = supplierOrderCounts.get(String(opt.value)) || 0;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          className={`sale-summary-rich-option ${active ? "is-active" : ""}`}
+                          onClick={() => {
+                            const next = active ? null : opt.value;
+                            setSelectedSupplier(next);
+                            setSupplierPickerOpen(false);
+                          }}
+                        >
+                          <span className="sale-summary-opt-ico is-supplier" aria-hidden="true">
+                            <MdHandshake />
+                          </span>
+                          <span className="sale-summary-opt-name" title={opt.label}>
+                            {opt.label}
+                          </span>
+                          <span className="sale-summary-opt-pill is-supplier">
+                            {count} {count === 1 ? "order" : "orders"}
+                          </span>
+                          {active && <CheckOutlined className="sale-summary-opt-check" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="sale-summary-rich-wrap" ref={statusPickerRef}>
+              <button
+                type="button"
+                className={`sale-summary-rich-trigger is-purchase-status ${statusPickerOpen ? "is-open" : ""}`}
+                aria-haspopup="listbox"
+                aria-expanded={statusPickerOpen}
+                aria-label="Purchase status"
+                onClick={() => {
+                  setSupplierPickerOpen(false);
+                  setStatusPickerOpen((open) => !open);
+                }}
+              >
+                <span className="sale-summary-trigger-ico is-purchase-status" aria-hidden="true">
+                  <MdLocalOffer />
+                </span>
+                <span className="sale-summary-trigger-label">
+                  {selectedStatus ? `Status: ${selectedStatus}` : "Status: All Statuses"}
+                </span>
+                <DownOutlined
+                  className={`sale-summary-trigger-arrow ${statusPickerOpen ? "is-open" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {statusPickerOpen && (
+                <div className="sale-summary-rich-dropdown" role="dialog" aria-label="Filter by status">
+                  <div className="sale-summary-rich-kicker">FILTER BY STATUS</div>
+                  <div className="sale-summary-rich-list" role="listbox">
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={selectedStatus === null}
+                      className={`sale-summary-rich-option ${selectedStatus === null ? "is-active" : ""}`}
+                      onClick={() => {
+                        setSelectedStatus(null);
+                        setStatusPickerOpen(false);
+                      }}
+                    >
+                      <span className="sale-summary-opt-ico is-all" aria-hidden="true">
+                        <MdApps />
+                      </span>
+                      <span className="sale-summary-opt-name">All Statuses</span>
+                      <span className="sale-summary-opt-pill is-all">
+                        {statusOptions.length}
+                      </span>
+                      {selectedStatus === null && (
+                        <CheckOutlined className="sale-summary-opt-check" />
+                      )}
+                    </button>
+                    {statusOptions.map((opt) => {
+                      const active = selectedStatus === opt.value;
+                      const count = statusOrderCounts.get(opt.value) || 0;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          className={`sale-summary-rich-option ${active ? "is-active" : ""}`}
+                          onClick={() => {
+                            const next = active ? null : opt.value;
+                            setSelectedStatus(next);
+                            setStatusPickerOpen(false);
+                          }}
+                        >
+                          <span className="sale-summary-opt-ico is-purchase-status" aria-hidden="true">
+                            <MdLocalOffer />
+                          </span>
+                          <span className="sale-summary-opt-name" title={opt.label}>
+                            {opt.label}
+                          </span>
+                          <span className="sale-summary-opt-pill is-purchase-status">
+                            {count} {count === 1 ? "order" : "orders"}
+                          </span>
+                          {active && <CheckOutlined className="sale-summary-opt-check" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <Button
+              className="sale-summary-reset-btn"
+              icon={<ReloadOutlined />}
+              onClick={() => {
+                setSupplierPickerOpen(false);
+                setStatusPickerOpen(false);
+                applyPreset("7days");
+              }}
+              loading={loading}
+            >
+              Reset
+            </Button>
+            <Button type="primary" icon={<FilterOutlined />} className="sale-summary-filter-button" onClick={applyFilter} loading={loading}>Filter</Button>
           </div>
           <div className="sale-summary-presets">
             <button type="button" className={activePreset === "today" ? "is-active" : ""} onClick={() => applyPreset("today")}>Today</button>
@@ -903,8 +1126,66 @@ function ReportPurchaseSummaryPage() {
                 </p>
               </div>
               <div className="sale-summary-chart-actions">
-                <Button icon={<MdDownload />} onClick={exportCsv}>Export CSV</Button>
-                <Button icon={<MdDownload />} onClick={exportPdf}>Export PDF</Button>
+                <div className="sale-summary-export-wrap" ref={exportMenuRef}>
+                  <button
+                    type="button"
+                    className={`sale-summary-export-trigger ${exportMenuOpen ? "is-open" : ""}`}
+                    aria-haspopup="menu"
+                    aria-expanded={exportMenuOpen}
+                    onClick={() => setExportMenuOpen((open) => !open)}
+                  >
+                    <DownloadOutlined style={{ fontSize: 15 }} aria-hidden="true" />
+                    <span>Export Data</span>
+                    <DownOutlined
+                      style={{ fontSize: 11 }}
+                      className={`sale-summary-export-chevron ${exportMenuOpen ? "is-open" : ""}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  {exportMenuOpen && (
+                    <div
+                      className="sale-summary-export-menu"
+                      role="menu"
+                      aria-label="Export purchase summary"
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="sale-summary-export-option"
+                        onClick={() => {
+                          setExportMenuOpen(false);
+                          exportToExcel();
+                        }}
+                      >
+                        <span className="sale-summary-export-ico is-excel" aria-hidden="true">
+                          <MdTableView />
+                        </span>
+                        <span className="sale-summary-export-option-text">
+                          <strong>Export as Excel</strong>
+                          <small>Spreadsheet format (.xlsx)</small>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="sale-summary-export-option"
+                        onClick={() => {
+                          setExportMenuOpen(false);
+                          exportPdf();
+                        }}
+                      >
+                        <span className="sale-summary-export-ico is-pdf" aria-hidden="true">
+                          <MdPictureAsPdf />
+                        </span>
+                        <span className="sale-summary-export-option-text">
+                          <strong>Export as PDF</strong>
+                          <small>Printable document (.pdf)</small>
+                        </span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
             <div className="purchase-chart-subbar">

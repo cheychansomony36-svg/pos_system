@@ -77,7 +77,7 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 34px;
-  border-radius: 10px;
+  border-radius: 5px;
   background: rgba(255, 255, 255, 0.22);
   color: #ffffff;
   font-size: 18px;
@@ -147,10 +147,10 @@
   min-width: 0;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: 16px;
+  padding: 14px 18px;
   border: 1px solid #e2e8f0;
-  border-radius: 14px;
+  border-radius: 5px;
   background: #ffffff;
   box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
 }
@@ -164,7 +164,8 @@
 
 .payroll-filter-controls {
   flex: 1 1 auto;
-  min-width: 260px;
+  min-width: 520px;
+  gap: 14px;
 }
 
 .payroll-action-controls {
@@ -172,9 +173,9 @@
 }
 
 .payroll-search {
-  flex: 1 1 320px;
-  min-width: 210px;
-  max-width: 400px;
+  flex: 1 1 460px;
+  min-width: 300px;
+  max-width: 520px;
   height: 36px;
   border-radius: 5px !important;
   border-color: #dce4ec !important;
@@ -194,6 +195,152 @@
   border-color: #dce4ec !important;
 }
 
+.payroll-period-picker {
+  position: relative;
+  flex: 0 0 300px;
+  width: 300px;
+  min-width: 300px;
+  z-index: 32;
+}
+
+.payroll-period-trigger {
+  width: 100%;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 6px;
+  border: 2px solid #93c5fd;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.07);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.payroll-period-trigger:hover,
+.payroll-period-trigger.is-open {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.12);
+}
+
+.payroll-period-icon {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #60a5fa 0%, #2563eb 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 5px 12px rgba(37, 99, 235, 0.18);
+}
+
+.payroll-period-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.payroll-period-calendar {
+  color: #2563eb;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.payroll-period-arrow {
+  color: #64748b;
+  font-size: 10px;
+  transition: transform 0.16s ease;
+}
+
+.payroll-period-trigger.is-open .payroll-period-arrow {
+  color: #4f46e5;
+  transform: rotate(180deg);
+}
+
+.payroll-period-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 290px;
+  max-height: 390px;
+  padding: 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 5px;
+  background: #ffffff;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.14);
+  z-index: 70;
+  overflow-y: auto;
+}
+
+.payroll-period-option {
+  width: 100%;
+  min-height: 52px;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.payroll-period-option:hover,
+.payroll-period-option.is-active {
+  background: #f8fafc;
+}
+
+.payroll-period-option.is-active {
+  box-shadow: inset 0 0 0 1px #e2e8f0;
+}
+
+.payroll-period-option-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #60a5fa 0%, #2563eb 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.payroll-period-option-name {
+  flex: 1;
+  min-width: 0;
+  color: #0f172a;
+  font-size: 13.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.payroll-period-option-badge {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
 .payroll-toolbar .ant-btn {
   display: inline-flex;
   align-items: center;
@@ -211,9 +358,9 @@
 .payroll-primary-button,
 .payroll-pay-button {
   border: 0 !important;
-  background: linear-gradient(110deg, #5b52db, #168e80);
+  background: linear-gradient(110deg, #5b52db, #168e80) !important;
   color: #ffffff !important;
-  box-shadow: 0 3px 10px rgba(16, 185, 129, 0.25);
+  box-shadow: 0 4px 12px rgba(91, 82, 219, 0.24);
 }
 
 .payroll-filter-button:hover,
@@ -222,7 +369,9 @@
 .payroll-primary-button:focus,
 .payroll-pay-button:hover,
 .payroll-pay-button:focus {
-  background: linear-gradient(110deg, #5b52db, #168e80);
+  background: linear-gradient(110deg, #5b52db, #168e80) !important;
+  color: #ffffff !important;
+  filter: brightness(1.04);
 }
 
 .payroll-export-excel-button,
@@ -312,7 +461,7 @@
   width: 232px;
   padding: 6px;
   border: 1px solid #e2e8f0;
-  border-radius: 14px;
+  border-radius: 5px;
   background: #ffffff;
   box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14), 0 4px 12px rgba(15, 23, 42, 0.05);
   display: flex;
@@ -327,7 +476,7 @@
   gap: 11px;
   padding: 8px 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 5px;
   background: transparent;
   text-align: left;
   cursor: pointer;
@@ -346,7 +495,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 9px;
+  border-radius: 5px;
   font-size: 18px;
 }
 
@@ -399,7 +548,7 @@
 .payroll-table {
   overflow: hidden;
   border: 1px solid #e2e8f0;
-  border-radius: 14px;
+  border-radius: 5px;
   background: #ffffff;
   box-shadow: 0 3px 14px rgba(15, 23, 42, 0.04);
 }
@@ -407,6 +556,11 @@
 .payroll-table .ant-table {
   color: #1e293b;
   font-size: 12.5px;
+}
+
+.payroll-table .ant-table-container,
+.payroll-table .ant-table-content {
+  border-radius: 0 !important;
 }
 
 .payroll-table .ant-table-thead > tr > th {
@@ -417,6 +571,9 @@
   font-size: 13px;
   font-weight: 700;
   border-bottom: 0 !important;
+  border-radius: 0 !important;
+  border-start-start-radius: 0 !important;
+  border-start-end-radius: 0 !important;
   white-space: nowrap;
 }
 
@@ -471,7 +628,7 @@
   gap: 6px;
   margin-inline-end: 0;
   padding: 2px 11px;
-  border-radius: 999px;
+  border-radius: 5px;
   font-size: 11.5px;
   font-weight: 700;
   line-height: 20px;
@@ -519,7 +676,7 @@
   height: 30px;
   padding: 0;
   border: 0;
-  border-radius: 7px;
+  border-radius: 5px;
   display: inline-grid;
   place-items: center;
 }
@@ -538,6 +695,282 @@
 .payroll-delete-button.ant-btn {
   background: #ef4444;
   color: #ffffff;
+}
+
+.payroll-form-modal .ant-modal-content {
+  padding: 20px 24px 20px !important;
+  border-radius: 5px !important;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  box-shadow: 0 24px 56px -12px rgba(15, 23, 42, 0.24) !important;
+  background: #ffffff;
+}
+
+.payroll-form-modal .ant-modal-close {
+  top: 16px;
+  right: 18px;
+  width: 32px;
+  height: 32px;
+  border-radius: 5px !important;
+  color: #64748b;
+}
+
+.payroll-modal-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #eef2f6;
+  padding-right: 36px;
+}
+
+.payroll-modal-badge {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #ede9fe 0%, #f5d0fe 100%);
+  color: #7c3aed;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+
+.payroll-modal-head h3 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.payroll-modal-form .ant-form-item {
+  margin-bottom: 14px;
+}
+
+.payroll-modal-form .ant-form-item-label {
+  padding-bottom: 4px;
+}
+
+.payroll-modal-form .ant-form-item-label > label {
+  color: #0f172a;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.payroll-form-modal .ant-input,
+.payroll-form-modal .ant-input-affix-wrapper,
+.payroll-form-modal .ant-input-number,
+.payroll-form-modal .ant-input-number-affix-wrapper,
+.payroll-form-modal .ant-picker,
+.payroll-form-modal .ant-select,
+.payroll-form-modal .ant-select-selector,
+.payroll-form-modal .ant-btn {
+  border-radius: 5px !important;
+}
+
+.payroll-modal-form .ant-input-affix-wrapper,
+.payroll-modal-form .ant-select,
+.payroll-modal-form .ant-select-selector,
+.payroll-modal-form .ant-picker,
+.payroll-modal-form .payroll-money-input {
+  height: 40px !important;
+  border-color: #dbe3ef !important;
+  background: #ffffff !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.payroll-modal-form .ant-select-prefix,
+.payroll-modal-form .ant-picker-prefix {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-end: 6px;
+}
+
+.payroll-modal-form .ant-input-affix-wrapper {
+  padding: 0 11px !important;
+  display: inline-flex;
+  align-items: center;
+}
+
+.payroll-modal-form .ant-input-affix-wrapper > input.ant-input {
+  height: 36px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.payroll-modal-form .payroll-money-input {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 11px !important;
+}
+
+.payroll-modal-form .payroll-money-input .ant-input-number-input {
+  height: 36px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.payroll-modal-form .ant-input-affix-wrapper:focus-within,
+.payroll-modal-form .ant-select-focused,
+.payroll-modal-form .ant-select-focused .ant-select-selector,
+.payroll-modal-form .ant-picker-focused,
+.payroll-modal-form .payroll-money-input:focus-within,
+.payroll-modal-form textarea.ant-input:focus {
+  border-color: #3b82f6 !important;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14) !important;
+}
+
+.payroll-money-prefix {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #334155;
+  font-weight: 600;
+}
+
+.payroll-input-ico {
+  color: #64748b;
+  font-size: 16px;
+}
+
+.payroll-net-prefix {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.payroll-net-ico {
+  color: #334155;
+  font-size: 17px;
+}
+
+.payroll-net-input.ant-input-affix-wrapper > input.ant-input {
+  color: #0f172a !important;
+  font-weight: 700;
+  font-size: 13.5px;
+}
+
+.payroll-status-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.payroll-status-opt-ico {
+  font-size: 15px;
+}
+
+.payroll-status-opt-ico.is-pending {
+  color: #d97706;
+}
+
+.payroll-status-opt-ico.is-approved {
+  color: #2563eb;
+}
+
+.payroll-status-opt-ico.is-paid {
+  color: #059669;
+}
+
+.payroll-status-opt-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 10px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.payroll-status-opt-pill.is-pending {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.payroll-status-opt-pill.is-approved {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.payroll-status-opt-pill.is-paid {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.payroll-textarea-wrap {
+  position: relative;
+}
+
+.payroll-textarea-ico {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  z-index: 2;
+  color: #64748b;
+  font-size: 17px;
+  pointer-events: none;
+}
+
+.payroll-textarea-wrap textarea.ant-input {
+  height: auto !important;
+  padding-left: 34px !important;
+  padding-top: 9px !important;
+  border-color: #dbe3ef !important;
+  font-size: 13px;
+}
+
+.payroll-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 14px;
+  margin-top: 4px;
+  border-top: 1px solid #eef2f6;
+}
+
+.payroll-modal-cancel.ant-btn {
+  height: 38px;
+  padding: 0 18px;
+  border-color: #dbe3ef !important;
+  background: #ffffff !important;
+  color: #334155 !important;
+  font-weight: 600;
+}
+
+.payroll-modal-cancel.ant-btn:hover {
+  border-color: #94a3b8 !important;
+  background: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+.payroll-modal-submit.ant-btn-primary {
+  height: 38px;
+  padding: 0 18px;
+  border: 0 !important;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%) !important;
+  color: #ffffff !important;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.34);
+}
+
+.payroll-modal-submit.ant-btn-primary:hover {
+  background: linear-gradient(135deg, #1d4ed8 0%, #4338ca 100%) !important;
 }
 
 .payroll-delete-button.ant-btn:hover,

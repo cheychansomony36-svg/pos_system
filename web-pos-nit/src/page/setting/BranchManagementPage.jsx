@@ -7,7 +7,6 @@ import {
   message,
   Modal,
   Row,
-  Select,
   Space,
   Switch,
   Table,
@@ -16,6 +15,7 @@ import {
 import { MdAdd, MdDelete, MdEdit } from "react-icons/md";
 import MainPage from "../../component/layout/MainPage";
 import PageListHeading from "../../component/layout/PageListHeading";
+import StatusSelectField from "../../component/common/StatusSelectField";
 import { request } from "../../util/helper";
 import "./BranchManagementPage.css";
 
@@ -261,12 +261,7 @@ function BranchManagementPage() {
             </Col>
             <Col xs={24} md={12}>
               <Form.Item name="status" label="Status">
-                <Select
-                  options={[
-                    { label: "Active", value: 1 },
-                    { label: "Inactive", value: 0 },
-                  ]}
-                />
+                <StatusSelectField />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>

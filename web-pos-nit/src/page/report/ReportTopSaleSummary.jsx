@@ -1,14 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Dropdown, Image, Input, message, Select, Table } from "antd";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Button, Image, Input, message, Table } from "antd";
 import {
+  MdApps,
   MdAttachMoney,
   MdCalendarToday,
-  MdDownload,
   MdInventory2,
+  MdLocalOffer,
+  MdPictureAsPdf,
   MdReceiptLong,
+  MdStorefront,
+  MdTableView,
   MdTrendingUp,
 } from "react-icons/md";
-import { PictureOutlined } from "@ant-design/icons";
+import { CheckOutlined, DownloadOutlined, DownOutlined, FilterOutlined, PictureOutlined, ReloadOutlined } from "@ant-design/icons";
+import * as XLSX from "xlsx";
+import { saveAs } from "file-saver";
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import MainPage from "../../component/layout/MainPage";
@@ -495,6 +501,40 @@ function ReportTopSaleSummary() {
   const [appliedCategoryId, setAppliedCategoryId] = useState(null);
   const [appliedBrand, setAppliedBrand] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
+  const [brandPickerOpen, setBrandPickerOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const categoryPickerRef = useRef(null);
+  const brandPickerRef = useRef(null);
+  const exportMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!categoryPickerOpen && !brandPickerOpen && !exportMenuOpen) return undefined;
+    const handleOutside = (event) => {
+      if (categoryPickerRef.current && !categoryPickerRef.current.contains(event.target)) {
+        setCategoryPickerOpen(false);
+      }
+      if (brandPickerRef.current && !brandPickerRef.current.contains(event.target)) {
+        setBrandPickerOpen(false);
+      }
+      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setCategoryPickerOpen(false);
+        setBrandPickerOpen(false);
+        setExportMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [categoryPickerOpen, brandPickerOpen, exportMenuOpen]);
 
   const loadRange = useCallback(async (range, categoryId, brand) => {
     setLoading(true);
@@ -626,6 +666,40 @@ function ReportTopSaleSummary() {
     () => new Map(categories.map((category) => [Number(category.id), category.name])),
     [categories]
   );
+  const selectedCategoryName = useMemo(
+    () =>
+      categories.find((c) => Number(c.id) === selectedCategoryId)?.name || null,
+    [categories, selectedCategoryId]
+  );
+
+  const categoryUnits = useMemo(() => {
+    const counts = new Map();
+    orders.forEach((order) => {
+      const items = Array.isArray(order.items) ? order.items : [];
+      items.forEach((item) => {
+        const product = productMap.get(String(item.product_id));
+        const catId = Number(item.category_id ?? product?.category_id);
+        if (!Number.isFinite(catId)) return;
+        counts.set(catId, (counts.get(catId) || 0) + (Number(item.quantity) || 0));
+      });
+    });
+    return counts;
+  }, [orders, productMap]);
+
+  const brandUnits = useMemo(() => {
+    const counts = new Map();
+    orders.forEach((order) => {
+      const items = Array.isArray(order.items) ? order.items : [];
+      items.forEach((item) => {
+        const product = productMap.get(String(item.product_id));
+        const name = String(item.brand ?? product?.brand ?? "").trim().toLowerCase();
+        if (!name) return;
+        counts.set(name, (counts.get(name) || 0) + (Number(item.quantity) || 0));
+      });
+    });
+    return counts;
+  }, [orders, productMap]);
+
   const tableData = currentRows.map((item) => ({
     ...item,
     category: categoryById.get(Number(item.categoryId)) || "—",
@@ -718,39 +792,41 @@ function ReportTopSaleSummary() {
     },
   ];
 
-  const exportCsv = () => {
+  const exportToExcel = () => {
     if (!tableData.length) {
       message.info("There are no top sales to export.");
       return;
     }
-    const rows = [
-      ["Top Products Breakdown", `${appliedRange.startDate} to ${appliedRange.endDate}`],
-      ["Rank", "Product", "Category", "Brand", "Sale Quantity", "Sale Amount ($)", "Revenue Share"],
-      ...tableData.map((item) => [
-        item.rank,
-        item.name,
-        item.category,
-        item.brand,
-        item.quantity,
-        item.sales.toFixed(2),
-        `${item.revenueShare.toFixed(1)}%`,
-      ]),
+
+    const data = tableData.map((item) => ({
+      Rank: `#${item.rank}`,
+      Product: item.name,
+      Category: item.category,
+      Brand: item.brand || "—",
+      "Sale Quantity": Number(item.quantity) || 0,
+      "Sale Amount ($)": Number(item.sales || 0),
+      "Revenue Share": `${item.revenueShare.toFixed(1)}%`,
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(data);
+    worksheet["!cols"] = [
+      { wch: 8 },
+      { wch: 28 },
+      { wch: 16 },
+      { wch: 16 },
+      { wch: 14 },
+      { wch: 16 },
+      { wch: 14 },
     ];
-    const csv = rows
-      .map((row) =>
-        row
-          .map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`)
-          .join(",")
-      )
-      .join("\r\n");
-    const url = URL.createObjectURL(
-      new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" })
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "TopSales");
+    const buffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+    saveAs(
+      new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
+      `top-sales-${appliedRange.startDate}-${appliedRange.endDate}.xlsx`
     );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `top-sales-${appliedRange.startDate}-${appliedRange.endDate}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
   };
 
   const exportPdf = () => {
@@ -781,13 +857,6 @@ function ReportTopSaleSummary() {
     doc.save(`top-sales-${appliedRange.startDate}-${appliedRange.endDate}.pdf`);
   };
 
-  const exportMenu = {
-    items: [
-      { key: "csv", label: "Export CSV", icon: <MdDownload /> },
-      { key: "pdf", label: "Export PDF", icon: <MdDownload /> },
-    ],
-    onClick: ({ key }) => (key === "csv" ? exportCsv() : exportPdf()),
-  };
   const categoryOptions = [
     { label: "All Categories", value: "" },
     ...categories.map((category) => ({
@@ -881,32 +950,197 @@ function ReportTopSaleSummary() {
                 onChange={(event) => setEndDate(event.target.value)}
               />
             </div>
-            <Select
-              aria-label="Category"
-              value={selectedCategoryId ?? ""}
-              onChange={(value) => setSelectedCategoryId(value === "" ? null : value)}
-              options={categoryOptions}
-            />
-            <Select
-              aria-label="Brand"
-              value={selectedBrand ?? ""}
-              onChange={(value) => setSelectedBrand(value === "" ? null : value)}
-              options={brandOptions}
-            />
+
+            <div className="sale-summary-rich-wrap" ref={categoryPickerRef}>
+              <button
+                type="button"
+                className={`sale-summary-rich-trigger is-category ${categoryPickerOpen ? "is-open" : ""}`}
+                aria-haspopup="listbox"
+                aria-expanded={categoryPickerOpen}
+                aria-label="Category"
+                onClick={() => {
+                  setBrandPickerOpen(false);
+                  setCategoryPickerOpen((open) => !open);
+                }}
+              >
+                <span className="sale-summary-trigger-ico is-category" aria-hidden="true">
+                  <MdApps />
+                </span>
+                <span className="sale-summary-trigger-label">
+                  {selectedCategoryName || "All Categories"}
+                </span>
+                <DownOutlined
+                  className={`sale-summary-trigger-arrow ${categoryPickerOpen ? "is-open" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {categoryPickerOpen && (
+                <div className="sale-summary-rich-dropdown" role="dialog" aria-label="Filter by category">
+                  <div className="sale-summary-rich-kicker">FILTER BY CATEGORY</div>
+                  <div className="sale-summary-rich-list" role="listbox">
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={selectedCategoryId === null}
+                      className={`sale-summary-rich-option ${selectedCategoryId === null ? "is-active" : ""}`}
+                      onClick={() => {
+                        setSelectedCategoryId(null);
+                        setCategoryPickerOpen(false);
+                      }}
+                    >
+                      <span className="sale-summary-opt-ico is-all" aria-hidden="true">
+                        <MdApps />
+                      </span>
+                      <span className="sale-summary-opt-name">All Categories</span>
+                      <span className="sale-summary-opt-pill is-all">
+                        {categories.length}
+                      </span>
+                      {selectedCategoryId === null && (
+                        <CheckOutlined className="sale-summary-opt-check" />
+                      )}
+                    </button>
+                    {categories.map((category) => {
+                      const catId = Number(category.id);
+                      const active = selectedCategoryId === catId;
+                      const qty = categoryUnits.get(catId) || 0;
+                      return (
+                        <button
+                          key={catId}
+                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          className={`sale-summary-rich-option ${active ? "is-active" : ""}`}
+                          onClick={() => {
+                            const next = active ? null : catId;
+                            setSelectedCategoryId(next);
+                            setCategoryPickerOpen(false);
+                          }}
+                        >
+                          <span className="sale-summary-opt-ico is-category" aria-hidden="true">
+                            <MdApps />
+                          </span>
+                          <span className="sale-summary-opt-name" title={category.name}>
+                            {category.name}
+                          </span>
+                          <span className="sale-summary-opt-pill is-category">
+                            {qty} units
+                          </span>
+                          {active && <CheckOutlined className="sale-summary-opt-check" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="sale-summary-rich-wrap" ref={brandPickerRef}>
+              <button
+                type="button"
+                className={`sale-summary-rich-trigger is-brand ${brandPickerOpen ? "is-open" : ""}`}
+                aria-haspopup="listbox"
+                aria-expanded={brandPickerOpen}
+                aria-label="Brand"
+                onClick={() => {
+                  setCategoryPickerOpen(false);
+                  setBrandPickerOpen((open) => !open);
+                }}
+              >
+                <span className="sale-summary-trigger-ico is-brand" aria-hidden="true">
+                  <MdLocalOffer />
+                </span>
+                <span className="sale-summary-trigger-label">
+                  {selectedBrand || "All Brands"}
+                </span>
+                <DownOutlined
+                  className={`sale-summary-trigger-arrow ${brandPickerOpen ? "is-open" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {brandPickerOpen && (
+                <div className="sale-summary-rich-dropdown" role="dialog" aria-label="Filter by brand">
+                  <div className="sale-summary-rich-kicker">FILTER BY BRAND</div>
+                  <div className="sale-summary-rich-list" role="listbox">
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={selectedBrand === null}
+                      className={`sale-summary-rich-option ${selectedBrand === null ? "is-active" : ""}`}
+                      onClick={() => {
+                        setSelectedBrand(null);
+                        setBrandPickerOpen(false);
+                      }}
+                    >
+                      <span className="sale-summary-opt-ico is-all" aria-hidden="true">
+                        <MdStorefront />
+                      </span>
+                      <span className="sale-summary-opt-name">All Brands</span>
+                      <span className="sale-summary-opt-pill is-all">
+                        {brands.length}
+                      </span>
+                      {selectedBrand === null && (
+                        <CheckOutlined className="sale-summary-opt-check" />
+                      )}
+                    </button>
+                    {brands.map((brand) => {
+                      const active =
+                        selectedBrand &&
+                        selectedBrand.toLowerCase() === String(brand.name || "").toLowerCase();
+                      const qty =
+                        brandUnits.get(String(brand.name || "").trim().toLowerCase()) || 0;
+                      return (
+                        <button
+                          key={brand.name}
+                          type="button"
+                          role="option"
+                          aria-selected={Boolean(active)}
+                          className={`sale-summary-rich-option ${active ? "is-active" : ""}`}
+                          onClick={() => {
+                            const next = active ? null : brand.name;
+                            setSelectedBrand(next);
+                            setBrandPickerOpen(false);
+                          }}
+                        >
+                          <span className="sale-summary-opt-ico is-brand" aria-hidden="true">
+                            <MdLocalOffer />
+                          </span>
+                          <span className="sale-summary-opt-name" title={brand.name}>
+                            {brand.name}
+                          </span>
+                          <span className="sale-summary-opt-pill is-brand">
+                            {qty} units
+                          </span>
+                          {active && <CheckOutlined className="sale-summary-opt-check" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <Button
               className="sale-summary-reset-btn"
-              onClick={() => applyPreset("14days")}
+              icon={<ReloadOutlined />}
+              onClick={() => {
+                setCategoryPickerOpen(false);
+                setBrandPickerOpen(false);
+                applyPreset("14days");
+              }}
               loading={loading}
             >
               Reset
             </Button>
             <Button
               type="primary"
+              icon={<FilterOutlined />}
               className="sale-summary-filter-button"
               onClick={applyFilter}
               loading={loading}
             >
-              Apply
+              Filter
             </Button>
           </div>
           <div className="sale-summary-presets">
@@ -927,9 +1161,66 @@ function ReportTopSaleSummary() {
               <div className="sale-summary-chart-actions top-sale-chart-actions">
                 <span><i className="is-sales" /> Sales amount</span>
                 <span><i className="is-quantity" /> Units sold</span>
-                <Dropdown menu={exportMenu} trigger={["click"]}>
-                  <Button icon={<MdDownload />}>Export</Button>
-                </Dropdown>
+                <div className="sale-summary-export-wrap" ref={exportMenuRef}>
+                  <button
+                    type="button"
+                    className={`sale-summary-export-trigger ${exportMenuOpen ? "is-open" : ""}`}
+                    aria-haspopup="menu"
+                    aria-expanded={exportMenuOpen}
+                    onClick={() => setExportMenuOpen((open) => !open)}
+                  >
+                    <DownloadOutlined style={{ fontSize: 15 }} aria-hidden="true" />
+                    <span>Export Data</span>
+                    <DownOutlined
+                      style={{ fontSize: 11 }}
+                      className={`sale-summary-export-chevron ${exportMenuOpen ? "is-open" : ""}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  {exportMenuOpen && (
+                    <div
+                      className="sale-summary-export-menu"
+                      role="menu"
+                      aria-label="Export top sales"
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="sale-summary-export-option"
+                        onClick={() => {
+                          setExportMenuOpen(false);
+                          exportToExcel();
+                        }}
+                      >
+                        <span className="sale-summary-export-ico is-excel" aria-hidden="true">
+                          <MdTableView />
+                        </span>
+                        <span className="sale-summary-export-option-text">
+                          <strong>Export as Excel</strong>
+                          <small>Spreadsheet format (.xlsx)</small>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="sale-summary-export-option"
+                        onClick={() => {
+                          setExportMenuOpen(false);
+                          exportPdf();
+                        }}
+                      >
+                        <span className="sale-summary-export-ico is-pdf" aria-hidden="true">
+                          <MdPictureAsPdf />
+                        </span>
+                        <span className="sale-summary-export-option-text">
+                          <strong>Export as PDF</strong>
+                          <small>Printable document (.pdf)</small>
+                        </span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
             {loading ? (

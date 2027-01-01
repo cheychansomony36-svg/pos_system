@@ -99,40 +99,7 @@ const isClaimInProgress = (record) =>
   record.status === "Claimed" ||
   (record.status === "Expired" && record.claim_stage && record.claim_stage !== "Received");
 
-function WarrantySparkline({ values }) {
-  const series = values.length > 1 ? values : [1, 2.2, 1.7, 3.1, 2.4, 3.8];
-  const min = Math.min(...series, 0);
-  const max = Math.max(...series, 1);
-  const range = max - min || 1;
-  const pts = series.map((value, index) => ({
-    x: 4 + (index / (series.length - 1)) * 70,
-    y: 28 - ((value - min) / range) * 20,
-  }));
-  const d = pts.reduce((acc, p, i, arr) => {
-    if (i === 0) return `M ${p.x} ${p.y}`;
-    const prev = arr[i - 1];
-    const cx = (prev.x + p.x) / 2;
-    return `${acc} C ${cx} ${prev.y}, ${cx} ${p.y}, ${p.x} ${p.y}`;
-  }, "");
-  const areaD = `${d} L ${pts[pts.length - 1].x} 32 L ${pts[0].x} 32 Z`;
-  const last = pts[pts.length - 1];
-
-  return (
-    <svg className="warranty-sparkline" viewBox="0 0 80 34" aria-hidden="true">
-      <path d={areaD} fill="rgba(255, 255, 255, 0.14)" />
-      <path
-        d={d}
-        fill="none"
-        stroke="rgba(255, 255, 255, 0.92)"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <circle cx={last.x} cy={last.y} r="3" fill="#ffffff" />
-    </svg>
-  );
-}
-
-function WarrantyMetric({ title, value, pillText, icon: Icon, tone, values }) {
+function WarrantyMetric({ title, value, pillText, icon: Icon, tone }) {
   return (
     <article className={`warranty-metric warranty-metric-${tone}`}>
       <div className="warranty-metric-top">
@@ -146,7 +113,6 @@ function WarrantyMetric({ title, value, pillText, icon: Icon, tone, values }) {
       </div>
       <div className="warranty-metric-bottom">
         <span className="warranty-metric-label">{title}</span>
-        <WarrantySparkline values={values} />
       </div>
     </article>
   );
@@ -579,7 +545,6 @@ function WarrantyPage() {
             pillText={`${records.length} Registered ${records.length === 1 ? "Unit" : "Units"}`}
             icon={SafetyCertificateOutlined}
             tone="green"
-            values={activeTrend.some((v) => v > 0) ? activeTrend : [1, 2, 1.5, 2.8, 2.4, 3.2]}
           />
           <WarrantyMetric
             title="Expiring in 30 Days"
@@ -587,7 +552,6 @@ function WarrantyPage() {
             pillText={expiringCount ? `${expiringCount} warranties need attention` : "No imminent expirations"}
             icon={ClockCircleOutlined}
             tone="amber"
-            values={expiringTrend.some((v) => v > 0) ? expiringTrend : [1, 1.8, 2.6, 1.9, 2.9, 2.2]}
           />
           <WarrantyMetric
             title="Claims / Active Repairs"
@@ -595,7 +559,6 @@ function WarrantyPage() {
             pillText={claimCount ? `${claimCount} Open ${claimCount === 1 ? "claim" : "claims"} in progress` : "No open claims in progress"}
             icon={ToolOutlined}
             tone="purple"
-            values={claimTrend.some((v) => v > 0) ? claimTrend : [1, 2.1, 1.6, 2.7, 2.3, 3.4]}
           />
         </section>
 

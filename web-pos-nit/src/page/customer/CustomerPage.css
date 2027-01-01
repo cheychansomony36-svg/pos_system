@@ -493,15 +493,15 @@
   flex: 0 0 auto;
   height: 36px !important;
   border-radius: 5px !important;
-  padding-inline: 10px !important;
+  padding-inline: 12px !important;
   font-size: 12.5px !important;
   font-weight: 600 !important;
   color: #1e293b !important;
   border-color: #d8e2ee !important;
   background: #ffffff !important;
   display: inline-flex !important;
-  align-items: center;
-  gap: 4px;
+  align-items: center !important;
+  gap: 5px !important;
 }
 
 .cust-btn-reset:hover {
@@ -517,17 +517,20 @@
   border-radius: 5px !important;
   font-size: 12.5px !important;
   font-weight: 600 !important;
-  padding-inline: 11px !important;
-  background: linear-gradient(110deg, #5b52db, #168e80);
+  padding-inline: 14px !important;
+  background: linear-gradient(110deg, #5b52db, #168e80) !important;
   color: #ffffff !important;
   display: inline-flex !important;
   align-items: center;
-  gap: 5px;
-  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+  gap: 6px;
+  box-shadow: 0 4px 12px rgba(91, 82, 219, 0.24);
 }
 
-.cust-btn-filter:hover {
-  background: linear-gradient(110deg, #5b52db, #168e80);
+.cust-btn-filter:hover,
+.cust-btn-filter:focus {
+  background: linear-gradient(110deg, #5b52db, #168e80) !important;
+  color: #ffffff !important;
+  filter: brightness(1.04);
 }
 
 .cust-btn-new {
@@ -968,7 +971,7 @@
   width: 100%;
   height: 40px;
   border: none;
-  border-radius: 9px;
+  border-radius: 5px;
   font-size: 13.5px;
   font-weight: 600;
   color: #ffffff;
@@ -1004,11 +1007,11 @@
   box-sizing: border-box;
   height: 36px;
   padding: 0 14px;
-  border-radius: 8px;
+  border-radius: 2px;
   border: 1px solid #d8e0ea;
   background: #ffffff;
   color: #1e293b;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 400;
   font-family: inherit;
   cursor: pointer;
@@ -1367,7 +1370,7 @@
 
 /* ===== New / Edit Customer Modal ===== */
 .cust-form-modal .ant-modal-content {
-  border-radius: 18px !important;
+  border-radius: 5px !important;
   padding: 24px 26px 22px !important;
   box-shadow: 0 24px 56px -12px rgba(15, 23, 42, 0.24) !important;
   border: 1px solid rgba(226, 232, 240, 0.9);
@@ -1379,7 +1382,7 @@
   right: 20px;
   width: 34px;
   height: 34px;
-  border-radius: 999px;
+  border-radius: 5px;
   border: 1px solid #e2e8f0;
   background: #ffffff;
   color: #475569;
@@ -1405,7 +1408,7 @@
 .cust-modal-badge {
   width: 42px;
   height: 42px;
-  border-radius: 12px;
+  border-radius: 5px;
   background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
   color: #ffffff;
   display: inline-flex;
@@ -1445,7 +1448,7 @@
 .cust-modal-form .ant-select-selector,
 .cust-modal-form .cust-discount-input {
   height: 40px !important;
-  border-radius: 10px !important;
+  border-radius: 5px !important;
   border-color: #dbe3ef !important;
   background: #ffffff !important;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
@@ -1488,7 +1491,7 @@
 }
 
 .cust-tier-pill {
-  border-radius: 8px;
+  border-radius: 5px;
   padding: 5px 12px;
   font-size: 12px;
   font-weight: 600;
@@ -1554,7 +1557,7 @@
 .cust-textarea-wrap textarea.ant-input {
   padding-left: 34px !important;
   padding-top: 9px !important;
-  border-radius: 10px !important;
+  border-radius: 5px !important;
   border-color: #dbe3ef !important;
   font-size: 13px;
 }

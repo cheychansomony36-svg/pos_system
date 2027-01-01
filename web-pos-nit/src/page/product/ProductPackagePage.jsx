@@ -19,6 +19,7 @@ import {
   GiftOutlined,
   InboxOutlined,
   PlusOutlined,
+  ReloadOutlined,
   RiseOutlined,
   SearchOutlined,
 } from "@ant-design/icons";
@@ -37,6 +38,7 @@ import {
   MdVisibility,
 } from "react-icons/md";
 import MainPage from "../../component/layout/MainPage";
+import StatusSelectField from "../../component/common/StatusSelectField";
 import { request } from "../../util/helper";
 import "./ProductPackagePage.css";
 
@@ -54,31 +56,6 @@ const formatAmount = (value) =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
-
-function PackageSparkline({ color = "#8b5cf6", gradientId }) {
-  return (
-    <svg className="package-stat-spark" viewBox="0 0 76 30" aria-hidden="true">
-      <defs>
-        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.2" />
-          <stop offset="100%" stopColor={color} stopOpacity="0.01" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M 2 24 C 14 23, 22 14, 34 16 C 46 18, 54 6, 74 4 L 74 29 L 2 29 Z"
-        fill={`url(#${gradientId})`}
-      />
-      <path
-        d="M 2 24 C 14 23, 22 14, 34 16 C 46 18, 54 6, 74 4"
-        fill="none"
-        stroke={color}
-        strokeWidth="2"
-        strokeLinecap="round"
-        opacity="0.5"
-      />
-    </svg>
-  );
-}
 
 function EmptyPackageGraphic() {
   return (
@@ -436,7 +413,6 @@ function ProductPackagePage() {
               <small>TOTAL PACKAGES</small>
               <strong>{packages.length} {packages.length === 1 ? "Package" : "Packages"}</strong>
             </div>
-            <PackageSparkline color="#ffffff" gradientId="pkgTotalSpark" />
           </div>
         </article>
 
@@ -450,7 +426,6 @@ function ProductPackagePage() {
               <small>ACTIVE PACKAGES</small>
               <strong>{activeCount} Active</strong>
             </div>
-            <PackageSparkline color="#ffffff" gradientId="pkgActiveSpark" />
           </div>
         </article>
 
@@ -464,7 +439,6 @@ function ProductPackagePage() {
               <small>PACKAGE VALUE</small>
               <strong>{formatAmount(packageValue)}</strong>
             </div>
-            <PackageSparkline color="#ffffff" gradientId="pkgValueSpark" />
           </div>
         </article>
 
@@ -478,7 +452,6 @@ function ProductPackagePage() {
               <small>SPECIAL PROMOS</small>
               <strong>{promoCount} Live</strong>
             </div>
-            <PackageSparkline color="#ffffff" gradientId="pkgPromoSpark" />
           </div>
         </article>
       </section>
@@ -575,7 +548,7 @@ function ProductPackagePage() {
                 </div>
               )}
             </div>
-            <Button className="product-package-reset-button" onClick={resetFilters}>Reset</Button>
+            <Button className="product-package-reset-button" icon={<ReloadOutlined />} onClick={resetFilters}>Reset</Button>
             <Button
               className="product-package-primary-button product-package-filter-button"
               type="primary"
@@ -690,26 +663,7 @@ function ProductPackagePage() {
             label="Status"
             extra="Active packages are available immediately in catalog."
           >
-            <Select
-              options={[
-                {
-                  value: 1,
-                  label: (
-                    <span className="pkg-status-opt">
-                      <i className="is-green" aria-hidden="true" /> Active
-                    </span>
-                  ),
-                },
-                {
-                  value: 0,
-                  label: (
-                    <span className="pkg-status-opt">
-                      <i className="is-red" aria-hidden="true" /> Inactive
-                    </span>
-                  ),
-                },
-              ]}
-            />
+            <StatusSelectField />
           </Form.Item>
 
           <div className="product-package-items">

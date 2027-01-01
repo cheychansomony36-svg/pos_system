@@ -1,10 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
-import { Button, Dropdown, Input, Select, Table, Tag, message } from "antd";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Button, Input, Table, Tag, message } from "antd";
+import { DownloadOutlined, DownOutlined, FilterOutlined, ReloadOutlined } from "@ant-design/icons";
 import {
-  MdDownload,
   MdErrorOutline,
   MdInventory2,
+  MdLayers,
+  MdLocalOffer,
+  MdCheckCircleOutline,
+  MdPictureAsPdf,
   MdSearch,
+  MdTableView,
   MdTrendingUp,
   MdWarningAmber,
 } from "react-icons/md";
@@ -42,44 +47,7 @@ const getStockValue = (product) =>
 
 const csvValue = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
 
-function Sparkline({ values, id }) {
-  const raw = values.length > 1 ? values : [0, ...(values.length ? values : [0]), 0];
-  const series = raw.slice(-14);
-  const min = Math.min(...series, 0);
-  const max = Math.max(...series, 0);
-  const span = max - min;
-  const coords = series.map((value, index) => {
-    const x = series.length === 1 ? 2 : 2 + (index / (series.length - 1)) * 84;
-    const y = span === 0 ? 28 : 30 - ((value - min) / span) * 23;
-    return { x, y };
-  });
-  const path = coords
-    .map(({ x, y }, index) => `${index ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`)
-    .join(" ");
-  const last = coords[coords.length - 1];
-
-  return (
-    <svg className="stock-report-sparkline" viewBox="0 0 90 36" aria-hidden="true">
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="rgba(255,255,255,0.28)" />
-          <stop offset="100%" stopColor="rgba(255,255,255,0.02)" />
-        </linearGradient>
-      </defs>
-      <path d={`${path} L ${last.x.toFixed(1)} 34 L ${coords[0].x.toFixed(1)} 34 Z`} fill={`url(#${id})`} />
-      <path
-        d={path}
-        fill="none"
-        stroke="#ffffff"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function StockMetricCard({ title, value, note, icon: Icon, tone, values, currency = false }) {
+function StockMetricCard({ title, value, note, icon: Icon, tone, currency = false }) {
   return (
     <article className={`stock-report-metric stock-report-metric-${tone}`}>
       <div className="stock-report-metric-heading">
@@ -88,7 +56,6 @@ function StockMetricCard({ title, value, note, icon: Icon, tone, values, currenc
       </div>
       <div className="stock-report-metric-main">
         <strong>{currency ? formatAmount(value) : Number(value || 0).toLocaleString("en-US")}</strong>
-        <Sparkline values={values} id={`stock-spark-${tone}`} />
       </div>
       <p>{note}</p>
     </article>
@@ -111,6 +78,14 @@ function StockReportPage() {
     brand: null,
     stockStatus: null,
   });
+  const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
+  const [brandPickerOpen, setBrandPickerOpen] = useState(false);
+  const [statusPickerOpen, setStatusPickerOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const categoryPickerRef = useRef(null);
+  const brandPickerRef = useRef(null);
+  const statusPickerRef = useRef(null);
+  const exportMenuRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -140,6 +115,29 @@ function StockReportPage() {
 
     return () => {
       active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleOutside = (event) => {
+      if (categoryPickerRef.current && !categoryPickerRef.current.contains(event.target)) setCategoryPickerOpen(false);
+      if (brandPickerRef.current && !brandPickerRef.current.contains(event.target)) setBrandPickerOpen(false);
+      if (statusPickerRef.current && !statusPickerRef.current.contains(event.target)) setStatusPickerOpen(false);
+      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) setExportMenuOpen(false);
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setCategoryPickerOpen(false);
+        setBrandPickerOpen(false);
+        setStatusPickerOpen(false);
+        setExportMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
     };
   }, []);
 
@@ -318,14 +316,6 @@ function StockReportPage() {
     doc.save("stock-report.pdf");
   };
 
-  const exportMenu = {
-    items: [
-      { key: "csv", label: "Export CSV", icon: <MdDownload /> },
-      { key: "pdf", label: "Export PDF", icon: <MdDownload /> },
-    ],
-    onClick: ({ key }) => (key === "csv" ? exportCsv() : exportPdf()),
-  };
-
   const categoryOptions = [
     { label: "All Categories", value: "" },
     ...categories.map((category) => ({ label: category.name, value: Number(category.id) })),
@@ -352,9 +342,67 @@ function StockReportPage() {
             <h1>Stock Report</h1>
             <p>Monitor product availability and inventory value at a glance.</p>
           </div>
-          <Dropdown menu={exportMenu} trigger={["click"]}>
-            <Button className="stock-report-export-button" icon={<MdDownload />}>Export Report</Button>
-          </Dropdown>
+          <div className="stock-report-export-wrap" ref={exportMenuRef}>
+            <button
+              type="button"
+              className={`stock-report-export-trigger ${exportMenuOpen ? "is-open" : ""}`}
+              aria-haspopup="menu"
+              aria-expanded={exportMenuOpen}
+              onClick={() => {
+                setCategoryPickerOpen(false);
+                setBrandPickerOpen(false);
+                setStatusPickerOpen(false);
+                setExportMenuOpen((open) => !open);
+              }}
+            >
+              <DownloadOutlined style={{ fontSize: 15 }} aria-hidden="true" />
+              <span>Export Data</span>
+              <DownOutlined
+                style={{ fontSize: 11 }}
+                className={`stock-report-export-chevron ${exportMenuOpen ? "is-open" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {exportMenuOpen && (
+              <div className="stock-report-export-menu" role="menu" aria-label="Export stock report">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="stock-report-export-option"
+                  onClick={() => {
+                    setExportMenuOpen(false);
+                    exportCsv();
+                  }}
+                >
+                  <span className="stock-report-export-ico is-csv" aria-hidden="true">
+                    <MdTableView />
+                  </span>
+                  <span className="stock-report-export-option-text">
+                    <strong>Export as CSV</strong>
+                    <small>Spreadsheet format (.csv)</small>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="stock-report-export-option"
+                  onClick={() => {
+                    setExportMenuOpen(false);
+                    exportPdf();
+                  }}
+                >
+                  <span className="stock-report-export-ico is-pdf" aria-hidden="true">
+                    <MdPictureAsPdf />
+                  </span>
+                  <span className="stock-report-export-option-text">
+                    <strong>Export as PDF</strong>
+                    <small>Printable document (.pdf)</small>
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
         </header>
 
         <section className="stock-report-summary" aria-label="Stock overview">
@@ -364,7 +412,6 @@ function StockReportPage() {
             note="Products in current view"
             icon={MdTrendingUp}
             tone="green"
-            values={filteredProducts.map((product) => Number(product.qty) || 0)}
           />
           <StockMetricCard
             title="Low Stock"
@@ -372,7 +419,6 @@ function StockReportPage() {
             note={`At or below ${LOW_STOCK_THRESHOLD} units`}
             icon={MdWarningAmber}
             tone="amber"
-            values={filteredProducts.filter((product) => getStockStatus(Number(product.qty) || 0) === "low").map((product) => Number(product.qty) || 0)}
           />
           <StockMetricCard
             title="Out of Stock"
@@ -380,7 +426,6 @@ function StockReportPage() {
             note="Items that need restocking"
             icon={MdErrorOutline}
             tone="red"
-            values={filteredProducts.filter((product) => getStockStatus(Number(product.qty) || 0) === "out").map((product) => Number(product.qty) || 0)}
           />
           <StockMetricCard
             title="Inventory Value"
@@ -389,7 +434,6 @@ function StockReportPage() {
             icon={MdInventory2}
             tone="purple"
             currency
-            values={filteredProducts.map(getStockValue).sort((a, b) => a - b)}
           />
         </section>
 
@@ -432,34 +476,150 @@ function StockReportPage() {
             </label>
             <label>
               <span>Category</span>
-              <Select
-                aria-label="Category"
-                value={categoryId ?? ""}
-                onChange={(value) => setCategoryId(value === "" ? null : value)}
-                options={categoryOptions}
-              />
+              <div className="stock-report-picker" ref={categoryPickerRef}>
+                <button
+                  type="button"
+                  className={`stock-report-picker-trigger ${categoryPickerOpen ? "is-open" : ""}`}
+                  onClick={() => {
+                    setCategoryPickerOpen((prev) => !prev);
+                    setBrandPickerOpen(false);
+                    setStatusPickerOpen(false);
+                  }}
+                  aria-haspopup="listbox"
+                  aria-expanded={categoryPickerOpen}
+                >
+                  <span className="stock-report-picker-icon"><MdLayers /></span>
+                  <span className="stock-report-picker-text">
+                    {categoryId === null
+                      ? "Category: All Categories"
+                      : `Category: ${categoryOptions.find((item) => item.value === categoryId)?.label || "Category"}`}
+                  </span>
+                  <DownOutlined className="stock-report-picker-arrow" />
+                </button>
+                {categoryPickerOpen && (
+                  <div className="stock-report-picker-dropdown" role="listbox" aria-label="Filter by category">
+                    {categoryOptions.map((option) => {
+                      const isActive =
+                        option.value === "" ? categoryId === null : categoryId === option.value;
+                      return (
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          key={option.value || "all"}
+                          className={`stock-report-picker-option ${isActive ? "is-active" : ""}`}
+                          onClick={() => {
+                            setCategoryId(option.value === "" ? null : option.value);
+                            setCategoryPickerOpen(false);
+                          }}
+                        >
+                          <span className="stock-report-picker-option-icon"><MdLayers /></span>
+                          <span className="stock-report-picker-option-name">{option.label}</span>
+                          {isActive && <MdCheckCircleOutline className="stock-report-picker-check" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </label>
             <label>
               <span>Brand</span>
-              <Select
-                aria-label="Brand"
-                value={brand ?? ""}
-                onChange={(value) => setBrand(value === "" ? null : value)}
-                options={brandOptions}
-              />
+              <div className="stock-report-picker" ref={brandPickerRef}>
+                <button
+                  type="button"
+                  className={`stock-report-picker-trigger ${brandPickerOpen ? "is-open" : ""}`}
+                  onClick={() => {
+                    setBrandPickerOpen((prev) => !prev);
+                    setCategoryPickerOpen(false);
+                    setStatusPickerOpen(false);
+                  }}
+                  aria-haspopup="listbox"
+                  aria-expanded={brandPickerOpen}
+                >
+                  <span className="stock-report-picker-icon"><MdLocalOffer /></span>
+                  <span className="stock-report-picker-text">
+                    {brand ? `Brand: ${brand}` : "Brand: All Brands"}
+                  </span>
+                  <DownOutlined className="stock-report-picker-arrow" />
+                </button>
+                {brandPickerOpen && (
+                  <div className="stock-report-picker-dropdown" role="listbox" aria-label="Filter by brand">
+                    {brandOptions.map((option) => {
+                      const isActive =
+                        option.value === "" ? brand === null : brand === option.value;
+                      return (
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          key={option.value || "all"}
+                          className={`stock-report-picker-option ${isActive ? "is-active" : ""}`}
+                          onClick={() => {
+                            setBrand(option.value === "" ? null : option.value);
+                            setBrandPickerOpen(false);
+                          }}
+                        >
+                          <span className="stock-report-picker-option-icon"><MdLocalOffer /></span>
+                          <span className="stock-report-picker-option-name">{option.label}</span>
+                          {isActive && <MdCheckCircleOutline className="stock-report-picker-check" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </label>
             <label>
               <span>Stock Status</span>
-              <Select
-                aria-label="Stock status"
-                value={stockStatus ?? ""}
-                onChange={(value) => setStockStatus(value || null)}
-                options={statusOptions}
-              />
+              <div className="stock-report-picker" ref={statusPickerRef}>
+                <button
+                  type="button"
+                  className={`stock-report-picker-trigger ${statusPickerOpen ? "is-open" : ""}`}
+                  onClick={() => {
+                    setStatusPickerOpen((prev) => !prev);
+                    setCategoryPickerOpen(false);
+                    setBrandPickerOpen(false);
+                  }}
+                  aria-haspopup="listbox"
+                  aria-expanded={statusPickerOpen}
+                >
+                  <span className="stock-report-picker-icon"><MdCheckCircleOutline /></span>
+                  <span className="stock-report-picker-text">
+                    {statusOptions.find((item) => item.value === (stockStatus || ""))?.label || "All Statuses"}
+                  </span>
+                  <DownOutlined className="stock-report-picker-arrow" />
+                </button>
+                {statusPickerOpen && (
+                  <div className="stock-report-picker-dropdown" role="listbox" aria-label="Filter by stock status">
+                    {statusOptions.map((option) => {
+                      const isActive =
+                        option.value === "" ? stockStatus === null : stockStatus === option.value;
+                      return (
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          key={option.value || "all"}
+                          className={`stock-report-picker-option ${isActive ? "is-active" : ""}`}
+                          onClick={() => {
+                            setStockStatus(option.value === "" ? null : option.value);
+                            setStatusPickerOpen(false);
+                          }}
+                        >
+                          <span className="stock-report-picker-option-icon"><MdCheckCircleOutline /></span>
+                          <span className="stock-report-picker-option-name">{option.label}</span>
+                          {isActive && <MdCheckCircleOutline className="stock-report-picker-check" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </label>
             <div className="stock-report-filter-buttons">
-              <Button onClick={resetFilters}>Reset</Button>
-              <Button type="primary" onClick={applyFilters} loading={loading}>Apply filters</Button>
+              <Button className="stock-report-reset-button" icon={<ReloadOutlined />} onClick={resetFilters}>Reset</Button>
+              <Button type="primary" className="stock-report-filter-button" icon={<FilterOutlined />} onClick={applyFilters} loading={loading}>Filter</Button>
             </div>
           </div>
         </section>

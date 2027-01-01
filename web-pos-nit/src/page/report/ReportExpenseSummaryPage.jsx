@@ -1,14 +1,19 @@
-import { useEffect, useMemo, useState } from "react";
-import { Button, Input, message, Select, Table } from "antd";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Button, Input, message, Table } from "antd";
+import { CheckOutlined, DownloadOutlined, DownOutlined, FilterOutlined, ReloadOutlined } from "@ant-design/icons";
 import {
   MdAccountBalanceWallet,
+  MdApps,
   MdAttachMoney,
   MdCalendarToday,
-  MdDownload,
-  MdFilterAlt,
+  MdLocalOffer,
+  MdPictureAsPdf,
   MdReceiptLong,
+  MdTableView,
   MdTrendingUp,
 } from "react-icons/md";
+import * as XLSX from "xlsx";
+import { saveAs } from "file-saver";
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import MainPage from "../../component/layout/MainPage";
@@ -260,6 +265,34 @@ function ReportExpenseSummaryPage() {
   const [appliedFilters, setAppliedFilters] = useState({ ...initialRange, type: null });
   const [activePreset, setActivePreset] = useState("7days");
   const [loading, setLoading] = useState(true);
+  const [typePickerOpen, setTypePickerOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const typePickerRef = useRef(null);
+  const exportMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!typePickerOpen && !exportMenuOpen) return undefined;
+    const handleOutside = (event) => {
+      if (typePickerRef.current && !typePickerRef.current.contains(event.target)) {
+        setTypePickerOpen(false);
+      }
+      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setTypePickerOpen(false);
+        setExportMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [typePickerOpen, exportMenuOpen]);
 
   useEffect(() => {
     let active = true;
@@ -298,6 +331,18 @@ function ReportExpenseSummaryPage() {
     return [...names.values()].sort((first, second) => first.localeCompare(second))
       .map((name) => ({ label: name, value: name }));
   }, [expenseTypes, normalizedExpenses]);
+
+  const typeCounts = useMemo(() => {
+    const counts = new Map();
+    normalizedExpenses.forEach((expense) => {
+      const date = getDateKey(expense.expense_date || expense.date || expense.create_at);
+      if (!date || date < startDate || date > endDate) return;
+      const key = String(expense.expense_type_name ?? "").trim().toLowerCase();
+      if (!key) return;
+      counts.set(key, (counts.get(key) || 0) + 1);
+    });
+    return counts;
+  }, [normalizedExpenses, startDate, endDate]);
 
   const currentRows = useMemo(
     () => summarizeByDay(normalizedExpenses, appliedFilters.startDate, appliedFilters.endDate, appliedFilters.type),
@@ -367,25 +412,37 @@ function ReportExpenseSummaryPage() {
     setAppliedFilters({ ...range, type: null });
   };
 
-  const exportCsv = () => {
-    const rows = [
-      ["Date", "Expense Count", "Expense Amount ($)", "Categories", "Change (%)"],
-      ...tableData.map((row) => [
-        row.date,
-        row.count,
-        row.amount.toFixed(2),
-        row.categoryCount,
-        row.growth === null ? "" : row.growth.toFixed(1),
-      ]),
+  const exportToExcel = () => {
+    if (!tableData.length) {
+      message.warning("No expense records to export.");
+      return;
+    }
+
+    const data = tableData.map((row) => ({
+      Date: formatDate(row.date),
+      "Expense Count": Number(row.count) || 0,
+      "Expense Amount ($)": Number(row.amount || 0),
+      Categories: Number(row.categoryCount) || 0,
+      "Change (%)": row.growth === null ? "—" : `${row.growth >= 0 ? "+" : ""}${row.growth.toFixed(1)}%`,
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(data);
+    worksheet["!cols"] = [
+      { wch: 16 },
+      { wch: 15 },
+      { wch: 18 },
+      { wch: 13 },
+      { wch: 12 },
     ];
-    const csv = rows.map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `expense-summary-${appliedFilters.startDate}-${appliedFilters.endDate}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "ExpenseSummary");
+    const buffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+    saveAs(
+      new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
+      `expense-summary-${appliedFilters.startDate}-${appliedFilters.endDate}.xlsx`
+    );
   };
 
   const exportPdf = () => {
@@ -456,16 +513,101 @@ function ReportExpenseSummaryPage() {
               <span className="sale-summary-date-separator">→</span>
               <Input type="date" aria-label="End date" value={endDate} min={startDate || undefined} onChange={(event) => setEndDate(event.target.value)} />
             </div>
-            <Select
-              allowClear
-              aria-label="Expense type"
-              placeholder="Type: All Types"
-              value={selectedType ?? undefined}
-              onChange={(value) => setSelectedType(value ?? null)}
-              options={typeOptions}
-            />
-            <Button onClick={() => applyPreset("7days")} loading={loading}>Reset</Button>
-            <Button type="primary" icon={<MdFilterAlt />} className="sale-summary-filter-button" onClick={applyFilter} loading={loading}>Filter</Button>
+
+            <div className="sale-summary-rich-wrap" ref={typePickerRef}>
+              <button
+                type="button"
+                className={`sale-summary-rich-trigger is-expense-type ${typePickerOpen ? "is-open" : ""}`}
+                aria-haspopup="listbox"
+                aria-expanded={typePickerOpen}
+                aria-label="Expense type"
+                onClick={() => setTypePickerOpen((open) => !open)}
+              >
+                <span className="sale-summary-trigger-ico is-expense-type" aria-hidden="true">
+                  <MdLocalOffer />
+                </span>
+                <span className="sale-summary-trigger-label">
+                  {selectedType ? `Type: ${selectedType}` : "Type: All Types"}
+                </span>
+                <DownOutlined
+                  className={`sale-summary-trigger-arrow ${typePickerOpen ? "is-open" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {typePickerOpen && (
+                <div className="sale-summary-rich-dropdown" role="dialog" aria-label="Filter by expense type">
+                  <div className="sale-summary-rich-kicker">FILTER BY EXPENSE TYPE</div>
+                  <div className="sale-summary-rich-list" role="listbox">
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={selectedType === null}
+                      className={`sale-summary-rich-option ${selectedType === null ? "is-active" : ""}`}
+                      onClick={() => {
+                        setSelectedType(null);
+                        setTypePickerOpen(false);
+                      }}
+                    >
+                      <span className="sale-summary-opt-ico is-all" aria-hidden="true">
+                        <MdApps />
+                      </span>
+                      <span className="sale-summary-opt-name">All Types</span>
+                      <span className="sale-summary-opt-pill is-all">
+                        {typeOptions.length}
+                      </span>
+                      {selectedType === null && (
+                        <CheckOutlined className="sale-summary-opt-check" />
+                      )}
+                    </button>
+                    {typeOptions.map((option) => {
+                      const active =
+                        selectedType &&
+                        selectedType.toLowerCase() === option.value.toLowerCase();
+                      const count = typeCounts.get(option.value.toLowerCase()) || 0;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          role="option"
+                          aria-selected={Boolean(active)}
+                          className={`sale-summary-rich-option ${active ? "is-active" : ""}`}
+                          onClick={() => {
+                            const next = active ? null : option.value;
+                            setSelectedType(next);
+                            setTypePickerOpen(false);
+                          }}
+                        >
+                          <span className="sale-summary-opt-ico is-expense-type" aria-hidden="true">
+                            <MdLocalOffer />
+                          </span>
+                          <span className="sale-summary-opt-name" title={option.label}>
+                            {option.label}
+                          </span>
+                          <span className="sale-summary-opt-pill is-expense-type">
+                            {count} {count === 1 ? "item" : "items"}
+                          </span>
+                          {active && <CheckOutlined className="sale-summary-opt-check" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <Button
+              className="sale-summary-reset-btn"
+              icon={<ReloadOutlined />}
+              onClick={() => {
+                setTypePickerOpen(false);
+                applyPreset("7days");
+              }}
+              loading={loading}
+            >
+              Reset
+            </Button>
+            <Button type="primary" icon={<FilterOutlined />} className="sale-summary-filter-button" onClick={applyFilter} loading={loading}>Filter</Button>
           </div>
           <div className="sale-summary-presets">
             <button type="button" className={activePreset === "today" ? "is-active" : ""} onClick={() => applyPreset("today")}>Today</button>
@@ -484,8 +626,66 @@ function ReportExpenseSummaryPage() {
             <div className="sale-summary-chart-actions">
               <span className="sale-summary-legend"><i /> Expense Amount ($)</span>
               <span className="sale-summary-average-label">Average: <strong>{formatMoney(averagePerDay)}</strong></span>
-              <Button icon={<MdDownload />} onClick={exportCsv}>Export CSV</Button>
-              <Button icon={<MdDownload />} onClick={exportPdf}>Export PDF</Button>
+              <div className="sale-summary-export-wrap" ref={exportMenuRef}>
+                <button
+                  type="button"
+                  className={`sale-summary-export-trigger ${exportMenuOpen ? "is-open" : ""}`}
+                  aria-haspopup="menu"
+                  aria-expanded={exportMenuOpen}
+                  onClick={() => setExportMenuOpen((open) => !open)}
+                >
+                  <DownloadOutlined style={{ fontSize: 15 }} aria-hidden="true" />
+                  <span>Export Data</span>
+                  <DownOutlined
+                    style={{ fontSize: 11 }}
+                    className={`sale-summary-export-chevron ${exportMenuOpen ? "is-open" : ""}`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {exportMenuOpen && (
+                  <div
+                    className="sale-summary-export-menu"
+                    role="menu"
+                    aria-label="Export expense summary"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="sale-summary-export-option"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        exportToExcel();
+                      }}
+                    >
+                      <span className="sale-summary-export-ico is-excel" aria-hidden="true">
+                        <MdTableView />
+                      </span>
+                      <span className="sale-summary-export-option-text">
+                        <strong>Export as Excel</strong>
+                        <small>Spreadsheet format (.xlsx)</small>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="sale-summary-export-option"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        exportPdf();
+                      }}
+                    >
+                      <span className="sale-summary-export-ico is-pdf" aria-hidden="true">
+                        <MdPictureAsPdf />
+                      </span>
+                      <span className="sale-summary-export-option-text">
+                        <strong>Export as PDF</strong>
+                        <small>Printable document (.pdf)</small>
+                      </span>
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
           {loading

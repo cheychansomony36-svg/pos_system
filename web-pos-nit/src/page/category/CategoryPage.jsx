@@ -1,21 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { request } from "../../util/helper";
 import { Button, Form, Input, message, Modal, Select, Space, Table, Tag } from "antd";
-import { CheckOutlined, DownOutlined, SearchOutlined } from "@ant-design/icons";
+import { CheckOutlined, DownOutlined, FilterOutlined, SearchOutlined } from "@ant-design/icons";
 import {
   MdAdd,
-  MdApps,
-  MdCancel,
   MdCategory,
-  MdCheckCircle,
+  MdCheckCircleOutline,
   MdClose,
   MdComputer,
   MdDelete,
   MdDescription,
   MdDesktopWindows,
   MdEdit,
-  MdFilterList,
+  MdErrorOutline,
   MdFolderOpen,
+  MdFormatListBulleted,
   MdHeadphones,
   MdKeyboard,
   MdLaptopMac,
@@ -25,6 +24,7 @@ import {
   MdStorage,
 } from "react-icons/md";
 import MainPage from "../../component/layout/MainPage";
+import StatusSelectField from "../../component/common/StatusSelectField";
 import { configStore } from "../../store/configStore";
 import "./CategoryPage.css";
 
@@ -385,24 +385,24 @@ function CategoryPage() {
                   {[
                     {
                       value: null,
-                      label: "All Types",
-                      pill: `${statusCounts.all} ${statusCounts.all === 1 ? "item" : "items"}`,
+                      label: "All Statuses",
+                      pill: `${statusCounts.all} ${statusCounts.all === 1 ? "Category" : "Categories"}`,
                       tone: "all",
-                      icon: MdApps,
+                      icon: MdFormatListBulleted,
                     },
                     {
                       value: 1,
                       label: "Active",
                       pill: `${statusCounts.active} Active`,
                       tone: "active",
-                      icon: MdCheckCircle,
+                      icon: MdCheckCircleOutline,
                     },
                     {
                       value: 0,
                       label: "Inactive",
                       pill: `${statusCounts.inactive} Inactive`,
                       tone: "inactive",
-                      icon: MdCancel,
+                      icon: MdErrorOutline,
                     },
                   ].map((item) => {
                     const Icon = item.icon;
@@ -436,7 +436,7 @@ function CategoryPage() {
               </div>
             )}
           </div>
-          <Button className="category-primary-button category-filter-button" type="primary" icon={<MdFilterList />} onClick={applyFilters}>
+          <Button className="category-primary-button category-filter-button" type="primary" icon={<FilterOutlined />} onClick={applyFilters}>
             Filter
           </Button>
           <Button className="category-add-button" type="primary" icon={<MdAdd />} onClick={onClickAddBtn}>
@@ -508,26 +508,7 @@ function CategoryPage() {
             label="Status"
             extra="Active categories can be assigned immediately to products."
           >
-            <Select
-              options={[
-                {
-                  label: (
-                    <span className="category-select-option">
-                      <i className="is-green" aria-hidden="true" /> Active
-                    </span>
-                  ),
-                  value: 1,
-                },
-                {
-                  label: (
-                    <span className="category-select-option">
-                      <i className="is-red" aria-hidden="true" /> Inactive
-                    </span>
-                  ),
-                  value: 0,
-                },
-              ]}
-            />
+            <StatusSelectField />
           </Form.Item>
 
           <div className="category-appearance-row">
